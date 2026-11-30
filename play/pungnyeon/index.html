@@ -1079,7 +1079,7 @@ function update(dt) {
     if (o.t === 'bolt' || o.t === 'wave') o.x += o.vx * dt;
     if (o.t === 'cone' && !o.landed) { o.vy += 1400 * dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.y >= GY) { o.y = GY; o.landed = true; burst(o.x, GY, 6, 'puff', ['#fff'], 90); } }
     if (o.t === 'snack' || o.t === 'piece' || o.t === 'heart' || o.t === 'yarn' || o.t === 'wbox' || o.t === 'gift' || o.t === 'fitem') {
-      const dx = PX() - o.x, dy = (PL.y - 36) - o.y, d = Math.hypot(dx, dy), mag = fv ? 240 : 52 + upL('mag') * 45 + permL('mag') * 20 + (palHas('crow') || palHas('bat') ? 120 : 0);
+      const dx = PX() - o.x, dy = (PL.y - 36) - o.y, d = Math.hypot(dx, dy), mag = fv ? 240 : 52 + upL('mag') * 45 + permL('mag') * 20 + (palHas('crow') || palHas('bat') ? 120 : 0) + (G.magT > 0 ? 230 : 0);
       if (d < mag) { o.x += dx / d * Math.min(d, 1000 * dt); o.y += dy / d * Math.min(d, 1000 * dt); }
       if (d < 34) { o.gone = true; collect(o); }
       continue;
@@ -1092,7 +1092,7 @@ function update(dt) {
       else if (o.close && !o.nm && box.x1 < pb.x0) { o.nm = true; nearMiss(o); }
     }
   }
-  if (G.dashT > 0) G.dashT -= dt; if (G.scT > 0) { G.scT -= dt; if (G.scT <= 0) { if ((G.sc | 0) >= 10 && !G.demo) pop(PX(), PL.y - 120, '간식 콤보 ' + G.sc + '!', '#ffd27a', 18); G.sc = 0; } } if (fv && !G.wr && G.fever <= 1.6 && !G.demo) { G.wr = true; feverWarr(); } if (fv) { G.fever -= dt; if (G.fever <= 0) { if (G.flying) { G.flying = 0; PL.vy = 120; G.safe = Math.max(G.safe || 0, 1.4); segs.forEach(sg => { if (sg.x1 < PX() + 900 && sg.x1 > PX() - 100) sg.x1 = PX() + 1000; }); pop(PX(), PL.y - 80, '사뿐!', '#fff3b0', 18); } G.fever = 0; G.gauge = 0; G.memT = false; } }
+  if (G.dashT > 0) G.dashT -= dt; if (G.magT > 0) G.magT -= dt; if (G.scT > 0) { G.scT -= dt; if (G.scT <= 0) { if ((G.sc | 0) >= 10 && !G.demo) pop(PX(), PL.y - 120, '간식 콤보 ' + G.sc + '!', '#ffd27a', 18); G.sc = 0; } } if (fv && !G.wr && G.fever <= 1.6 && !G.demo) { G.wr = true; feverWarr(); } if (fv) { G.fever -= dt; if (G.fever <= 0) { if (G.flying) { G.flying = 0; PL.vy = 120; G.safe = Math.max(G.safe || 0, 1.4); segs.forEach(sg => { if (sg.x1 < PX() + 900 && sg.x1 > PX() - 100) sg.x1 = PX() + 1000; }); pop(PX(), PL.y - 80, '사뿐!', '#fff3b0', 18); } G.fever = 0; G.gauge = 0; G.memT = false; } }
   if (G.napDelay > 0) { G.napDelay -= dt; if (G.napDelay <= 0) G.napWant = true; }
   if (G.napWant && PL.ground && !G.demo) { G.napWant = false; G.nap = 1.8; G.napT0 = 1.8; G.naps++; localStorage.setItem('pa2_napT', +(localStorage.getItem('pa2_napT') || 0) + 1); G.banner = 2.2; G.bannerTxt = '친구랑 실컷 놀고 꾸벅…'; G.bannerSub = ''; slideHeld = false; }
   if (fv) { G.flash = Math.max(0, (G.flash || 0) - dt); if (Math.random() < dt * 20) objs.push({ t: 'snack', nog: 1, k: SNACKS[Math.floor(Math.random() * 5)], x: G.cam + LW * rnd(0.55, 1.1), y: rnd(GY - 230, GY - 40) }); G.fShape = (G.fShape || 0) - dt; if (G.fShape <= 0 && !G.boss) { G.fShape = 0.9; feverShape(); } }
@@ -1851,19 +1851,42 @@ function drawPals() {
     text('♥', x, p.y - (p.k === 'goose' ? 60 : 30), 13, 'center', '#ff8fc8'); }
 }
 // FITEM_V91: 이긴 보스 친구가 아이템으로 나와 한 번 도와줌. 친구마다 도움이 다름
-const FKIND = {}; [['fly', 'crow gull pigeon hawk magpie woodpecker kingfisher bat crane swan peacock rooster owl'], ['push', 'goose boar bear polarbear goat dog wolf ogre armadillo deer roedeer reindeer snowleopard badger beaver'], ['guard', 'robot turtle mouseknight redpanda penguin hedgehog snail crab'], ['dash', 'fox weasel gecko newt frog squirrel skunk'], ['heal', 'raccoon alpaca seal rabbit arcticrabbit hamster mole']].forEach(([k, v]) => v.split(' ').forEach(n => FKIND[n] = k));
-const FDESC = { fly: '먼 간식을 한가득 물어 왔어요!', push: '앞길 장애물을 쿵! 밀어냈어요!', guard: '4초 동안 지켜 줘요!', dash: '3초 무적 대시!', heal: '배부름이 쑥쑥 차올라요!' };
+// ABIL_V96: 친구 50명마다 서로 다른 능력 [능력 이름, [[효과, 값], ...]]
+const ABIL = {
+  crow: ['먼 간식 배달', [['snack', 3]]], goose: ['쿵쿵 행진', [['clear', 900]]], robot: ['보호막 켜기', [['guard', 5]]], owl: ['밤눈 밝히기', [['magnet', 6], ['heart', 1]]], raccoon: ['캔 음료 한 모금', [['heal', 40]]],
+  frog: ['개굴 점프 대시', [['dash', 3.5]]], squirrel: ['도토리 한가득', [['snack', 2], ['treasure', 150]]], hedgehog: ['따끔 방어', [['guard', 3], ['clear', 500]]], redpanda: ['대나무 힐링', [['heal', 25], ['guard', 2]]], fox: ['등불 길잡이', [['line', 10], ['dash', 2]]],
+  bat: ['초음파 탐색', [['magnet', 8]]], gull: ['바닷바람 날개', [['dash', 4]]], pigeon: ['편지 배달', [['treasure', 250]]], hawk: ['날카로운 눈', [['piece', 1]]], gecko: ['찰싹 혀', [['magnet', 5], ['snack', 1]]],
+  woodpecker: ['딱딱 부수기', [['clear', 700], ['treasure', 100]]], magpie: ['반짝 수집', [['treasure', 300]]], mole: ['땅굴 보너스', [['heart', 2]]], boar: ['돌진!', [['clear', 1300]]], armadillo: ['동글 방패', [['guard', 6]]],
+  beaver: ['댐 짓기', [['guard', 3], ['heal', 15]]], crane: ['우아한 날갯짓', [['dash', 3], ['snack', 1]]], crab: ['집게 수확', [['line', 14]]], swan: ['호수의 축복', [['heal', 45]]], kingfisher: ['물고기 낚시', [['snack', 3], ['treasure', 100]]],
+  snail: ['느릿 힐링', [['heal', 30], ['guard', 3]]], newt: ['꼬리 재생', [['heal', 35], ['magnet', 3]]], turtle: ['장수의 지혜', [['guard', 7]]], mouseknight: ['용감한 한 칼', [['clear', 800], ['dash', 2]]], badger: ['줄무늬 굴착', [['clear', 600], ['line', 6]]],
+  deer: ['숲속 축복', [['heart', 2], ['magnet', 3]]], bear: ['꿀 한 모금', [['heal', 50]]], wolf: ['우렁찬 하울링', [['dash', 5]]], rabbit: ['깡충 보너스', [['snack', 2], ['dash', 2]]], skunk: ['방귀 연막', [['clear', 1000], ['guard', 2]]],
+  roedeer: ['껑충 질주', [['dash', 4], ['line', 6]]], peacock: ['화려한 깃털', [['treasure', 400]]], rooster: ['새벽 알림', [['yarn', 8]]], dog: ['경비견 순찰', [['guard', 5], ['clear', 400]]], hamster: ['해바라기 씨 저장', [['snack', 4]]],
+  penguin: ['얼음 미끄럼', [['dash', 4.5]]], seal: ['박수 짝짝', [['treasure', 200], ['heal', 20]]], reindeer: ['반짝 코', [['magnet', 10]]], polarbear: ['겨울잠 파워', [['heal', 60]]], snowleopard: ['눈 속 사냥', [['yarn', 10]]],
+  alpaca: ['푹신 털 보호', [['guard', 4], ['heal', 25]]], arcticrabbit: ['눈토끼 행운', [['piece', 1], ['heart', 1]]], goat: ['뿔 박치기', [['clear', 1100]]], weasel: ['날쌘 질주', [['dash', 6]]], ogre: ['도깨비 보물상자', [['treasure', 600], ['clear', 900]]],
+};
 const FHAZ = ['crow', 'goose', 'cone', 'bat', 'bolt', 'pigeon', 'bike', 'chimney', 'boxes', 'laundry', 'pumpkin', 'cart', 'manhole', 'wave'];
+const abilOf = nk => ABIL[nk] || ['따뜻한 응원', [['heal', 30]]];
+const fMul = lv => 1 + 0.25 * (lv - 1);
+function fDesc(nk, lv) { const m = fMul(lv), r = x => Math.round(x * 10) / 10; return abilOf(nk)[1].map(([k, v]) => ({ snack: `간식 ${Math.max(1, Math.round(v * m))}묶음`, line: `간식 줄 ${Math.round(v * m)}개`, clear: '앞길 장애물 치우기', guard: `${r(v * m)}초 보호막`, dash: `${r(v * m)}초 무적 대시`, heal: `배부름 +${Math.round(v * m)}`, magnet: `${r(v * m)}초 자석`, treasure: `보너스 +${Math.round(v * m)}점`, yarn: `털실공 ${r(v * m)}초`, heart: `하트 ${v}개`, piece: '별 조각 1개' }[k])).join(' + '); }
 function beatenList() { const n = Math.min(TOT, bIdx()); const L = []; for (let i = 0; i < n; i++) { const k = bossAt(i); if (!L.includes(k)) L.push(k); } return L; }
 function getFriend(o) {
-  const nk = o.nk, kind = FKIND[nk] || 'heal', D = NEWF[nk] || BOSSES[nk] || { n: '친구' }, lv = frLevel(nk), pk = frPicks(), pair = pk.length === 2 && pk.every(k => FKIND[k] === kind), up = frHelped(nk), nlv = frLevel(nk);
-  G.helper = { nk, kind, t: 2.6, T: 2.6 }; G.banner = 2.4; G.bannerTxt = `${D.n} 친구가 도와줘요!`; G.bannerSub = FDESC[kind] + ' ' + '★'.repeat(nlv) + (nlv > lv ? ' 우정 레벨 UP!' : '') + (pair ? ' · 짝꿍 보너스' : ''); sfx('big'); vib(20); burst(o.x, o.y, 24, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 300);
-  const L = nlv, P = pair ? 1 : 0;
-  if (kind === 'fly') { const n = 2 + (L > 1 ? 1 : 0) + P; for (let i = 0; i < n; i++) snackArc(PX() + 260 + i * 380, 170, 70); snackLine(PX() + 260 + n * 380, 4 + L * 2, GY - 30); }
-  else if (kind === 'push') { let n = 0; const R = 760 + (L - 1) * 140 + P * 120; objs.forEach(q => { if (!q.gone && FHAZ.includes(q.t) && q.x > PX() - 30 && q.x < PX() + R) { q.gone = true; n++; burst(q.x, q.y || GY - 20, 10, 'puff', ['#fff', '#ffe7a8'], 180); } }); if (n) { G.bonus += 30 * n; pop(PX() + 90, PL.y - 90, `쿵! ${n}개 치웠어요 +${30 * n}`, '#fff1b8', 17); } G.shake = 5; }
-  else if (kind === 'guard') G.safe = Math.max(G.safe || 0, 4 + (L - 1) + P);
-  else if (kind === 'dash') G.dashT = Math.max(G.dashT || 0, 3 + (L - 1) * 0.6 + P * 0.8);
-  else { G.food = Math.min(100, (G.food || 0) + 35 + (L - 1) * 10 + P * 10); }
+  const nk = o.nk, D = NEWF[nk] || BOSSES[nk] || { n: '친구' }, lv = frLevel(nk); frHelped(nk); const nlv = frLevel(nk), m = fMul(nlv), [an, ef] = abilOf(nk);
+  const first = ef[0][0]; G.helper = { nk, kind: first === 'clear' ? 'push' : ef.some(e => e[0] === 'guard') ? 'guard' : ['snack', 'line', 'heart', 'piece', 'treasure'].includes(first) ? 'fly' : 'hover', t: 2.6, T: 2.6 };
+  G.banner = 2.6; G.bannerTxt = `${D.n}: ${an}!`; G.bannerSub = fDesc(nk, nlv) + ' ' + '★'.repeat(nlv) + (nlv > lv ? ' 우정 레벨 UP!' : ''); sfx('big'); vib(20); burst(o.x, o.y, 24, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 300);
+  let off = 260;
+  for (const [k, v] of ef) {
+    if (k === 'snack') { const n = Math.max(1, Math.round(v * m)); for (let i = 0; i < n; i++) { snackArc(PX() + off, 170, 70); off += 380; } }
+    else if (k === 'line') { snackLine(PX() + off, Math.round(v * m), GY - 30); off += Math.round(v * m) * 34 + 200; }
+    else if (k === 'clear') { let n = 0; const R = v * m; objs.forEach(q => { if (!q.gone && FHAZ.includes(q.t) && q.x > PX() - 30 && q.x < PX() + R) { q.gone = true; n++; burst(q.x, q.y || GY - 20, 10, 'puff', ['#fff', '#ffe7a8'], 180); } }); if (n) { G.bonus += 30 * n; pop(PX() + 90, PL.y - 90, `쿵! ${n}개 치웠어요 +${30 * n}`, '#fff1b8', 17); } G.shake = 5; }
+    else if (k === 'guard') G.safe = Math.max(G.safe || 0, v * m);
+    else if (k === 'dash') G.dashT = Math.max(G.dashT || 0, v * m);
+    else if (k === 'heal') G.food = Math.min(100, (G.food || 0) + v * m);
+    else if (k === 'magnet') G.magT = Math.max(G.magT || 0, v * m);
+    else if (k === 'treasure') { G.bonus += Math.round(v * m); pop(PX() + 60, PL.y - 100, `+${Math.round(v * m)}점`, '#ffe58a', 20); }
+    else if (k === 'yarn') { G.yarn = Math.max(G.yarn || 0, v * m); BUD.x = PX() - 40; BUD.y = PL.y - 110; BUD.cd = 0.2; }
+    else if (k === 'heart') { for (let i = 0; i < v; i++) { objs.push({ t: 'heart', x: PX() + off, y: GY - 130 }); off += 420; } }
+    else if (k === 'piece') { objs.push({ t: 'piece', x: PX() + off, y: GY - 120 }); off += 420; }
+  }
   for (let i = 0; i < 3; i++) pops.push({ x: PX() + 20 + i * 14, y: PL.y - 110 - i * 12, txt: '♥', col: '#ff9ad0', size: 14 + i * 3, life: 1.2 });
 }
 function drawHelper() {
@@ -2754,7 +2777,7 @@ function frAdd(nk, D) {
   const css = document.createElement('style'); css.textContent = `#fdex .fd{width:min(94%,780px);max-height:94%;box-sizing:border-box;overflow-y:auto;padding:10px 14px;min-width:0}#fdex h2{margin:0 0 4px;font-size:24px}#fdex small{font-size:13px;color:#9a88b8}
 #fdex .fd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}#fdex .fd-c{position:relative;background:#fff;border:2px solid #f2c97a;border-radius:12px;padding:4px 2px 2px;font-size:10px;line-height:1.2;cursor:pointer;color:#3a2560}
 #fdex .fd-c img{height:48px;max-width:64px;object-fit:contain;display:block;margin:0 auto 2px}#fdex .fd-c.lock img{filter:brightness(0) drop-shadow(0 0 3px rgba(120,80,200,.55));opacity:.9}#fdex .fd-c.lock{border-color:#ddd;background:#f4f1ec}#fdex .fd-c.on{border-color:#ff7aa8;box-shadow:0 0 0 2px #ffc2d6}
-#fdex .fd-c .pk{position:absolute;top:-6px;right:-4px;font-size:14px}#fdex .fd-d{display:flex;gap:12px;align-items:center;text-align:left;background:#fff8e6;border:2px solid #f2c97a;border-radius:14px;padding:6px 10px;margin:4px 0;min-height:84px}
+#fdex .fd-c .pk{position:absolute;top:-6px;right:-4px;font-size:14px}#fdex .fd-d{position:sticky;top:0;z-index:1;box-shadow:0 4px 8px rgba(0,0,0,.12);display:flex;gap:12px;align-items:center;text-align:left;background:#fff8e6;border:2px solid #f2c97a;border-radius:14px;padding:6px 10px;margin:4px 0;min-height:84px}
 #fdex .fd-d img{height:84px;max-width:110px;object-fit:contain}#fdex .fd-d b{font-size:17px}#fdex .fd-d div{font-size:13px;line-height:1.5}#fdex .fd-r{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 #fdex .fd-r span{width:84px;font-size:10px;background:#fff;border:2px solid #f2c97a;border-radius:12px;padding:4px}#fdex .fd-r span.lock img{filter:brightness(0);opacity:.85}#fdex .fd-r img{height:62px;object-fit:contain;display:block;margin:0 auto}`; document.head.appendChild(css);
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'fdex'; ov.hidden = true; ov.style.background = 'rgba(20,14,50,.62)';
@@ -2775,11 +2798,11 @@ function frAdd(nk, D) {
     const d = $('fd-d');
     if (!sel) { d.innerHTML = '<div>보스를 이기면 친구가 되어 칸이 열려요. 칸을 눌러 보세요!</div>'; return; }
     if (!st.has(sel)) { d.innerHTML = `<div><b>아직 못 만났어요</b><br>${keys.indexOf(sel) + 1}단계 보스를 이기면 친구가 돼요.</div>`; return; }
-    const D = NEWF[sel] || BOSSES[sel], kind = FKIND[sel] || 'heal', lv = frLevel(sel), c = frCnt(sel), has = pk.includes(sel);
-    d.innerHTML = `${imgOf(sel)}<div><b>${D.n}</b> ${'★'.repeat(lv)}<br>능력: ${FDESC[kind]}<br>${(D.line || '').replace(/"/g, '')}<br>함께한 횟수 ${c}번${lv < 3 ? ` (다음 별까지 ${(lv === 1 ? 3 : 8) - c}번)` : ' (최고 우정!)'}<br><button class="btn ${has ? 'ghost' : ''}" id="fd-pick" style="margin-top:4px;padding:4px 14px;font-size:14px">${has ? '❤ 데려가는 중 (빼기)' : '데려가기'}</button></div>`;
+    const D = NEWF[sel] || BOSSES[sel], lv = frLevel(sel), c = frCnt(sel), has = pk.includes(sel);
+    d.innerHTML = `${imgOf(sel)}<div><b>${D.n}</b> ${'★'.repeat(lv)}<br>능력: <b style="font-size:14px">${abilOf(sel)[0]}</b><br>${fDesc(sel, lv)}<br>${(D.line || '').replace(/"/g, '')}<br>함께한 횟수 ${c}번${lv < 3 ? ` (다음 별까지 ${(lv === 1 ? 3 : 8) - c}번)` : ' (최고 우정!)'}<br><button class="btn ${has ? 'ghost' : ''}" id="fd-pick" style="margin-top:6px;padding:8px 20px;font-size:16px;font-weight:700">${has ? '❤ 데려가는 중 (빼기)' : '데려가기'}</button></div>`;
     $('fd-pick').onclick = () => { let p = FR.get('pa2_pick', []).filter(k => st.has(k)); if (p.includes(sel)) p = p.filter(k => k !== sel); else { p.push(sel); if (p.length > 1) p.shift(); } FR.set('pa2_pick', p); fdShow(); };
   }
-  $('fd-g').addEventListener('click', e => { const c = e.target.closest('.fd-c'); if (!c) return; sel = c.dataset.k; fdShow(); });
+  $('fd-g').addEventListener('click', e => { const c = e.target.closest('.fd-c'); if (!c) return; sel = c.dataset.k; fdShow(); ov.querySelector('.fd').scrollTop = 0; });
 })();
 window.__G = G; window.__op = { opOpen, opEnd, OP }; window.__startBoss = startBoss; window.__shop = { addCoin, openShop, PERM_LV }; window.__objsPush = o => objs.push(o); window.__DECO = DECO; window.__PL = PL; window.__start = start;
 </script>
