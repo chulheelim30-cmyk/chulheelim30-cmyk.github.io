@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=76;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=84;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -1388,16 +1388,24 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
   }
 
   // 닉네임 미리 검사(서버가 최종 판정). 서버 금지어와 같은 계열
-  const BAD = ['시발', '씨발', '싀발', '쉬발', '씨빨', '시빨', 'ㅅㅂ', 'ㅆㅂ', '시바', '씨바', '병신', '븅신', '빙신', 'ㅂㅅ', 'ㅄ', '개새', '개색', '새끼', '쌔끼', 'ㅅㄲ', '좆', '존나', '졸라', 'ㅈㄴ', '지랄', 'ㅈㄹ', '염병', '엠창', '니미', '느금', '애미', '애비', '에미', '창녀', '걸레', '보지', '자지', '섹스', 'sex', 'fuck', 'shit', 'bitch', 'porn', '운영자', '관리자', 'admin', '풍년', '미친', '꺼져', '등신', '또라이', '도박', '토토'];
+  const BAD = ['bangsat', 'kontol', 'memek', 'ngentot', 'jancok', 'jancuk', 'bajingan', 'goblok', 'pepek', 'anjing', 'tolol', 'địt', 'lồn', 'cặc', 'đéo', 'đcm', 'ditme', 'đụmẹ', '시발', '씨발', '싀발', '쉬발', '씨빨', '시빨', 'ㅅㅂ', 'ㅆㅂ', '시바', '씨바', '병신', '븅신', '빙신', 'ㅂㅅ', 'ㅄ', '개새', '개색', '새끼', '쌔끼', 'ㅅㄲ', '좆', '존나', '졸라', 'ㅈㄴ', '지랄', 'ㅈㄹ', '염병', '엠창', '니미', '느금', '애미', '애비', '에미', '창녀', '걸레', '보지', '자지', '섹스', 'sex', 'fuck', 'shit', 'bitch', 'porn', '운영자', '관리자', 'admin', '풍년', '미친', '꺼져', '등신', '또라이', '도박', '토토'];
   function checkNick(n) {
     n = (n || '').trim();
     if (n.length < 2 || n.length > 10) return '닉네임은 2~10자로 해 주세요';
-    if (!/^[0-9A-Za-z가-힣 _]+$/.test(n)) return '한글·영문·숫자만 쓸 수 있어요';
-    const k = n.toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
+    if (!/^[0-9A-Za-z가-힣 _À-ɏḀ-ỿ]+$/.test(n)) return '한글·영문·숫자만 쓸 수 있어요';
+    const k = n.toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣÀ-ɏḀ-ỿ]/g, '');
     const k2 = k.replace(/[0-9]/g, '');
     if (BAD.some(w => k.includes(w) || k2.includes(w))) return '쓸 수 없는 닉네임이에요';
     return null;
   }
+
+  function checkPin(p) {
+    p = (p || '').trim();
+    if (p.length < 4 || p.length > 12) return '복구 비밀번호는 4~12자로 해 주세요';
+    return null;
+  }
+  const PINHTML = `<input id="pr-pin" class="pr-pin" maxlength="12" placeholder="복구 비밀번호 (4~12자)" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="pr-small pr-pinhelp">다른 폰·브라우저에서 내 닉네임을 되찾을 때 써요. <b>꼭 기억해 두세요!</b></p>`;
+  const RECLINK = `<button class="pr-link" id="pr-rec" type="button">이미 닉네임이 있어요 → 불러오기</button>`;
 
   /* ---------------- 상태 ---------------- */
   let markT = Date.now(), inviting = false;               // 지난 제출(또는 시작) 시각 → 플레이 시간 추정
@@ -1491,6 +1499,10 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
   .pr-link{border:0;background:none;font:700 15px var(--pr-font);color:#3a7bd5;text-decoration:underline;cursor:pointer;padding:2px 4px}
   .pr-small{font-size:13px;color:#8a7a6a;margin:6px 0 0;line-height:1.35}
   .pr-acts{display:block}
+  .pr-card{overflow-y:auto;scrollbar-width:none}.pr-card::-webkit-scrollbar{display:none}
+  .pr-pin{margin-top:6px}.pr-pinhelp{margin:4px 0 0!important;font-size:13px!important}
+  .pr-pinwarn{margin:8px 0 0;padding:6px 8px;border:2px dashed #e0466a;border-radius:12px;background:#fff0f3;font-size:14px;line-height:1.35;color:#5b5550}
+  .pr-short .pr-pinwarn{display:none}
   .pr-pungi{display:block;width:78px;height:auto;margin:-6px auto 0}
   .pr-inv-h{font-size:27px;line-height:1.15}
   .pr-inv-p{margin:0 0 6px;font-size:16px;line-height:1.4;color:#5b5550}.pr-inv-p b{color:#e08a00}
@@ -1508,7 +1520,7 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
   .pr-short .pr-mine,.pr-short .pr-me{margin:3px 0 0;font-size:14px}
   .pr-short .pr-acts{display:flex;gap:8px}.pr-short .pr-acts .pr-btn{flex:1}
   .pr-short .pr-btn{padding:5px;font-size:17px;margin-top:5px}
-  .pr-short .pr-join{padding:6px 10px}.pr-short .pr-join p{font-size:14px;margin:0 0 4px}.pr-short .pr-join input{padding:4px 8px;font-size:17px}`;
+  .pr-short .pr-pinhelp{display:block!important;font-size:12px!important}.pr-short .pr-join{padding:6px 10px}.pr-short .pr-join p{font-size:14px;margin:0 0 4px}.pr-short .pr-join input{padding:4px 8px;font-size:17px}`;
   let cssOn = false;
   function ensureCSS() {
     if (cssOn) return; cssOn = true;
@@ -1548,23 +1560,38 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
           const img = (global.JE && JE.art && JE.art.tag && JE.art.tag('pungi_cheer', 'pr-pungi')) || opts.img || '';
           card.innerHTML = `${img}<div class="pr-h pr-inv-h">닉네임 등록하고<br>랭킹 참여하기</div>
             <p class="pr-inv-p">${opts.invite && opts.invite.score > 0 ? `방금 <b>${fmt(opts.invite.score)}점</b>! ` : ''}친구들과 이번 주 순위를 겨뤄 봐요.<br>지금까지 세운 최고 기록도 같이 올라가요.</p>
-            <div class="pr-join"><input id="pr-in" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="pr-join"><input id="pr-in" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="off" autocapitalize="off" spellcheck="false">${PINHTML}
             <div class="pr-err" id="pr-err"></div>
-            <button class="pr-btn" id="pr-ok">랭킹 참여하기</button>
+            <button class="pr-btn" id="pr-ok">랭킹 참여하기</button>${RECLINK}
             <p class="pr-small">닉네임과 점수만 저장돼요. 개인정보는 받지 않아요.</p></div>
             <button class="pr-link pr-later" id="pr-back">나중에 할게요</button>`;
           return bind();
         }
         if (view === 'nick' || view === 'join') {
           h += `<div class="pr-join"><p>${view === 'join' ? '닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요.' : '새 닉네임을 적어 주세요.'}</p>
-            <input id="pr-in" maxlength="10" placeholder="닉네임 (2~10자)" value="${m && view === 'nick' ? esc(m.nick) : ''}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="pr-in" maxlength="10" placeholder="닉네임 (2~10자)" value="${m && view === 'nick' ? esc(m.nick) : ''}" autocomplete="off" autocapitalize="off" spellcheck="false">${view === 'join' ? PINHTML : ''}
             <div class="pr-err" id="pr-err"></div>
             <button class="pr-btn" id="pr-ok">${view === 'join' ? '랭킹 참가하기' : '바꾸기'}</button>
-            <button class="pr-btn g" id="pr-back">${view === 'join' ? '나중에' : '취소'}</button>
+            <button class="pr-btn g" id="pr-back">${view === 'join' ? '나중에' : '취소'}</button>${view === 'join' ? RECLINK : ''}
             <p class="pr-small">닉네임과 게임 점수만 저장돼요. 이름·전화번호 같은 개인정보는 받지 않아요.</p></div>`;
+        } else if (view === 'recover') {
+          h += `<div class="pr-join"><p>이미 닉네임을 만든 적이 있다면<br>닉네임과 복구 비밀번호로 불러와요.</p>
+            <input id="pr-in" maxlength="10" placeholder="내 닉네임" value="${esc(card._recNick || '')}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="pr-pin" class="pr-pin" maxlength="12" placeholder="복구 비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="pr-err" id="pr-err"></div>
+            <button class="pr-btn" id="pr-recok">내 닉네임 불러오기</button>
+            <button class="pr-btn g" id="pr-back">돌아가기</button>
+            <p class="pr-small">복구 비밀번호가 기억나지 않으면 새 닉네임을 만들어야 해요.</p></div>`;
+        } else if (view === 'pin') {
+          h += `<div class="pr-join"><p>복구 비밀번호를 정해 두면<br>다른 폰·브라우저에서도 내 닉네임을 불러와 쓸 수 있어요.</p>
+            <input id="pr-pin" class="pr-pin" maxlength="12" placeholder="새 복구 비밀번호 (4~12자)" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="pr-err" id="pr-err"></div>
+            <button class="pr-btn" id="pr-pinok">저장하기</button><button class="pr-btn g" id="pr-back">취소</button>
+            <p class="pr-small">잊지 않게 메모해 두세요. 비밀번호는 암호화돼서 저장돼요.</p></div>`;
         } else if (view === 'set') {
           h += `<div class="pr-join"><p>내 닉네임 <b>${esc(m ? m.nick : '')}</b></p>
             <button class="pr-btn" id="pr-ren">닉네임 바꾸기</button>
+            <button class="pr-btn" id="pr-pinset">${LS.get('pin') ? '복구 비밀번호 바꾸기' : '복구 비밀번호 정하기'}</button>
             <button class="pr-btn g" id="pr-del">내 랭킹 기록 모두 지우기</button>
             <div class="pr-err" id="pr-err"></div>
             <button class="pr-btn g" id="pr-back">돌아가기</button></div>`;
@@ -1584,6 +1611,7 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
             else if (m && data && !data.err) h += `<div class="pr-mine">${tab === 'week' ? '이번 주' : '아직'} 내 기록이 없어요. 한 판 해 보세요!</div>`;
           }
           if (m) h += `<div class="pr-me">닉네임 <b>${esc(m.nick)}</b><button class="pr-link" id="pr-set">설정</button></div>`;
+          if (m && !LS.get('pin')) h += `<div class="pr-pinwarn">⚠ 복구 비밀번호가 없어요. <button class="pr-link" id="pr-pinset2" type="button">지금 정하기</button><br>정해 두면 폰을 바꾸거나 새로 접속해도 내 닉네임을 쓸 수 있어요.</div>`;
           h += `<div class="pr-acts">${m ? '' : '<button class="pr-btn" id="pr-join">닉네임 정하고 랭킹 참가</button>'}<button class="pr-btn g" id="pr-close">닫기</button></div>`;
         }
         card.innerHTML = h; bind();
@@ -1609,26 +1637,56 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
         on('pr-join', () => { view = 'join'; render(); setTimeout(() => { const i = $('pr-in'); if (i) i.focus(); }, 50); });
         on('pr-set', () => { view = 'set'; render(); });
         on('pr-ren', () => { view = 'nick'; render(); });
+        on('pr-pinset', () => { view = 'pin'; render(); });
+        on('pr-pinset2', () => { view = 'pin'; render(); });
+        on('pr-rec', () => { card._recNick = (($('pr-in') && $('pr-in').value) || '').trim(); view = 'recover'; render(); });
         on('pr-del', () => { view = 'delask'; render(); });
         if (view === 'invite') { on('pr-back', () => { LS.set('inv:skip', (LS.get('inv:skip', 0) || 0) + 1); close(); }); }
-        else on('pr-back', () => { view = (view === 'delask' || view === 'nick') && me() ? 'set' : 'board'; if (view === 'board') load(); else render(); });
+        else on('pr-back', () => { view = (view === 'delask' || view === 'nick' || view === 'pin') && me() ? 'set' : view === 'recover' && !me() ? 'join' : 'board'; if (view === 'board') load(); else render(); });
         on('pr-ok', async el => {
           if (busy) return; const v = ($('pr-in').value || '').trim(); const bad = checkNick(v); if (bad) return err(bad);
+          const pinEl = $('pr-pin'), pin = pinEl ? (pinEl.value || '').trim() : '';
+          if (!me() && pinEl) { const bp = checkPin(pin); if (bp) return err(bp); }
           busy = true; el.disabled = true; err('');
           try {
             const m = me(); let r;
             if (m) r = await rpc('pung_rename', { p_id: m.id, p_secret: m.secret, p_nick: v });
-            else { const secret = randHex(24); r = await rpc('pung_register', { p_secret: secret, p_nick: v }); if (r && r.id) LS.set('me', { id: r.id, secret, nick: r.nickname }); }
-            if (r && r.error) { err(r.error); return; }
+            else { const secret = randHex(24); r = await rpc('pung_register', { p_secret: secret, p_nick: v, p_pin: pin || null }); if (r && r.id) { LS.set('me', { id: r.id, secret, nick: r.nickname }); if (pin) LS.set('pin', 1); } }
+            if (r && r.error) {
+              err(r.error);
+              if (/이미 누가/.test(r.error)) { const eb = $('pr-err'); if (eb) { eb.innerHTML = esc(r.error) + '<br><button class="pr-link" id="pr-torec" type="button">내 닉네임이에요 → 불러오기</button>'; const tb = $('pr-torec'); if (tb) tb.onclick = () => { tap(); card._recNick = v; view = 'recover'; render(); }; } }
+              return;
+            }
             if (m && r && r.nickname) LS.set('me', Object.assign({}, m, { nick: r.nickname }));
             await flush();
             view = 'board'; load();
           } catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
           finally { busy = false; if (el.isConnected) el.disabled = false; }
         });
+        on('pr-recok', async el => {
+          if (busy) return; const v = ($('pr-in').value || '').trim(), pin = ($('pr-pin').value || '').trim();
+          if (!v) return err('닉네임을 적어 주세요'); if (!pin) return err('복구 비밀번호를 적어 주세요');
+          busy = true; el.disabled = true; err('');
+          try {
+            const secret = randHex(24); const r = await rpc('pung_recover', { p_secret: secret, p_nick: v, p_pin: pin });
+            if (r && r.error) { err(r.error); return; }
+            if (r && r.id) { LS.set('me', { id: r.id, secret, nick: r.nickname }); LS.set('pin', 1); await flush(); view = 'board'; load(); toast('내 닉네임을 불러왔어요! ' + r.nickname); }
+          } catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
+          finally { busy = false; if (el.isConnected) el.disabled = false; }
+        });
+        on('pr-pinok', async el => {
+          if (busy) return; const pin = ($('pr-pin').value || '').trim(); const bp = checkPin(pin); if (bp) return err(bp);
+          busy = true; el.disabled = true; err('');
+          try {
+            const m = me(); const r = await rpc('pung_set_pin', { p_id: m.id, p_secret: m.secret, p_pin: pin });
+            if (r && r.error) { err(r.error); return; }
+            LS.set('pin', 1); view = 'set'; render(); toast('복구 비밀번호를 저장했어요');
+          } catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
+          finally { busy = false; if (el.isConnected) el.disabled = false; }
+        });
         on('pr-delok', async el => {
           if (busy) return; busy = true; el.disabled = true;
-          try { const m = me(); if (m) await rpc('pung_delete_me', { p_id: m.id, p_secret: m.secret }); LS.set('me', null); LS.set('pend', null); view = 'board'; load(); }
+          try { const m = me(); if (m) await rpc('pung_delete_me', { p_id: m.id, p_secret: m.secret }); LS.set('me', null); LS.set('pend', null); LS.set('pin', null); view = 'board'; load(); }
           catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
           finally { busy = false; }
         });
@@ -1638,8 +1696,10 @@ JE.art.add('om_me','data:image/webp;base64,UklGRq4XAABXRUJQVlA4WAoAAAAQAAAA0gAAs
           catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
           finally { busy = false; }
         });
-        const inp = $('pr-in'); if (inp) ['keydown', 'keyup', 'keypress'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
-        if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('pr-ok'); if (b) b.click(); } });
+        ['pr-in', 'pr-pin'].forEach(id => { const inp = $(id); if (!inp) return;
+          ['keydown', 'keyup', 'keypress'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('pr-ok') || $('pr-recok') || $('pr-pinok'); if (b) b.click(); } });
+        });
       }
       const host = opts.host || document.body; if (opts.host) ov.style.position = 'absolute';
       host.appendChild(ov); if ((opts.host ? host.clientHeight : innerHeight) < 560) ov.classList.add('pr-short'); requestAnimationFrame(() => ov.classList.add('on'));
