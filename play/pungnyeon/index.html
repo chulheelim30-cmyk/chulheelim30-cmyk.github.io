@@ -632,7 +632,7 @@ const IMG = {}; for (const k in SPR) { const i = new Image(); i.src = SPR[k].src
     const im = IMG[k]; const go = () => { try {
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data; let n = 0;
-      for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 40) continue; const [h, s, v] = rgb2hsv(p[i], p[i + 1], p[i + 2]); if (h < 60 || h > 200 || s < 0.14 || v < 0.2) continue; const t = Math.min(1, (s - 0.14) / 0.16); const [r, g, b] = hsv2rgb(h + (138 - h) * 0.85 * t, Math.min(1, s * 1.25 + 0.2 * t), Math.min(1, v * 1.12 + 0.14 * t)); p[i] += (r - p[i]) * t; p[i + 1] += (g - p[i + 1]) * t; p[i + 2] += (b - p[i + 2]) * t; n++; }
+      for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 40) continue; const [h, s, v] = rgb2hsv(p[i], p[i + 1], p[i + 2]); if (h < 60 || h > 200 || s < 0.14 || v < 0.2) continue; const t = Math.min(1, (s - 0.14) / 0.16); const [r, g, b] = hsv2rgb(h + (145 - h) * 0.85 * t, Math.min(0.78, s * 1.15 + 0.15 * t), Math.min(0.74, v * 1.05 + 0.08 * t)); p[i] += (r - p[i]) * t; p[i + 1] += (g - p[i + 1]) * t; p[i + 2] += (b - p[i + 2]) * t; n++; }
       if (!n) return; x.putImageData(d, 0, 0); const u = c.toDataURL('image/png'); SPR[k].src = u; im.src = u; } catch (e) {} };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
   };
