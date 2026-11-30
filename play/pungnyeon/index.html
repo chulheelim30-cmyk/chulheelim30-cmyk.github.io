@@ -1827,7 +1827,7 @@ function stepGift(dt) {
   }
   G.gb = G.gb.filter(b => !b.dead);
   if (G.ring) { G.ring.r += 720 * dt; const R = G.ring.r; objs.forEach(o => { if (!o.gone && CREAT.includes(o.t) && o.x - G.cam < LW + 20 && Math.abs(Math.hypot(o.x - PX(), (o.t === 'goose' ? GY - 30 : o.y) - (PL.y - 40)) - R) < 46) befriend(o); }); if (R > LW * 0.8) G.ring = null; }
-  G.pals.forEach((p, i) => { p.life -= dt; p.ph += dt * 3; const tx = PX() - 80 - i * 56, ty = p.k === 'goose' ? PL.y - 6 : PL.y - 120 - i * 12 + Math.sin(p.ph) * 8; p.x += (tx - p.x) * Math.min(1, dt * 5); p.y += (ty - p.y) * Math.min(1, dt * 5); if (p.life <= 0) pop(p.x, p.y - 30, '또 만나!', '#ffd0ea', 15); });
+  G.pals.forEach((p, i) => { p.life -= dt; p.ph += dt * 3; const tx = PX() + 24 + i * 62, ty = (p.k === 'goose' ? PL.y - 132 - (i % 2) * 20 : PL.y - 128 - (i % 2) * 20) + Math.sin(p.ph) * 8; p.x += (tx - p.x) * Math.min(1, dt * 5); p.y += (ty - p.y) * Math.min(1, dt * 5); if (p.life <= 0) pop(p.x, p.y - 30, '또 만나!', '#ffd0ea', 15); });
   G.pals = G.pals.filter(p => p.life > 0);
 }
 function drawPals() {
@@ -1836,7 +1836,9 @@ function drawPals() {
   for (const b of G.gb) put(b.k === 'fish' ? ART.gift_fish() : ART.gift_churu(), b.x - G.cam, b.y, { rot: b.k === 'fish' ? G.t * 14 : b.rot, s: b.k === 'fish' ? 0.8 : 0.7 });
   for (const p of G.pals) { const x = p.x - G.cam, fade = p.life < 2 && Math.floor(G.t * 8) % 2; if (fade) continue;
     const e = p.k === 'crow' ? ART.crow(Math.floor(G.t * 9) % 2) : p.k === 'goose' ? ART.goose(Math.floor(G.t * 8) % 2) : p.k === 'pigeon' ? ART.pigeon() : ART.bat(Math.floor(G.t * 12) % 2);
-    ctx.save(); ctx.translate(x, p.y); ctx.scale(-0.8, 0.8); put(e, 0, p.k === 'goose' ? 30 : 0); ctx.restore();
+    const nk = 'b_' + p.k, ph = { crow: 78, goose: 84, pigeon: 64, bat: 64 }[p.k]; // PAL_V86: 선명한 새 그림 + 흰 빛 테두리로 잘 보이게
+    if (imOk(nk)) { const im = IMG[nk], w = im.naturalWidth * ph / im.naturalHeight; ctx.save(); ctx.translate(x, p.y + (p.k === 'goose' ? 30 : 0)); if (!BFL.has(nk)) ctx.scale(-1, 1); ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; ctx.drawImage(im, -w / 2, p.k === 'goose' ? -ph : -ph / 2, w, ph); ctx.drawImage(im, -w / 2, p.k === 'goose' ? -ph : -ph / 2, w, ph); ctx.restore(); }
+    else { ctx.save(); ctx.translate(x, p.y); ctx.scale(-0.8, 0.8); put(e, 0, p.k === 'goose' ? 30 : 0); ctx.restore(); }
     text('♥', x, p.y - (p.k === 'goose' ? 60 : 30), 13, 'center', '#ff8fc8'); }
 }
 function getYarn(o) {
