@@ -919,7 +919,7 @@ const imOk = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth;
 const coverK = c => imOk(COVER[c]) ? COVER[c] : COVER0[c];
 
 function reset(demo) {
-  Object.assign(G, { flying: 0, gift: null, pals: [], gb: [], ring: null, newPals: 0, fevers: 0, bigs: 0, revived: 0, noRevive: false, tut: !demo && !localStorage.getItem('pa2_tut') ? 9 : 0, naps: 0, nap: 0, napWant: false, napDelay: 0, napAfter: false, pickWant: false, seenYarn: 0, seenWang: 0, fShape: 0, feverEat: 0, memT: false, consFx: 0, rest: 0, restK: 1, restEnd: 0, newPages: 0, yarn: 0, up: {}, boss: null, tok: Math.random(), cush: permL('cushion'), food: 100, p0: progN(), braveDone: false, braveB: false, napSaid: false, wang: 0, wangOut: 0, combo: 0, nmT: 0, coinRun: 0, nextCard: 50, cards: 0, safe: 0, bossWin: 0, dist: 0, speed: 300, bonus: 0, snacks: 0, pieces: 0, stage: 1, hp: 3, gauge: 0, fever: 0, kills: 0, shake: 0, banner: 0, demo });
+  Object.assign(G, { flying: 0, gift: null, pals: [], fitNext: null, helper: null, gb: [], ring: null, newPals: 0, fevers: 0, bigs: 0, revived: 0, noRevive: false, tut: !demo && !localStorage.getItem('pa2_tut') ? 9 : 0, naps: 0, nap: 0, napWant: false, napDelay: 0, napAfter: false, pickWant: false, seenYarn: 0, seenWang: 0, fShape: 0, feverEat: 0, memT: false, consFx: 0, rest: 0, restK: 1, restEnd: 0, newPages: 0, yarn: 0, up: {}, boss: null, tok: Math.random(), cush: permL('cushion'), food: 100, p0: progN(), braveDone: false, braveB: false, napSaid: false, wang: 0, wangOut: 0, combo: 0, nmT: 0, coinRun: 0, nextCard: 50, cards: 0, safe: 0, bossWin: 0, dist: 0, speed: 300, bonus: 0, snacks: 0, pieces: 0, stage: 1, hp: 3, gauge: 0, fever: 0, kills: 0, shake: 0, banner: 0, demo });
   Object.assign(PL, { y: GY, vy: 0, ground: true, jumps: 0, slide: false, hurt: 0, anim: 0, fire: 0, sq: 1 }); BUD.x = -26; BUD.y = GY - 118;
   segs = [{ x0: -600, n: 14, x1: -600 + 80 + 14 * 120, v: Array.from({ length: 14 }, (_, i) => i % 3) }]; genX = segs[0].x1;
   objs = []; buls = []; parts = []; pops = []; nextPiece = 900; gen();
@@ -948,6 +948,8 @@ function place(x, diff) {
   if (G.demo) { snackArc(x, 160, Math.random() < 0.5 ? 0 : 90); return 260; }
   if (G.boss) return placeBoss(x);
   if (!G.gift && G.dist > 1500 && Math.random() < 0.09 + diff * 0.03) { const k = ['fish', 'bell', 'churu'][Math.floor(Math.random() * 3)]; objs.push({ t: 'gift', k, x: x + 90, y: GY - 120 }); snackLine(x, 4, GY - 30); return 240; }
+  if (!G.demo && G.fitNext == null) G.fitNext = G.dist + 2200; // FITEM_V91: 이긴 보스 친구가 털실공처럼 가끔 아이템으로 등장
+  if (!G.demo && G.fitNext != null && G.dist > G.fitNext) { const L = beatenList(); if (L.length) { const nk = L[Math.floor(Math.random() * L.length)]; objs.push({ t: 'fitem', nk, x: x + 110, y: GY - 115 }); G.fitNext = G.dist + 6500 + Math.random() * 4500; snackLine(x, 4, GY - 30); return 240; } G.fitNext = G.dist + 1500; }
   if (G.yarn <= 0 && Math.random() < 0.07 + (G.stage >= 9 ? 0.04 : 0)) { objs.push({ t: 'yarn', x: x + 90, y: GY - 120 }); snackLine(x, 4, GY - 30); return 240; }
   if (!(G.wang > 0) && !(G.wangOut > 0) && G.stage >= 2 && Math.random() < 0.05) { objs.push({ t: 'wbox', x: x + 90, y: GY - 70 }); snackLine(x, 4, GY - 30); return 240; }
   if (x > nextPiece) { nextPiece = x + 1700 + Math.random() * 700; const hi = Math.random() < 0.5; objs.push({ t: 'piece', x: x + 90, y: hi ? GY - 190 : GY - 40 }); if (hi) snackArc(x, 180, 160); return 260; }
@@ -1075,7 +1077,7 @@ function update(dt) {
     if (o.t === 'bat') { o.x -= 60 * dt; o.ph += dt * 3.4; o.y = o.by + Math.sin(o.ph) * 26; }
     if (o.t === 'bolt' || o.t === 'wave') o.x += o.vx * dt;
     if (o.t === 'cone' && !o.landed) { o.vy += 1400 * dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.y >= GY) { o.y = GY; o.landed = true; burst(o.x, GY, 6, 'puff', ['#fff'], 90); } }
-    if (o.t === 'snack' || o.t === 'piece' || o.t === 'heart' || o.t === 'yarn' || o.t === 'wbox' || o.t === 'gift') {
+    if (o.t === 'snack' || o.t === 'piece' || o.t === 'heart' || o.t === 'yarn' || o.t === 'wbox' || o.t === 'gift' || o.t === 'fitem') {
       const dx = PX() - o.x, dy = (PL.y - 36) - o.y, d = Math.hypot(dx, dy), mag = fv ? 240 : 52 + upL('mag') * 45 + permL('mag') * 20 + (palHas('crow') || palHas('bat') ? 120 : 0);
       if (d < mag) { o.x += dx / d * Math.min(d, 1000 * dt); o.y += dy / d * Math.min(d, 1000 * dt); }
       if (d < 34) { o.gone = true; collect(o); }
@@ -1144,6 +1146,7 @@ function collect(o) {
     if (ALBUM) showPolar(phI);
   }
   else if (o.t === 'yarn') getYarn(o);
+  else if (o.t === 'fitem') getFriend(o);
   else if (o.t === 'gift') getGift(o);
   else if (o.t === 'wbox') getWang(o);
   
@@ -1202,6 +1205,10 @@ function draw() {
       case 'piece': ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,220,120,${0.25 + 0.15 * Math.sin(G.t * 5)})`; ctx.beginPath(); ctx.arc(x, o.y, 34, 0, 7); ctx.fill(); ctx.restore(); put(ART.piece(), x, o.y + Math.sin(G.t * 4) * 5, { rot: Math.sin(G.t * 2) * 0.2, s: 1.15 }); if (Math.random() < 0.3) parts.push({ x: o.x + rnd(-18, 18), y: o.y + rnd(-18, 18), vx: 0, vy: -24, life: 0.7, max: 0.7, kind: 'spark', col: '#ffe58a', size: 0.5, rot: 0, vr: 2, g: 0 }); break;
       case 'heart': put(ART.redheart(), x, o.y + Math.sin(G.t * 4) * 4, { s: 1.1 }); break;
       case 'gift': { const b = Math.sin(G.t * 4) * 4; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,230,140,${0.35 + 0.15 * Math.sin(G.t * 6)})`; ctx.beginPath(); ctx.arc(x, o.y + b, 36, 0, 7); ctx.fill(); ctx.restore(); put(ART['gift_' + o.k](), x, o.y + b, { rot: Math.sin(G.t * 3) * 0.15 }); break; }
+      case 'fitem': { const [fk, ff] = fImg(o.nk), im = IMG[fk], bob = Math.sin(G.t * 4 + o.x) * 5; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,220,240,${0.34 + 0.16 * Math.sin(G.t * 6)})`; ctx.beginPath(); ctx.arc(x, o.y + bob, 40, 0, 7); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, o.y + bob, 31, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+        if (im && im.complete && im.naturalWidth) { const h = 52, w = im.naturalWidth * h / im.naturalHeight, sc = Math.min(1, 50 / Math.max(w, h)); ctx.save(); ctx.translate(x, o.y + bob); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w * sc / 2, -h * sc / 2, w * sc, h * sc); ctx.restore(); }
+        text('♥', x + 24, o.y + bob - 26, 14, 'center', '#ff8fc8'); break; }
       case 'yarn': ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,170,220,${0.3 + 0.15 * Math.sin(G.t * 6)})`; ctx.beginPath(); ctx.arc(x, o.y, 32, 0, 7); ctx.fill(); ctx.restore(); put(ART.yarn(), x, o.y + Math.sin(G.t * 4) * 5, { rot: G.t * 2, s: 1.2 }); break;
       case 'sign': { put(ART.sign(), x, GY + 4); const im = IMG[o.wp || 'w_sleep']; if (!(G.wang > 0) && im && im.complete && im.naturalWidth) { const h = (o.wp || 'w_sleep') === 'w_sleep' ? 46 : 64, w = im.naturalWidth * h / im.naturalHeight; ctx.drawImage(im, x + 46, GY + 6 - h, w, h); if (Math.random() < 0.02) pops.push({ x: o.x + 80, y: GY - 50, txt: 'z', col: '#e8e0ff', size: 14, life: 1.2 }); } break; }
       case 'wbox': ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.12 * Math.sin(G.t * 6)})`; ctx.beginPath(); ctx.arc(x, o.y, 34, 0, 7); ctx.fill(); ctx.restore(); put(ART.wbox(), x, o.y + Math.sin(G.t * 4) * 4, { rot: Math.sin(G.t * 3) * 0.1, s: 1.1 }); break;
@@ -1799,11 +1806,9 @@ function getGift(o) {
 function befriend(o) {
   if (o.gone || o.friend) return; o.gone = true; o.friend = true; G.kills++;
   const y = o.t === 'goose' ? GY - 30 : o.y, pts = 80 * (G.fever ? 2 : 1); G.bonus += pts;
-  if (G.pals.length >= 3) G.pals.shift();
-  G.pals.push({ k: o.t, x: o.x, y, life: 20, ph: Math.random() * 6 });
   let dex = {}; try { dex = JSON.parse(localStorage.getItem('pa2_dex') || '{}'); } catch (e) {}
   const first = !dex[o.t]; dex[o.t] = (dex[o.t] || 0) + 1; try { localStorage.setItem('pa2_dex', JSON.stringify(dex)); } catch (e) {}
-  if (first) { G.banner = 2; G.bannerTxt = '새 친구: ' + PALN[o.t] + '!'; G.bannerSub = PALDO[o.t]; }
+  if (first) { G.banner = 2; G.bannerTxt = '새 친구: ' + PALN[o.t] + '!'; G.bannerSub = '도감에 기록돼요 · 이긴 보스 친구가 가끔 도와주러 와요'; }
   else pop(o.x, y - 34, PALN[o.t] + ' 친구! +' + pts, '#ffd0ea', 19);
   for (let i = 0; i < 3; i++) pops.push({ x: o.x - 10 + i * 12, y: y - 10 - i * 10, txt: '♥', col: '#ff9ad0', size: 14 + i * 3, life: 1.1 });
   burst(o.x, y, 16, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 240); sfx('kill'); vib(12);
@@ -1830,8 +1835,10 @@ function stepGift(dt) {
   if (G.ring) { G.ring.r += 720 * dt; const R = G.ring.r; objs.forEach(o => { if (!o.gone && CREAT.includes(o.t) && o.x - G.cam < LW + 20 && Math.abs(Math.hypot(o.x - PX(), (o.t === 'goose' ? GY - 30 : o.y) - (PL.y - 40)) - R) < 46) befriend(o); }); if (R > LW * 0.8) G.ring = null; }
   G.pals.forEach((p, i) => { p.life -= dt; p.ph += dt * 3; const tx = PX() + 24 + i * 62, ty = (p.k === 'goose' ? PL.y - 132 - (i % 2) * 20 : PL.y - 128 - (i % 2) * 20) + Math.sin(p.ph) * 8; p.x += (tx - p.x) * Math.min(1, dt * 5); p.y += (ty - p.y) * Math.min(1, dt * 5); if (p.life <= 0) pop(p.x, p.y - 30, '또 만나!', '#ffd0ea', 15); });
   G.pals = G.pals.filter(p => p.life > 0);
+  if (G.helper) { G.helper.t -= dt; if (G.helper.t <= 0) { pop(PX() + 60, PL.y - 130, '또 만나!', '#ffd0ea', 16); G.helper = null; } }
 }
 function drawPals() {
+  drawHelper();
   if (!G.pals) return;
   if (G.ring) { const R = G.ring.r; ctx.save(); ctx.strokeStyle = `rgba(255,236,150,${Math.max(0, 0.8 - R / (LW * 0.8))})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(SX(), PL.y - 40, R, 0, 7); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(SX(), PL.y - 40, R * 0.92, 0, 7); ctx.stroke(); ctx.restore(); }
   for (const b of G.gb) put(b.k === 'fish' ? ART.gift_fish() : ART.gift_churu(), b.x - G.cam, b.y, { rot: b.k === 'fish' ? G.t * 14 : b.rot, s: b.k === 'fish' ? 0.8 : 0.7 });
@@ -1841,6 +1848,29 @@ function drawPals() {
     if (imOk(nk)) { const im = IMG[nk], w = im.naturalWidth * ph / im.naturalHeight; ctx.save(); ctx.translate(x, p.y + (p.k === 'goose' ? 30 : 0)); if (!BFL.has(nk)) ctx.scale(-1, 1); ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; ctx.drawImage(im, -w / 2, p.k === 'goose' ? -ph : -ph / 2, w, ph); ctx.drawImage(im, -w / 2, p.k === 'goose' ? -ph : -ph / 2, w, ph); ctx.restore(); }
     else { ctx.save(); ctx.translate(x, p.y); ctx.scale(-0.8, 0.8); put(e, 0, p.k === 'goose' ? 30 : 0); ctx.restore(); }
     text('♥', x, p.y - (p.k === 'goose' ? 60 : 30), 13, 'center', '#ff8fc8'); }
+}
+// FITEM_V91: 이긴 보스 친구가 아이템으로 나와 한 번 도와줌. 친구마다 도움이 다름
+const FKIND = {}; [['fly', 'crow gull pigeon hawk magpie woodpecker kingfisher bat crane swan peacock rooster owl'], ['push', 'goose boar bear polarbear goat dog wolf ogre armadillo deer roedeer reindeer snowleopard badger beaver'], ['guard', 'robot turtle mouseknight redpanda penguin hedgehog snail crab'], ['dash', 'fox weasel gecko newt frog squirrel skunk'], ['heal', 'raccoon alpaca seal rabbit arcticrabbit hamster mole']].forEach(([k, v]) => v.split(' ').forEach(n => FKIND[n] = k));
+const FDESC = { fly: '먼 간식을 한가득 물어 왔어요!', push: '앞길 장애물을 쿵! 밀어냈어요!', guard: '4초 동안 지켜 줘요!', dash: '3초 무적 대시!', heal: '배부름이 쑥쑥 차올라요!' };
+const FHAZ = ['crow', 'goose', 'cone', 'bat', 'bolt', 'pigeon', 'bike', 'chimney', 'boxes', 'laundry', 'pumpkin', 'cart', 'manhole', 'wave'];
+function beatenList() { const n = Math.min(TOT, bIdx()); const L = []; for (let i = 0; i < n; i++) { const k = bossAt(i); if (!L.includes(k)) L.push(k); } return L; }
+function getFriend(o) {
+  const nk = o.nk, kind = FKIND[nk] || 'heal', D = NEWF[nk] || BOSSES[nk] || { n: '친구' };
+  G.helper = { nk, kind, t: 2.6, T: 2.6 }; G.banner = 2.4; G.bannerTxt = `${D.n} 친구가 도와줘요!`; G.bannerSub = FDESC[kind]; sfx('big'); vib(20); burst(o.x, o.y, 24, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 300);
+  if (kind === 'fly') { snackArc(PX() + 260, 170, 70); snackArc(PX() + 640, 170, 70); snackLine(PX() + 1000, 6, GY - 30); }
+  else if (kind === 'push') { let n = 0; objs.forEach(q => { if (!q.gone && FHAZ.includes(q.t) && q.x > PX() - 30 && q.x < PX() + 760) { q.gone = true; n++; burst(q.x, q.y || GY - 20, 10, 'puff', ['#fff', '#ffe7a8'], 180); } }); if (n) { G.bonus += 30 * n; pop(PX() + 90, PL.y - 90, `쿵! ${n}개 치웠어요 +${30 * n}`, '#fff1b8', 17); } G.shake = 5; }
+  else if (kind === 'guard') G.safe = Math.max(G.safe || 0, 4);
+  else if (kind === 'dash') G.dashT = Math.max(G.dashT || 0, 3);
+  else { G.food = Math.min(100, (G.food || 0) + 35); }
+  for (let i = 0; i < 3; i++) pops.push({ x: PX() + 20 + i * 14, y: PL.y - 110 - i * 12, txt: '♥', col: '#ff9ad0', size: 14 + i * 3, life: 1.2 });
+}
+function drawHelper() {
+  const H = G.helper; if (!H) return; const [fk, ff] = fImg(H.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
+  const e = 1 - H.t / H.T, a = Math.min(1, H.t * 3), h = H.kind === 'push' ? 92 : 78, w = im.naturalWidth * h / im.naturalHeight; let x, y;
+  if (H.kind === 'push') { x = SX() + 30 + e * 520; y = GY + 4; } else if (H.kind === 'fly') { x = SX() + 40 + e * 260; y = PL.y - 120 + Math.sin(G.t * 8) * 8; } else { x = SX() + 24; y = PL.y - 104 + Math.sin(G.t * 5) * 6; }
+  if (H.kind === 'guard') { ctx.save(); ctx.strokeStyle = `rgba(160,220,255,${0.5 + 0.3 * Math.sin(G.t * 10)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(SX(), PL.y - 40, 62, 0, 7); ctx.stroke(); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; if (H.kind === 'push') { ctx.drawImage(im, -w / 2, -h, w, h); ctx.drawImage(im, -w / 2, -h, w, h); } else { ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.drawImage(im, -w / 2, -h / 2, w, h); } ctx.restore();
+  if (H.kind === 'push' && Math.random() < 0.5) burst(x - 40, GY - 4, 1, 'puff', ['#fff'], 80);
 }
 function getYarn(o) {
   G.yarn = YARN_T + upL('yarnT') * 3 + permL('yarnT'); BUD.x = PX() - 40; BUD.y = PL.y - 110; BUD.cd = 0.2;
