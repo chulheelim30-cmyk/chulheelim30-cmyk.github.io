@@ -2745,6 +2745,7 @@ function frHelped(k) { const c = FR.get('pa2_fc', {}); c[k] = (c[k] || 0) + 1; F
 function frSpawnList() { const pk = frPicks(); if (pk.length) return pk; const L = [...frSet()]; return L; }
 const FRW = [['마법사', 'cs_1'], ['요리사', 'cs_2'], ['기사', 'cs_3'], ['해적', 'cs_4'], ['왕관 방석', 'cs_5']];
 function frAdd(nk, D) {
+  if (CHQ || SQ || G.demo) return; // 미리보기·연습에서는 도감이 열리지 않아요
   const st = new Set(FR.get('pa2_fr', [])); if (st.has(nk)) return; st.add(nk); FR.set('pa2_fr', [...st]); const n = frSet().size;
   setTimeout(() => { if (G.state === 'play') pop(PX() + 60, PL.y - 150, `📖 친구 도감에 ${D.n} 등록! (${n}/${TOT})`, '#ffe7a8', 17); }, 1500);
   if (n % 10 === 0 && n / 10 <= FRW.length) setTimeout(() => { if (G.state === 'play') { pop(PX() + 60, PL.y - 190, `🎁 ${FRW[n / 10 - 1][0]} 풍년이 카드 해금!`, '#ffd0ea', 18); sfx('big'); } }, 3200);
@@ -2752,10 +2753,10 @@ function frAdd(nk, D) {
 (function () {
   const css = document.createElement('style'); css.textContent = `#fdex .fd{width:min(94%,780px);max-height:94%;box-sizing:border-box;overflow-y:auto;padding:10px 14px;min-width:0}#fdex h2{margin:0 0 4px;font-size:24px}#fdex small{font-size:13px;color:#9a88b8}
 #fdex .fd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}#fdex .fd-c{position:relative;background:#fff;border:2px solid #f2c97a;border-radius:12px;padding:4px 2px 2px;font-size:10px;line-height:1.2;cursor:pointer;color:#3a2560}
-#fdex .fd-c img{height:48px;max-width:64px;object-fit:contain;display:block;margin:0 auto 2px}#fdex .fd-c.lock img{filter:brightness(0) opacity(.28)}#fdex .fd-c.lock{border-color:#ddd;background:#f4f1ec}#fdex .fd-c.on{border-color:#ff7aa8;box-shadow:0 0 0 2px #ffc2d6}
+#fdex .fd-c img{height:48px;max-width:64px;object-fit:contain;display:block;margin:0 auto 2px}#fdex .fd-c.lock img{filter:brightness(0) drop-shadow(0 0 3px rgba(120,80,200,.55));opacity:.9}#fdex .fd-c.lock{border-color:#ddd;background:#f4f1ec}#fdex .fd-c.on{border-color:#ff7aa8;box-shadow:0 0 0 2px #ffc2d6}
 #fdex .fd-c .pk{position:absolute;top:-6px;right:-4px;font-size:14px}#fdex .fd-d{display:flex;gap:12px;align-items:center;text-align:left;background:#fff8e6;border:2px solid #f2c97a;border-radius:14px;padding:6px 10px;margin:4px 0;min-height:84px}
 #fdex .fd-d img{height:84px;max-width:110px;object-fit:contain}#fdex .fd-d b{font-size:17px}#fdex .fd-d div{font-size:13px;line-height:1.5}#fdex .fd-r{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
-#fdex .fd-r span{width:84px;font-size:10px;background:#fff;border:2px solid #f2c97a;border-radius:12px;padding:4px}#fdex .fd-r span.lock img{filter:brightness(0) opacity(.25)}#fdex .fd-r img{height:62px;object-fit:contain;display:block;margin:0 auto}`; document.head.appendChild(css);
+#fdex .fd-r span{width:84px;font-size:10px;background:#fff;border:2px solid #f2c97a;border-radius:12px;padding:4px}#fdex .fd-r span.lock img{filter:brightness(0);opacity:.85}#fdex .fd-r img{height:62px;object-fit:contain;display:block;margin:0 auto}`; document.head.appendChild(css);
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'fdex'; ov.hidden = true; ov.style.background = 'rgba(20,14,50,.62)';
   ov.innerHTML = '<div class="card fd"><button id="fd-x" style="position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;border-radius:17px;border:0;background:#ff7aa8;color:#fff;font-size:18px">✕</button><h2>친구 도감 <small id="fd-n"></small></h2><div class="fd-d" id="fd-d"></div><div id="fd-pk" style="font-size:12px;color:#6a4a90;margin:2px 0"></div><div class="fd-g" id="fd-g"></div><div style="font-size:12px;color:#6a4a90">🎁 10마리마다 풍년이 코스튬 카드</div><div class="fd-r" id="fd-r"></div><button class="btn" id="fd-close">닫기</button></div>';
   $('diary').parentNode.appendChild(ov);
@@ -2768,7 +2769,7 @@ function frAdd(nk, D) {
   function fdShow() {
     const st = frSet(), pk = frPicks(), keys = allKeys();
     $('fd-n').textContent = `${st.size}/${TOT}마리`;
-    $('fd-g').innerHTML = keys.map((k, i) => { const on = st.has(k); return `<div class="fd-c ${on ? '' : 'lock'} ${sel === k ? 'on' : ''}" data-k="${k}">${pk.includes(k) ? '<span class="pk">❤</span>' : ''}${imgOf(k)}${on ? nm(k) : (i + 1) + '단계'}</div>`; }).join('');
+    $('fd-g').innerHTML = keys.map((k, i) => { const on = st.has(k); return `<div class="fd-c ${on ? '' : 'lock'} ${sel === k ? 'on' : ''}" data-k="${k}">${pk.includes(k) ? '<span class="pk">❤</span>' : ''}${imgOf(k)}${on ? nm(k) : '???'}</div>`; }).join('');
     $('fd-pk').textContent = pk.length ? `데려갈 친구: ${pk.map(nm).join(' · ')}${pk.length === 2 && FKIND[pk[0]] === FKIND[pk[1]] ? ' (같은 능력 짝꿍 보너스!)' : ''}` : '데려갈 친구를 고르면 그 친구가 도와주러 와요 (고르지 않으면 무작위, 같은 능력 2명이면 짝꿍 보너스)';
     $('fd-r').innerHTML = FRW.map(([n, c], i) => `<span class="${st.size >= (i + 1) * 10 ? '' : 'lock'}"><img src="${SPR[c].src}">${st.size >= (i + 1) * 10 ? n : (i + 1) * 10 + '마리'}</span>`).join('');
     const d = $('fd-d');
