@@ -1813,9 +1813,9 @@ const NEWF = {
   redpanda: { base: 'raccoon', n: '레서판다 파수꾼', sub: '쿵 착지 뒤 넘어졌을 때 밟기', line: '"눈이 와도 길은 안 잃어. 따라와!"', hp: 24, col: ['#ffb08a', '#a8442a'], filt: '' },
   fox: { base: 'goose', n: '등불 여우', sub: '쌩 달려오면 점프! 멈추면 밟기', line: '"등불을 따라가면 호수공원이야"', hp: 24, col: ['#ffd08a', '#d86a1a'], filt: '' },
 };
-NEWF.ogre = { base: 'raccoon', n: '도깨비 대장', sub: '불덩이는 슬라이드로 · 넘어졌을 때 밟기', line: '"으하하, 졌다! 이 보물은 너희 거다!"', intro: '"여기까지 왔냐, 꼬마들!"', hp: 30, col: ['#ffb070', '#8a3a1a'], filt: '' }; // OGRE_V83: 너구리 도깨비 대장 (20·30·40·50단계)
+NEWF.ogre = { base: 'raccoon', n: '도깨비 대장', sub: '불덩이는 슬라이드로 · 넘어졌을 때 밟기', line: '"으하하, 졌다! 이 보물은 너희 거다!"', intro: '"여기까지 왔냐, 꼬마들!"', hp: 30, col: ['#ffb070', '#8a3a1a'], filt: '' }; // OGRE_V83: 너구리 도깨비 대장 (50단계 최종 보스만)
 const bossD = B => (B && B.nk && NEWF[B.nk]) || BOSSES[B.kind];
-function bossAt(idx) { const i = (((idx % TOT) + TOT) % TOT); return i >= 19 && i % 10 === 9 ? 'ogre' : CH_FRIEND[i % 10]; } // STAGE_V68: 1단계 큰까마귀 … 10단계 달토끼, 11단계부터 레벨2로 다시
+function bossAt(idx) { const i = (((idx % TOT) + TOT) % TOT); return i === TOT - 1 ? 'ogre' : CH_FRIEND[i % 10]; } // STAGE_V68: 1단계 큰까마귀 … 10단계 달토끼, 11단계부터 레벨2로 다시
 
 let BREMAP = null; // 새 친구 그림이 생기면 기존 그림 키를 바꿔 끼움
 const NM = { boxes: 1, laundry: 1, pumpkin: 1, cart: 1, manhole: 1, pigeon: 1, bin: 1, pot: 1, branch: 1, crow: 1, goose: 1, cone: 1, bike: 1, chimney: 1, bat: 1, bolt: 1, tcone: 1, wave: 1 };
@@ -1983,7 +1983,7 @@ function drawBoss() {
   if (B.dizzy || B.rage) { const n = B.dizzy ? 4 : 0; for (let i = 0; i < n; i++) { const q = G.t * 7 + i * 1.57; put(ART.star(), x + Math.cos(q) * 34, cy - 64 + Math.sin(q) * 8, { s: 0.55, rot: q }); } if (B.rage && B.hp > 0 && Math.floor(G.t * 4) % 2) text('💢', x - 40, cy - 70, 22, 'center', '#ff4a5a'); }
   if (B.say > 0 && B.hp <= 0) { const D = bossD(B), ln = (D.line || '"고마워, 또 만나!"').replace(/"/g, ''); ctx.save(); ctx.globalAlpha = Math.min(1, B.say * 2); const w = Math.min(LW * 0.5, ln.length * 15 + 30); rr(ctx, x - w / 2, cy - 150, w, 36, 16); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); text(ln, x, cy - 126, 15, 'center', '#5a3a60'); ctx.restore(); }
   let okImg; const NB = { crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl', raccoon: 'b_rac' };
-  if (B.nk) { const own = imOk('b_' + B.nk); BREMAP = own ? { [NB[B.kind]]: 'b_' + B.nk, [NB[B.kind] + '2']: imOk('b_' + B.nk + '2') ? 'b_' + B.nk + '2' : 'b_' + B.nk } : null; ctx.save(); if (!own) ctx.filter = NEWF[B.nk].filt; okImg = drawBossImg(x, y, B, a); ctx.restore(); BREMAP = null; }
+  if (B.nk) { const own = imOk('b_' + B.nk); BREMAP = own ? { [NB[B.kind]]: 'b_' + B.nk, [NB[B.kind] + '2']: imOk('b_' + B.nk + '2') ? 'b_' + B.nk + '2' : 'b_' + B.nk } : null; ctx.save(); if (!own) ctx.filter = NEWF[B.nk].filt; if (B.nk === 'squirrel') { const tx = x + 78, ty = y + 14 + Math.sin(G.t * 3 + 1) * 4; ctx.save(); ctx.translate(tx, ty); ctx.scale(-0.88, 0.88); ctx.translate(-tx, -ty); drawBossImg(tx, ty, B, a); ctx.restore(); /* 쌍둥이: 두 마리 */ } okImg = drawBossImg(x, y, B, a); ctx.restore(); BREMAP = null; }
   else okImg = drawBossImg(x, y, B, a);
   if (okImg) {} else if (B.kind === 'crow') {
     if (B.hp > 0) put(ART.sack(), x + 6, y + 70, { rot: Math.sin(G.t * 3) * 0.25, s: 1.1 });
@@ -2469,7 +2469,7 @@ function chapterScenes(ch) { // CHSCENE_V49: ch장이 끝날 때 장면 2~3장 �
         { d: 3.4, k: 'card', bg: 'bg_spring', chars: [friendC('frog', 0.64, 0.4), ['c_wave', 0.34, 0.34]], cap: '개굴 선장', sub: NEWF.frog.line }],
     7: [{ d: 3.4, k: 'card', bg: 'bg_sunset', chars: [['g_roll', 0.38, 0.3], ['w_jump', 0.62, 0.36]], cap: '노랑 낙엽 더미에 둘이 풍덩!', sub: '' },
         { d: 3.6, k: 'card', bg: 'bg_sunset', chars: [['c_yay', 0.38, 0.36], ['w_nuzzle', 0.64, 0.36]], cap: '왕년이가 깔깔 웃어요', sub: '"형, 이거 또 하자!"' },
-        { d: 3.4, k: 'card', bg: 'bg_sunset', chars: [friendC('squirrel', 0.64, 0.36), ['c_wave', 0.34, 0.34]], cap: '도토리 쌍둥이', sub: NEWF.squirrel.line }],
+        { d: 3.4, k: 'card', bg: 'bg_sunset', chars: [friendC('squirrel', 0.56, 0.34), friendC('squirrel', 0.76, 0.3), ['c_wave', 0.32, 0.34]], cap: '도토리 쌍둥이', sub: NEWF.squirrel.line }],
     8: [picOr('s_letter', { d: 3.8, k: 'card', bg: 'bg_sunset', chars: [friendC('hedgehog', 0.66, 0.28), ['c_love', 0.36, 0.36]], cap: '따끔이 우체부가 올리브색 편지를 건네요', sub: '' }),
         { d: 3.8, k: 'card', bg: 'bg_sunset', chars: [['c_love', 0.38, 0.36], ['w_sit', 0.62, 0.42]], cap: '편지에는 발자국 두 개와 하트만', sub: '"우리를 기다리는 것 같아"' },
         { d: 3.4, k: 'card', bg: 'bg_sunset', chars: [['w_groom', 0.6, 0.4], ['c_wave', 0.34, 0.34]], cap: '"뒤돌아보지 말고 가자, 형."', sub: '' }],
