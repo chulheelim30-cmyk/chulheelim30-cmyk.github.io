@@ -247,17 +247,17 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
 
   // 시작 화면 '이번 주 랭킹 TOP 3'(11-24 대표: 랭킹을 먼저 보여 줘서 자극). 월요일 0시(한국) 초기화. 1분 캐시
   let hbCache = {};
-  PR.homeBoardHTML = function (game, compact) { try { ensureCSS(); } catch (e) {} return `<div class="pr-hb${compact ? ' pr-hb-c' : ''}" data-game="${esc(game || '')}"><div class="pr-hb-t">🏆 이번 주 랭킹 ${compact || me() ? '<small>월요일 0시 초기화</small>' : '<button class="pr-homecta pr-hb-join" type="button">✏️ 닉네임 등록하고 참여</button>'}</div><div class="pr-hb-l">불러오는 중…</div></div>`; };
+  PR.homeBoardHTML = function (game, compact) { try { ensureCSS(); } catch (e) {} return `<div class="pr-hb${compact ? ' pr-hb-c' : ''}" data-game="${esc(game || '')}"><div class="pr-hb-t">🏆 전체 랭킹 ${compact || me() ? '<small>TOP 3</small>' : '<button class="pr-homecta pr-hb-join" type="button">✏️ 닉네임 등록하고 참여</button>'}</div><div class="pr-hb-l">불러오는 중…</div></div>`; };
   PR.homeBoard = function () {
     document.querySelectorAll('.pr-hb:not([data-done])').forEach(async el => {
       el.dataset.done = '1'; const game = el.dataset.game; const box = el.querySelector('.pr-hb-l'); const m = me();
       try {
         let r = hbCache[game];
-        if (!r || Date.now() - r.t > 60000) { r = { t: Date.now(), d: await rpc('pung_board', { p_game: game, p_period: 'week', p_me: m ? m.id : null, p_limit: 3 }, 6000) }; hbCache[game] = r; }
+        if (!r || Date.now() - r.t > 60000) { r = { t: Date.now(), d: await rpc('pung_board', { p_game: game, p_period: 'all', p_me: m ? m.id : null, p_limit: 3 }, 6000) }; hbCache[game] = r; }
         const top = (r.d && r.d.top) || [], mine = r.d && r.d.me;
         const medal = ['🥇', '🥈', '🥉'];
         let h = top.length ? top.map((t, i) => `<div class="pr-hb-r${t.me ? ' me' : ''}"><span>${medal[i] || (i + 1)}</span><b>${esc(t.nick)}</b><i>${fmt(t.score)}</i></div>`).join('')
-          : `<div class="pr-hb-e">이번 주 1등 자리가 비어 있어요!<br>지금 한 판이면 바로 <b>1등</b></div>`;
+          : `<div class="pr-hb-e">1등 자리가 비어 있어요!<br>지금 한 판이면 바로 <b>1등</b></div>`;
         if (top.length && top.length < 3) h += `<div class="pr-hb-e">${top.length + 1}등 자리가 비어 있어요!</div>`;
         if (mine && mine.rank > 3) h += `<div class="pr-hb-r me"><span>${mine.rank}</span><b>나</b><i>${fmt(mine.score)}</i></div>`;
         box.innerHTML = h;
@@ -369,7 +369,7 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
     return new Promise(resolve => {
       const ov = document.createElement('div'); ov.className = 'pr-ov';
       const card = document.createElement('div'); card.className = 'pr-card'; ov.appendChild(card);
-      let tab = opts.tab || (navigator.onLine === false ? 'mine' : 'week'), view = 'board', closed = false, data = null, busy = false;
+      let tab = opts.tab || (navigator.onLine === false ? 'mine' : 'all'), view = 'board', closed = false, data = null, busy = false, expanded = false; // ALLRANK_V85: 전체 랭킹 기본, 1~3위 바로·4위부터 더보기
       const close = () => { if (closed) return; closed = true; ov.classList.remove('on'); ov.style.pointerEvents = 'none'; setTimeout(() => ov.remove(), 200); resolve(); };
       ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
       ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(t => card.addEventListener(t, e => e.stopPropagation()));
@@ -385,7 +385,11 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
         if (data.err) { const pd = LS.get('pend', {})[game]; return `<li class="msg">지금은 인터넷이 안 돼서 친구 순위를 못 불러왔어요.<br>게임은 그대로 할 수 있어요!${pd ? `<br>올릴 기록 <b>${fmt(pd.s)}점</b>은 저장해 뒀다가<br>연결되면 자동으로 올려요.` : ''}<br>내 기록은 '내 기록' 탭에서 볼 수 있어요.</li>`; }
         if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 랭킹이 비어 있어요.<br>첫 번째 주인공이 되어 보세요!</li>`;
         const m = me();
-        return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
+        const rows = r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`;
+        const head = data.top.slice(0, 3).map(rows).join(''), rest = data.top.slice(3);
+        if (!rest.length) return head;
+        if (expanded) return head + rest.map(rows).join('') + `<li class="more"><button class="pr-link" id="pr-less" type="button">접기 ▲</button></li>`;
+        return head + `<li class="more"><button class="pr-btn g" id="pr-more" type="button" style="width:100%;margin:6px 0 0">더보기 ▼ (4위~${data.top.length}위)</button></li>`;
       }
       function render() {
         const m = me();
@@ -423,7 +427,7 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
             <div class="pr-err" id="pr-err"></div>
             <button class="pr-btn" id="pr-repok">신고하기</button><button class="pr-btn g" id="pr-back">취소</button></div>`;
         } else {
-          h += `<div class="pr-tabs"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">전체</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
+          h += `<div class="pr-tabs"><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">전체</button><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
           h += `<ul class="pr-list">${tab === 'mine' ? localList() : boardList()}</ul>`;
           if (tab !== 'mine') {
             if (m && data && data.me) h += `<div class="pr-mine">내 순위 <b>${fmt(data.me.rank)}위</b> / ${fmt(data.me.total)}명 · ${fmt(data.me.score)}점</div>`;
@@ -448,9 +452,11 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
         if (view === 'board') render();
       }
       function bind() {
-        card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tap(); tab = b.dataset.tab; load(); });
+        card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tap(); tab = b.dataset.tab; expanded = false; load(); });
         card.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { tap(); card._rep = { pid: b.dataset.rep, nick: b.dataset.nick }; view = 'rep'; render(); });
         const on = (id, f) => { const el = $(id); if (el) el.onclick = () => { tap(); f(el); }; };
+        on('pr-more', () => { expanded = true; render(); });
+        on('pr-less', () => { expanded = false; render(); });
         on('pr-close', close);
         on('pr-join', () => { view = 'join'; render(); setTimeout(() => { const i = $('pr-in'); if (i) i.focus(); }, 50); });
         on('pr-set', () => { view = 'set'; render(); });
