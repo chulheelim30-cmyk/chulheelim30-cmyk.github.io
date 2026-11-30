@@ -2130,7 +2130,7 @@ function drawBoss() {
   if (B.ph === 'retreat' || B.ph === 'stuckc' || B.ph === 'skid' || (B.kind === 'robot' && (B.ph === 'fall' || B.ph === 'roll') && !B.spiky)) for (let i = 0; i < 3; i++) { const q = G.t * 6 + i * 2.09; put(ART.star(), x + Math.cos(q) * 30, cy - 52 + Math.sin(q) * 7, { s: 0.6, rot: q }); }
 }
 // FLIP_V85: 원래 오른쪽을 보는 그림은 왼쪽(풍년이 쪽)을 보게 뒤집기
-const BFL = new Set('b_goose2 b_frog2 b_squirrel b_squirrel2 b_hedgehog b_hedgehog2 b_ogre8 b_fox b_fox2 b_gull b_mole b_mole2 b_boar b_boar2 b_armadillo b_armadillo2 b_crane b_snail b_snail2 b_rooster b_dog b_penguin b_penguin2 b_goat2 b_weasel2'.split(' '));
+const BFL = new Set('b_goose2 b_frog2 b_squirrel b_squirrel2 b_hedgehog b_hedgehog2 b_ogre8 b_fox b_fox2 b_gull b_mole b_mole2 b_boar b_boar2 b_armadillo b_armadillo2 b_crane b_snail b_snail2 b_rooster b_dog b_penguin b_penguin2 b_goat2 b_weasel2 b_turtle b_turtle2 b_mouseknight b_badger b_badger2 b_hamster b_hamster2 b_goat b_weasel b_ogre b_ogre2 b_ogre3 b_ogre4 b_ogre6 b_ogre7'.split(' '));
 function bimg(key, x, y, h, o = {}) { if (BREMAP && BREMAP[key]) { key = BREMAP[key]; h *= BSZ; } const im = IMG[key]; if (!im || !im.complete || !im.naturalWidth) return false; const w = im.naturalWidth * h / im.naturalHeight; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (BFL.has(key)) ctx.scale(-1, 1); if (o.a != null) ctx.globalAlpha = o.a; ctx.drawImage(im, -w / 2, o.bottom ? -h : -h / 2, w, h); ctx.restore(); return true; }
 function drawOgre(x, y, B, a) { // OGRE_V83
   const ph = B.ph, sh = w => { ctx.fillStyle = 'rgba(30,20,50,.28)'; ctx.beginPath(); ctx.ellipse(x, GY + 3, w, 8, 0, 0, 7); ctx.fill(); };
@@ -2582,7 +2582,7 @@ function opOpen(autoTap, sc, kind, done) { // 첫 실행: '눌러서 시작' 카
 }
 function fImg(nk) { const nf = NEWF[nk]; if (!nf) return [{ crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl', raccoon: 'b_rac' }[nk], null]; if (imOk('b_' + nk)) return ['b_' + nk, null]; return [{ crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl' }[nf.base], nf.filt]; }
 const friendC = (nk, cx, hh) => { const [k, f] = fImg(nk); return [k, cx, hh, BFL.has(k), f]; };
-const picOr = (img, card) => imOk(img) ? { d: card.d, k: 'pic', img, big: true, cap: card.cap, sub: card.sub } : card;
+const picOr = (img, card) => card; // BINGOUT_V87: 빙 이미지 장면 전부 빼고 풍년이·왕년이 카드로
 function chapterScenes(ch) { // CHSCENE_V49: ch장이 끝날 때 장면 2~3장 → 다음 장 표지
   const N = ch + 1, cover = { d: 3.6, k: 'chapter', bg: coverK(ch), cap: `${N}장 · ${CH[ch]}`, sub: `${ch}장 끝!` + (ch === 5 ? ' · 이제 절반!' : '') };
   const C = {
