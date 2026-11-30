@@ -1939,7 +1939,7 @@ function braveScenes() {
   return [
     { d: 3.4, k: 'card', bg: coverK(9), chars: [['c_love', 0.38, 0.34], ['w_sit', 0.62, 0.4]], cap: '별자리 열 개가 한꺼번에 켜져요', sub: '' },
     { d: 3.2, k: 'card', bg: 'bg_night', chars: [['c_daze', 0.36, 0.34], ['w_pole', 0.64, 0.36]], cap: '마지막 친구 앞에서 다리가 덜덜…', sub: '' },
-    picOr('s_brave', { d: 3.8, k: 'card', bg: 'bg_sunset', chars: [['c_wave', 0.34, 0.34], ['w_sit', 0.62, 0.42]], cap: '"이번엔… 내가 형 지켜 줄게."', sub: '처음으로 앞에 선 왕년이' }),
+    { d: 3.8, k: 'card', bg: 'bg_sunset', chars: [['c_wave', 0.34, 0.34], ['w_sit', 0.62, 0.42]], cap: '"이번엔… 내가 형 지켜 줄게."', sub: '처음으로 앞에 선 왕년이' },
     { d: 3.4, k: 'card', bg: coverK(9), chars: [friendC('ogre', 0.66, 0.4), ['c_wave', 0.34, 0.34]], cap: '도깨비 대장', sub: NEWF.ogre.intro },
   ];
 }
@@ -2096,7 +2096,7 @@ function drawBoss() {
   if (B.dizzy || B.rage) { const n = B.dizzy ? 4 : 0; for (let i = 0; i < n; i++) { const q = G.t * 7 + i * 1.57; put(ART.star(), x + Math.cos(q) * 34, cy - 64 + Math.sin(q) * 8, { s: 0.55, rot: q }); } if (B.rage && B.hp > 0 && Math.floor(G.t * 4) % 2) text('💢', x - 40, cy - 70, 22, 'center', '#ff4a5a'); }
   if (B.say > 0 && B.hp <= 0) { const D = bossD(B), ln = (D.line || '"고마워, 또 만나!"').replace(/"/g, ''); ctx.save(); ctx.globalAlpha = Math.min(1, B.say * 2); const w = Math.min(LW * 0.5, ln.length * 15 + 30); rr(ctx, x - w / 2, cy - 150, w, 36, 16); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); text(ln, x, cy - 126, 15, 'center', '#5a3a60'); ctx.restore(); }
   let okImg; const NB = { crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl', raccoon: 'b_rac' };
-  if (B.nk) { const own = imOk('b_' + B.nk); BREMAP = own ? { [NB[B.kind]]: 'b_' + B.nk, [NB[B.kind] + '2']: imOk('b_' + B.nk + '2') ? 'b_' + B.nk + '2' : 'b_' + B.nk } : null; BSZ = NEWF[B.nk].sz || 1; ctx.save(); if (!own) ctx.filter = NEWF[B.nk].filt; if (B.nk === 'squirrel') { const tx = x + 78, ty = y + 14 + Math.sin(G.t * 3 + 1) * 4; ctx.save(); ctx.translate(tx, ty); ctx.scale(-0.88, 0.88); ctx.translate(-tx, -ty); drawBossImg(tx, ty, B, a); ctx.restore(); /* 쌍둥이: 두 마리 */ } okImg = drawBossImg(x, y, B, a); ctx.restore(); BREMAP = null; }
+  if (B.nk) { const own = imOk('b_' + B.nk); BREMAP = own ? { [NB[B.kind]]: 'b_' + B.nk, [NB[B.kind] + '2']: imOk('b_' + B.nk + '2') ? 'b_' + B.nk + '2' : 'b_' + B.nk } : null; BSZ = NEWF[B.nk].sz || 1; ctx.save(); if (!own) ctx.filter = NEWF[B.nk].filt; if (B.nk === 'squirrel') { const tx = x + 78, ty = y + 14 + Math.sin(G.t * 3 + 1) * 4; ctx.save(); ctx.translate(tx, ty); ctx.scale(0.88, 0.88); ctx.translate(-tx, -ty); drawBossImg(tx, ty, B, a); ctx.restore(); /* 쌍둥이: 두 마리 */ } okImg = drawBossImg(x, y, B, a); ctx.restore(); BREMAP = null; }
   else okImg = drawBossImg(x, y, B, a);
   if (okImg) {} else if (B.kind === 'crow') {
     if (B.hp > 0) put(ART.sack(), x + 6, y + 70, { rot: Math.sin(G.t * 3) * 0.25, s: 1.1 });
@@ -2113,7 +2113,9 @@ function drawBoss() {
   if (B.hp > 0 && B.in >= 1 && (!B.ph || B.ph === 'idle') && B.cd < 0.45 && Math.floor(G.t * 10) % 2) text('!', x, cy - 96, 38, 'center', '#ff4a5a'); /* 공격 예고 */
   if (B.ph === 'retreat' || B.ph === 'stuckc' || B.ph === 'skid' || (B.kind === 'robot' && (B.ph === 'fall' || B.ph === 'roll') && !B.spiky)) for (let i = 0; i < 3; i++) { const q = G.t * 6 + i * 2.09; put(ART.star(), x + Math.cos(q) * 30, cy - 52 + Math.sin(q) * 7, { s: 0.6, rot: q }); }
 }
-function bimg(key, x, y, h, o = {}) { if (BREMAP && BREMAP[key]) { key = BREMAP[key]; h *= BSZ; } const im = IMG[key]; if (!im || !im.complete || !im.naturalWidth) return false; const w = im.naturalWidth * h / im.naturalHeight; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.a != null) ctx.globalAlpha = o.a; ctx.drawImage(im, -w / 2, o.bottom ? -h : -h / 2, w, h); ctx.restore(); return true; }
+// FLIP_V85: 원래 오른쪽을 보는 그림은 왼쪽(풍년이 쪽)을 보게 뒤집기
+const BFL = new Set('b_goose2 b_frog2 b_squirrel b_squirrel2 b_hedgehog b_hedgehog2 b_ogre8 b_fox b_fox2 b_gull b_mole b_mole2 b_boar b_boar2 b_armadillo b_armadillo2 b_crane b_snail b_snail2 b_rooster b_dog b_penguin b_penguin2 b_goat2 b_weasel2'.split(' '));
+function bimg(key, x, y, h, o = {}) { if (BREMAP && BREMAP[key]) { key = BREMAP[key]; h *= BSZ; } const im = IMG[key]; if (!im || !im.complete || !im.naturalWidth) return false; const w = im.naturalWidth * h / im.naturalHeight; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (BFL.has(key)) ctx.scale(-1, 1); if (o.a != null) ctx.globalAlpha = o.a; ctx.drawImage(im, -w / 2, o.bottom ? -h : -h / 2, w, h); ctx.restore(); return true; }
 function drawOgre(x, y, B, a) { // OGRE_V83
   const ph = B.ph, sh = w => { ctx.fillStyle = 'rgba(30,20,50,.28)'; ctx.beginPath(); ctx.ellipse(x, GY + 3, w, 8, 0, 0, 7); ctx.fill(); };
   if (B.hp <= 0) { sh(48); const chest = B.out > 1.1; return bimg(chest ? 'b_ogre4' : 'b_ogre2', x, y + 4, chest ? 134 : 124, { bottom: true, a }); }
@@ -2441,15 +2443,20 @@ function opScenes() {
     { d: 4.6, k: 'title', img: 'bg_sunset' },
   ];
 }
-function endScenes(m) {
+function endScenes(m) { // EPI_V85: 꿈속에서 사귄 친구들이 차례로 마중 나오는 긴 에필로그
   return [
-    { d: 3.6, k: 'card', bg: 'bg_bridge', chars: [['c_yay', 0.38, 0.36], ['w_jump', 0.62, 0.36]], cap: '마지막 다리를 건너요', sub: '"형, 저기 불빛 보여!"' }, // BINGEND_V73
+    { d: 3.6, k: 'card', bg: 'bg_bridge', chars: [['c_yay', 0.38, 0.36], ['w_jump', 0.62, 0.36]], cap: '마지막 다리를 건너요', sub: '"형, 저기 불빛 보여!"' },
     { d: 3.2, k: 'arrive', img: 'bg_sunset', cap: '호수공원이 보여요!', sub: '' },
     { d: 3.8, k: 'pic', img: 'e_meet', cap: '벤치 앞에서 누가 불렀어요', sub: '"풍년아! 왕년아!"' },
+    { d: 4.0, k: 'card', bg: 'bg_snow', chars: [['c_yay', 0.2, 0.36], friendC('penguin', 0.45, 0.34), friendC('polarbear', 0.63, 0.36), friendC('arcticrabbit', 0.82, 0.32)], cap: '에필로그 · 눈 나라 친구들이 달려왔어요', sub: '펭귄 · 아기 북극곰 · 눈토끼' },
+    { d: 4.0, k: 'card', bg: 'bg_snow', chars: [['c_wave', 0.2, 0.34], friendC('seal', 0.45, 0.34), friendC('reindeer', 0.63, 0.36), friendC('alpaca', 0.82, 0.34)], cap: '바다표범 · 순록 · 알파카도 함께예요', sub: '"눈길은 우리가 비춰 줄게!"' },
+    { d: 4.2, k: 'card', bg: 'bg_sunset', chars: [['c_yay', 0.18, 0.36], ['w_jump', 0.34, 0.36], friendC('goat', 0.5, 0.34), friendC('weasel', 0.66, 0.34), friendC('ogre', 0.86, 0.4)], cap: '도깨비 대장도 이제 친구예요', sub: '"으하하, 같이 놀자!"' },
+    { d: 4.2, k: 'card', bg: 'bg_spring', chars: [['c_eat', 0.3, 0.34], ['w_churu', 0.52, 0.34], friendC('hamster', 0.72, 0.3)], cap: '벚꽃 아래 다 같이 츄르 나눠 먹기', sub: '"하나씩, 사이좋게!"' },
     { d: 5.0, k: 'love', cap: `${ordOf(m)} 여행 완주`, sub: '오늘도 같이 달려서 행복했어요' },
+    { d: 3.8, k: 'card', bg: 'bg_night', chars: [['c_doze', 0.4, 0.28], ['w_sleep', 0.62, 0.26]], cap: '달 아래서 나란히 꾸벅꾸벅', sub: '친구들 이야기가 꿈속에서 계속돼요' },
     { d: 3.6, k: 'pic', img: 'e_wake', big: true, cap: '…꿈이었어요', sub: '둘이 같이 눈을 떴어요' },
     { d: 5.4, k: 'pic', img: 'e_home', big: true, cap: '진짜 행복은', sub: '여기, 우리 집에 있었어요' },
-    picOr('s_starcat', { d: 5.0, k: 'card', bg: 'bg_spring', chars: [['c_yay', 0.38, 0.36], ['w_jump', 0.62, 0.36]], cap: '그리고, 다시 봄', sub: '별자리 고양이가 새 길을 비춰요' }), // SEASON_V71·BINGPIC_V74
+    picOr('s_starcat', { d: 5.0, k: 'card', bg: 'bg_spring', chars: [['c_yay', 0.38, 0.36], ['w_jump', 0.62, 0.36]], cap: '그리고, 다시 봄', sub: '별자리 고양이가 새 길을 비춰요' }),
   ];
 }
 function opSize() { const d = Math.min(2.5, window.devicePixelRatio || 1); const el = $('op'); OP.W = el.clientWidth || innerWidth; OP.H = el.clientHeight || innerHeight; /* 세로 화면에선 게임 전체가 90도 돌아가 있어서 창 크기 대신 실제 영역 크기 */ OP.cv.width = OP.W * d; OP.cv.height = OP.H * d; OP.g.setTransform(d, 0, 0, d, 0, 0); }
@@ -2558,7 +2565,7 @@ function opOpen(autoTap, sc, kind, done) { // 첫 실행: '눌러서 시작' 카
   else opStart();
 }
 function fImg(nk) { const nf = NEWF[nk]; if (!nf) return [{ crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl', raccoon: 'b_rac' }[nk], null]; if (imOk('b_' + nk)) return ['b_' + nk, null]; return [{ crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl' }[nf.base], nf.filt]; }
-const friendC = (nk, cx, hh) => { const [k, f] = fImg(nk); return [k, cx, hh, true, f]; };
+const friendC = (nk, cx, hh) => { const [k, f] = fImg(nk); return [k, cx, hh, BFL.has(k), f]; };
 const picOr = (img, card) => imOk(img) ? { d: card.d, k: 'pic', img, big: true, cap: card.cap, sub: card.sub } : card;
 function chapterScenes(ch) { // CHSCENE_V49: ch장이 끝날 때 장면 2~3장 → 다음 장 표지
   const N = ch + 1, cover = { d: 3.6, k: 'chapter', bg: coverK(ch), cap: `${N}장 · ${CH[ch]}`, sub: `${ch}장 끝!` + (ch === 5 ? ' · 이제 절반!' : '') };
@@ -2617,6 +2624,15 @@ function seasonScenes(e) { // SEASON_V71: 10·20·30·40단계 = 봄 → 여름 
         picOr('s_friends', { d: 4.0, k: 'card', bg: 'bg_bridge', chars: [['c_yay', 0.38, 0.36], ['w_sit', 0.62, 0.42]], cap: '눈이 녹은 다리 위, 친구들이 모두 모였어요', sub: '"호수공원까지 같이 가자!"' }),
         { d: 3.8, k: 'chapter', bg: 'bg_sunset', cap: '레벨 5 · 다시, 호수공원', sub: '40단계 클리어 · 눈이 녹기 시작했어요' }],
   };
+  // EPI10_V85: 10단계마다 에필로그 = 그 구간에서 사귄 친구들이 마중 나옴
+  const epi = (bg, cat, trio, cap, sub) => ({ d: 4.0, k: 'card', bg, chars: [[cat, 0.2, 0.36], friendC(trio[0], 0.45, 0.34), friendC(trio[1], 0.63, 0.34), friendC(trio[2], 0.82, 0.32)], cap, sub });
+  const EP = {
+    1: [epi('bg_sunset', 'c_wave', ['crow', 'goose', 'owl'], '에필로그 · 처음 만난 친구들이 손을 흔들어요', '심술 큰까마귀 · 꽥장군 · 부엉 할매'), epi('bg_spring', 'c_yay', ['frog', 'squirrel', 'hedgehog'], '개굴 선장과 도토리 쌍둥이, 따끔이 우체부도 왔어요', '"어디든 데려다 주지, 개굴!"')],
+    2: [epi('bg_roof', 'c_yay', ['bat', 'gull', 'pigeon'], '에필로그 · 지붕 위 하늘 친구들이 날아왔어요', '밤손님 박쥐 · 꽥꽥 갈매기 · 우체부 비둘기'), epi('bg_night', 'c_love', ['mole', 'boar', 'armadillo'], '땅속과 풀숲 친구들도 인사해요', '등불 두더지 · 돌진 멧돼지 · 동글 아르마딜로')],
+    3: [epi('bg_bridge', 'c_wave', ['beaver', 'crane', 'swan'], '에필로그 · 물가 친구들이 마중 나왔어요', '댐 짓는 비버 · 고고한 두루미 · 호수 백조'), epi('bg_ginkgo', 'c_yay', ['turtle', 'mouseknight', 'badger'], '노란 숲길 친구들도 줄을 섰어요', '느릿 거북 할아버지 · 생쥐 기사 · 줄무늬 오소리')],
+    4: [epi('bg_ginkgo', 'c_wave', ['deer', 'bear', 'rabbit'], '에필로그 · 숲속 친구들이 손을 흔들어요', '숲속 사슴 · 꿀 좋아 아기 곰 · 당근 토끼'), epi('bg_sunset', 'c_love', ['wolf', 'peacock', 'dog'], '마을 친구들도 다 모였어요', '회색 늑대 · 화려한 공작 · 진돗개 경비견')],
+  };
+  if (EP[e]) S[e].splice(S[e].length - 1, 0, ...EP[e]);
   return S[e] || [];
 }
 function storyEvent(e) { // STAGE_V68: 10단계마다 이벤트(1~4), 옛 장 끝 장면을 둘씩 묶음 → 다음 레벨 표지
