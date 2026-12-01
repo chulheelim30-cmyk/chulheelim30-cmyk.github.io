@@ -1159,7 +1159,7 @@ function feverShape() { // 피버 간식 모양: 동그라미·하트·물결·�
   else if (k === 2) { for (let i = 0; i < 14; i++) add(x0 + i * 30, GY - 110 - Math.sin(i * 0.7) * 70, i); }
   else { for (let i = 0; i < 12; i++) add(x0 + i * 30, GY - 36 - Math.min(i, 11 - i) * 30, i); }
 }
-function addGauge(v) { if (G.fever > 0 || G.demo) return; G.gauge = Math.min(100, G.gauge + v * (1 + upL('gauge') * 0.15)); if (G.gauge >= 100) startFever(); }
+function addGauge(v) { if (G.fever > 0 || G.demo) return; G.gauge = Math.min(100, G.gauge + v * 1.2 * (1 + upL('gauge') * 0.15)); if (G.gauge >= 100) startFever(); }
 function startFever() { G.fevers++; G.feverEat = 0; G.wr = false; G.fever = FEVER_T + upL('fever') * 2 + permL('fever'); G.banner = 2; G.bannerTxt = '배부른 피버 타임!'; G.bannerSub = '무적 · 점수 2배 · 간식 와르르!'; G.fShape = 0.4; G.flash = 0.5; feverJingle(); vib([40, 40, 80]); burst(SX(), PL.y - 40, 60, 'conf', FX, 520); burst(SX(), PL.y - 40, 30, 'spark', FX, 400); }
 const FEVER_T = 5; const fv2 = () => G.fever > 0;
 function feverJingle() { if (muted) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } [523, 659, 784, 1047, 1319].forEach((f, i) => { const t = AC.currentTime + i * 0.07, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.start(t); o.stop(t + 0.26); }); }
@@ -1751,7 +1751,7 @@ function imgArt(key, w, h, ax, ay, flip, sy) {
   wrap('goose', () => imgArt('o_goose', 62, 66, 0.5, 1, true));
   wrap('bin', () => imgArt('o_bin', 42, 52, 0.5, 1));
   wrap('pot', () => imgArt('o_pot', 48, 50, 0.5, 1));
-  wrap('fish', () => imgArt('o_fish', 46, 30, 0.5, 0.5));
+  
   wrap('churu', () => imgArt('o_churu', 38, 38, 0.5, 0.5));
   wrap('sack', () => imgArt('o_tuna', 44, 40, 0.5, 0.5));
   wrap('piece', () => imgArt('o_star', 40, 40, 0.5, 0.5));
@@ -1799,7 +1799,7 @@ const GIFT_T = 9, CREAT = ['crow', 'goose', 'pigeon', 'bat'];
 const PALN = { crow: '까마귀', goose: '거위', pigeon: '비둘기', bat: '박쥐' }, PALDO = { crow: '먼 간식도 물어 와요', goose: '한 번 대신 막아 줘요', pigeon: '구덩이에서 한 번 들어 올려 줘요', bat: '먼 간식도 물어 와요' };
 const GIFTN = { fish: ['생선 부메랑', '날아갔다 돌아오며 동물에게 선물!'], bell: ['딸랑 방울', '소리가 닿은 동물이 친구가 돼요'], churu: ['츄르 폭죽', '펑! 주변 동물이 다 친구로'] };
 ART.pigeon = () => imgArt('o_pigeon', 58, 58, 0.5, 0.5, true) || ART.crow(0);
-ART.gift_fish = () => imgArt('i_fish', 48, 48, 0.5, 0.5) || ART.fish(); ART.gift_bell = () => imgArt('i_bell', 38, 40, 0.5, 0.5) || ART.yarn(); ART.gift_churu = () => imgArt('i_churu', 42, 46, 0.5, 0.5) || ART.churu();
+ART.gift_fish = () => ART.fish(); ART.gift_bell = () => imgArt('i_bell', 38, 40, 0.5, 0.5) || ART.yarn(); ART.gift_churu = () => imgArt('i_churu', 42, 46, 0.5, 0.5) || ART.churu();
 const palHas = k => G.pals && G.pals.some(p => p.k === k);
 function palUse(k, msg) { const i = (G.pals || []).findIndex(p => p.k === k); if (i < 0) return false; const p = G.pals[i]; G.pals.splice(i, 1); pop(p.x, p.y - 30, msg, '#fff1b8', 17); burst(p.x, p.y, 16, 'spark', ['#ffd27a', '#fff', '#ff9ad0'], 220); sfx('big'); vib(25); return true; }
 const NEWOBS = [['boxes', 2000, 1.6], ['laundry', 4000, 1.6], ['pumpkin', 6000, 1.5], ['cart', 8000, 1.4], ['manhole', 10000, 1.5]];
@@ -1885,19 +1885,19 @@ function fDesc(nk, lv) { const m = fMul(lv), r = x => Math.round(x * 10) / 10; r
 function beatenList() { const n = Math.min(TOT, bIdx()); const L = []; for (let i = 0; i < n; i++) { const k = bossAt(i); if (!L.includes(k)) L.push(k); } return L; }
 function getFriend(o) {
   const nk = o.nk, D = NEWF[nk] || BOSSES[nk] || { n: '친구' }, lv = frLevel(nk); frHelped(nk); const nlv = frLevel(nk), m = fMul(nlv), [an, ef] = abilOf(nk);
-  const first = ef[0][0]; G.helper = { nk, kind: first === 'clear' ? 'push' : ef.some(e => e[0] === 'guard') ? 'guard' : ['snack', 'line', 'heart', 'piece', 'treasure'].includes(first) ? 'fly' : 'hover', t: 2.6, T: 2.6 };
+  const first = ef[0][0]; G.helper = { nk, kind: first === 'clear' ? 'push' : ef.some(e => e[0] === 'guard') ? 'guard' : ['snack', 'line', 'heart', 'piece', 'treasure'].includes(first) ? 'fly' : 'hover', t: 4.4, T: 4.4 };
   G.banner = 2.6; G.bannerTxt = `${D.n}: ${an}!`; G.bannerSub = fDesc(nk, nlv) + ' ' + '★'.repeat(nlv) + (nlv > lv ? ' 우정 레벨 UP!' : ''); sfx('big'); vib(20); burst(o.x, o.y, 24, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 300);
   let off = 260;
   for (const [k, v] of ef) {
     if (k === 'snack') { const n = Math.max(1, Math.round(v * m)); for (let i = 0; i < n; i++) { snackArc(PX() + off, 170, 70); off += 380; } }
     else if (k === 'line') { snackLine(PX() + off, Math.round(v * m), GY - 30); off += Math.round(v * m) * 34 + 200; }
     else if (k === 'clear') { let n = 0; const R = v * m; objs.forEach(q => { if (!q.gone && FHAZ.includes(q.t) && q.x > PX() - 30 && q.x < PX() + R) { q.gone = true; n++; burst(q.x, q.y || GY - 20, 10, 'puff', ['#fff', '#ffe7a8'], 180); } }); if (n) { G.bonus += 30 * n; pop(PX() + 90, PL.y - 90, `쿵! ${n}개 치웠어요 +${30 * n}`, '#fff1b8', 17); } G.shake = 5; }
-    else if (k === 'guard') G.safe = Math.max(G.safe || 0, v * m);
-    else if (k === 'dash') G.dashT = Math.max(G.dashT || 0, v * m);
+    else if (k === 'guard') G.safe = Math.max(G.safe || 0, v * m * 1.7);
+    else if (k === 'dash') G.dashT = Math.max(G.dashT || 0, v * m * 1.7);
     else if (k === 'heal') G.food = Math.min(100, (G.food || 0) + v * m);
-    else if (k === 'magnet') G.magT = Math.max(G.magT || 0, v * m);
+    else if (k === 'magnet') G.magT = Math.max(G.magT || 0, v * m * 1.7);
     else if (k === 'treasure') { G.bonus += Math.round(v * m); pop(PX() + 60, PL.y - 100, `+${Math.round(v * m)}점`, '#ffe58a', 20); }
-    else if (k === 'yarn') { G.yarn = Math.max(G.yarn || 0, v * m); BUD.x = PX() - 40; BUD.y = PL.y - 110; BUD.cd = 0.2; }
+    else if (k === 'yarn') { G.yarn = Math.max(G.yarn || 0, v * m * 1.5); BUD.x = PX() - 40; BUD.y = PL.y - 110; BUD.cd = 0.2; }
     else if (k === 'heart') { for (let i = 0; i < v; i++) { objs.push({ t: 'heart', x: PX() + off, y: GY - 130 }); off += 420; } }
     else if (k === 'piece') { objs.push({ t: 'piece', x: PX() + off, y: GY - 120 }); off += 420; }
   }
