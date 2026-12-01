@@ -38,7 +38,7 @@ body.playing .pad{display:flex}
 #mis .mi{display:flex;align-items:center;gap:6px;line-height:1.7}#mis .mi i{width:14px;height:14px;border-radius:4px;border:1.5px solid rgba(255,255,255,.8);font-style:normal;font-size:11px;line-height:13px;text-align:center;flex:none}
 #mis .mi span{flex:1}#mis .mi em{font-style:normal;opacity:.8;font-size:11.5px}#mis .mi.ok{opacity:.75}#mis .mi.ok i{background:#7be0a0;border-color:#7be0a0;color:#1d4a2a}
 .sub{font-size:14px;color:#6b5a8a;margin:6px 0 14px;font-family:"Noto Sans KR",sans-serif}
-.alb{max-width:700px;padding:14px 20px}.alb h2{font-size:26px}.alb small{font-size:15px;color:#9a88b8}
+.ov{box-sizing:border-box;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}.ov>.card{max-height:100%;overflow-y:auto;box-sizing:border-box;-webkit-overflow-scrolling:touch}.ov>.card>.btn:last-child{position:sticky;bottom:0;z-index:3;box-shadow:0 -8px 10px -2px rgba(255,252,246,.97)}.cl-x{position:sticky;top:0;float:right;z-index:4;width:36px;height:36px;border-radius:18px;border:0;background:#ff7aa8;color:#fff;font-size:19px;line-height:36px;padding:0;margin:-6px -12px 0 0}.alb{max-width:700px;padding:14px 20px}.alb h2{font-size:26px}.alb small{font-size:15px;color:#9a88b8}
 #alb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}
 .mc{background:linear-gradient(#fff8ea,#ffeccc);border:2px solid #f2c97a;border-radius:14px;padding:6px 6px 8px;font-size:12px;line-height:1.3;font-family:"Noto Sans KR",sans-serif;color:#5a3a20}
 .mc img{width:42px;height:42px;border-radius:50%;display:block;margin:0 auto 3px;border:2px solid #fff;box-shadow:0 2px 6px rgba(90,50,20,.3)}
@@ -86,7 +86,7 @@ body.playing .pad{display:flex}
 <div class="ov" id="over" hidden style="background:rgba(20,14,50,.45)"><div class="card">
  <img id="ov-cat" alt="" style="height:70px;float:left;margin:-6px 6px 0 -6px"><h2>풍년이가 낮잠 자러 갔어요</h2><div class="big" id="ov-score">0</div>
  <div>최고 기록 <b id="ov-best">0</b></div><div class="stats" id="ov-stats"></div>
- <button class="btn" id="again">다시 달리기</button><button class="btn ghost" id="tohome">처음으로</button><button class="btn ghost" id="ov-rank" style="margin-left:6px">랭킹</button>
+ <button class="btn" id="ov-x2" hidden style="background:#ffe08a;color:#6b3a00;margin-bottom:6px"></button><br><button class="btn" id="again">다시 달리기</button><button class="btn ghost" id="tohome">처음으로</button><button class="btn ghost" id="ov-rank" style="margin-left:6px">랭킹</button>
 </div></div>
 <div class="ov" id="revive" hidden style="background:rgba(20,14,50,.5)"><div class="card">
  <div id="rv-ask"><h2>풍년이가 조금 지쳤어요</h2><div class="sub">광고를 보면 배부름을 채우고 이어 달릴 수 있어요<br><b id="rv-left"></b></div>
@@ -1351,7 +1351,7 @@ function banner() {
 
 /* ---------- 루프·화면 ---------- */
 let last = performance.now();
-function frame(now) { const raw = (now - last) / 1000, dt = Math.max(0, Math.min(1 / 30, raw)); last = now; perf(raw); update(dt); if (G.state === 'play') { missionTick(); if (G.tut > 0) { G.tut -= dt; if (G.tut <= 0) localStorage.setItem('pa2_tut', '1'); } } draw(); requestAnimationFrame(frame); }
+function frame(now) { if (window.__adHold) { last = now; requestAnimationFrame(frame); return; } const raw = (now - last) / 1000, dt = Math.max(0, Math.min(1 / 30, raw)); last = now; perf(raw); update(dt); if (G.state === 'play') { missionTick(); if (G.tut > 0) { G.tut -= dt; if (G.tut <= 0) localStorage.setItem('pa2_tut', '1'); } } draw(); requestAnimationFrame(frame); }
 const $ = id => document.getElementById(id);
 const FS = { can: () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen), on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   go() { const el = document.documentElement; try { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {} },
@@ -1362,7 +1362,15 @@ document.getElementById('fsbtn').addEventListener('click', e => { e.stopPropagat
   if (!FS.can()) { alert('이 기기에선 브라우저 전체화면이 안 돼요.\n공유 버튼 → "홈 화면에 추가"로 앱처럼 꽉 찬 화면으로 즐겨 주세요!'); return; }
   if (FS.on()) { FS.off(); localStorage.setItem('pa2_fs', '0'); } else { FS.go(); localStorage.setItem('pa2_fs', '1'); } });
 function start() { if (localStorage.getItem('pa2_fs') === '1' && FS.can() && !FS.on()) FS.go(); if ((CHQ || SQ) && BQ) setTimeout(() => { if (G.state === 'play' && !G.boss) startBoss(); }, 1800); try { PungRank.start(); } catch (e) {} $('home').hidden = true; $('over').hidden = true; reset(false); G.state = 'play'; { const P = G.p0 | 0, c = Math.floor(P / 5); G.banner = 2.4; G.bannerTxt = `${P + 1}단계 · ${zName(P % 10, [0, 1, 2, 3, 0][Math.floor(P / 10) % 5])}`; G.bannerSub = `레벨 ${Math.floor(P / 10) + 1} · ${(NEWF[bossAt(P)] || BOSSES[bossAt(P)]).n}`; } if (permL('dash')) { G.dashT = 3; G.bannerTxt = '출발 대시!'; G.bannerSub = '3초 무적'; G.banner = 1.6; } document.body.classList.add('playing'); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }
-function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>달린 거리 <b>${Math.floor(G.dist / 10)}m</b></span><span>간식 <b>${G.snacks}</b></span><span>별 <b>${(G.stage - 1) * 6 + G.pieces}</b></span><span>꿀잠 <b>${G.naps}번</b></span><span>상점 간식 <b>+${G.coinRun | 0}</b></span>`; $('over').hidden = false; document.body.classList.remove('playing'); }
+function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>달린 거리 <b>${Math.floor(G.dist / 10)}m</b></span><span>간식 <b>${G.snacks}</b></span><span>별 <b>${(G.stage - 1) * 6 + G.pieces}</b></span><span>꿀잠 <b>${G.naps}번</b></span><span>상점 간식 <b>+${G.coinRun | 0}</b></span>`; $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
+function ovX2() { // ADS_V1 보상형 광고: 이번 판에 번 상점 간식을 한 번 더 (앱에서만 보임)
+  const b = $('ov-x2'); if (!b) return; const n = Math.max(10, G.coinRun | 0); // 평소엔 상점 간식을 거의 못 먹으니 최소 10개
+  b.hidden = !(window.PA_ADS && PA_ADS.hasReward && PA_ADS.hasReward() && !G.demo); if (b.hidden) return;
+  b.disabled = false; b.textContent = `▶ 광고 보고 상점 간식 ${n}개 받기`;
+  b.onclick = () => { b.disabled = true; PA_ADS.rewarded().then(r => {
+    if (r === 'ok') { addCoin(n); localStorage.setItem('pa2_coin', COIN); b.textContent = `받았어요! 상점 간식 +${n}`; b.onclick = null; sfx('big'); }
+    else { b.disabled = false; b.textContent = r === 'nofill' ? '지금은 광고가 없어요' : `▶ 광고 보고 상점 간식 ${n}개 받기`; } }); };
+}
 function goHome() { $('polar').classList.remove('show'); renderMis(); $('over').hidden = true; $('home').hidden = false; reset(true); G.state = 'home'; try { window.__restartShow && __restartShow(); } catch (e) {} }
 // 11-24 닉네임 랭킹 (PungRank)
 ['rank-btn', 'ov-rank'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', () => { try { PungRank.open('pungadventure', { host: wrap, join: true }).then(() => { if (PungRank.me()) { const rb = $('rank-btn'); rb.textContent = '랭킹'; rb.style.cssText = ''; const ob = $('ov-rank'); ob.textContent = '랭킹'; ob.style.cssText = 'margin-left:6px'; } }); } catch (e) {} }); });
@@ -1474,7 +1482,13 @@ function rvCountdown() { rvStop(); const t0 = performance.now(), ring = $('rv-ri
     if (left <= 0) { rvStop(); declineRevive(); } };
   tick(); rvIv = setInterval(tick, 50); }
 function reviveAd() {
-  rvStop(); $('rv-ask').hidden = true; $('rv-ad').hidden = false; let n = 3; $('rv-n').textContent = n;
+  rvStop(); $('rv-ask').hidden = true; $('rv-ad').hidden = false;
+  if (window.PA_ADS && PA_ADS.hasReward && PA_ADS.hasReward()) { // ADS_V1 앱: 진짜 보상형 광고. 끝까지 보면 이어 달리기, 못 불러오면 그냥 이어 달리기, 중간에 닫으면 결과 화면
+    $('rv-ad').innerHTML = '<h2>잠깐만요</h2><div class="sub">광고를 불러오고 있어요</div>';
+    PA_ADS.rewarded().then(r => { if (r === 'ok' || r === 'nofill') doRevive(); else declineRevive(); }).catch(() => doRevive());
+    return;
+  }
+  let n = 3; $('rv-n').textContent = n;
   const iv = setInterval(() => { n--; $('rv-n').textContent = n; if (n <= 0) { clearInterval(iv); doRevive(); } }, 1000);
 }
 function doRevive() {
@@ -2466,6 +2480,7 @@ function memTime() { G.memT = true; G.dashT = Math.max(G.dashT || 0, 3); G.bonus
 /* 스테이지 사이 쉼터: 6초 동안 천천히, 장애물·구덩이 없이 간식만 */
 const REST_T = 6;
 function startRest(st, title) {
+  const afterBoss = !!G.napAfter && !G.demo; // ADS_V1
   G.rest = REST_T; G.restSt = st; G.restBoss = !title;
   if (G.napAfter && !G.demo) { G.napAfter = false; G.napDelay = 1.4; } else if (G.pickWant && !G.demo) { G.pickWant = false; setTimeout(showPick, 1400); }
   const end = PX() + 300 * 0.6 * REST_T + LW * 1.2; G.restEnd = end;
@@ -2478,6 +2493,7 @@ function startRest(st, title) {
   for (let x = PX() + 420; x < sg.x1 - 200; x += 380) { if (Math.random() < 0.5) snackArc(x, 160, 70); else snackLine(x, 5, GY - 30); }
   objs.push({ t: 'sign', x: PX() + LW * 0.75, wp: ['w_sleep', 'w_groom', 'w_churu', 'w_bread', 'w_lick', 'w_lie'][Math.floor(Math.random() * 6)] });
   G.banner = 2.8; G.bannerTxt = title || `다음 동네: ${zName(zoneI(), seaOf())}`; G.bannerSub = '잠깐 쉬어 가요';
+  if (afterBoss) { try { if (window.PA_ADS && PA_ADS.interstitial) PA_ADS.interstitial(); } catch (e) {} }
 }
 function endRest() {
   G.rest = 0; G.food = Math.min(100, (G.food || 0) + 15); pop(PX(), PL.y - 100, '배부름 +15', '#9af07a', 20);
@@ -2804,6 +2820,8 @@ function frAdd(nk, D) {
   }
   $('fd-g').addEventListener('click', e => { const c = e.target.closest('.fd-c'); if (!c) return; sel = c.dataset.k; fdShow(); ov.querySelector('.fd').scrollTop = 0; });
 })();
+// CLOSEX_V97: 모든 창(꾸미기·상점·앨범 등)에 항상 보이는 ✕ 닫기 버튼(작은 가로 화면에서 버튼이 잘리던 문제)
+document.querySelectorAll('.ov > .card').forEach(card => { if (card.querySelector('.cl-x') || card.closest('#home,#viewer,#over,#revive')) return; const cb = [...card.querySelectorAll('button')].reverse().find(b => /close|닫기/.test((b.id || '') + b.textContent)); if (!cb) return; const x = document.createElement('button'); x.className = 'cl-x'; x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', () => cb.click()); card.insertBefore(x, card.firstChild); });
 window.__G = G; window.__op = { opOpen, opEnd, OP }; window.__startBoss = startBoss; window.__shop = { addCoin, openShop, PERM_LV }; window.__objsPush = o => objs.push(o); window.__DECO = DECO; window.__PL = PL; window.__start = start;
 </script>
 </body></html>
