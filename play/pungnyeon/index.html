@@ -1311,7 +1311,7 @@ function draw() {
     }
     if (hz) { HZG = false; ctx.restore(); }
   }
-  drawBoss(); drawWang(); drawPeek(); drawPals(); runLines(); ctx.save(); drawCat(); ctx.restore(); drawCape(); drawPet(1); if (G.yarn > 0) drawBud(); drawBuls();
+  drawBoss(); drawWang(); drawPeek(); drawPals(); runLines(); drawFeverAura(); ctx.save(); drawCat(); ctx.restore(); drawFeverStars(); drawPet(1); if (G.yarn > 0) drawBud(); drawBuls();
 
   ctx.save(); ctx.translate(-G.cam, 0); parts.forEach(particle); ctx.restore();
   for (const p of pops) { ctx.globalAlpha = Math.min(1, p.life * 2); text(p.txt, p.x - G.cam, p.y, p.size, 'center', p.col); ctx.globalAlpha = 1; }
@@ -1347,7 +1347,30 @@ function drawBud() {
   put(ART.bud(), x, y, { rot: Math.sin(G.t * 3) * 0.2, s: 1 + BUD.flash * 1.5 });
 }
 function tile(kind, v, x) { const e = groundTile(kind, v); ctx.drawImage(e.cv, Math.round(x - 6 - 8), GY - 6 - 8, e.ww + 16, e.hh + 16); }
-function drawCape() { // 피버 비행 망토(그림 3장을 번갈아): 걸쇠가 풍년이 목에 오게
+function drawFeverAura() { /* FEVERAURA_V100: 망토 대신 무지개 빛 기운 + 뒤로 흐르는 무지개 띠 */
+  if (!(G.fever > 0) || G.state !== 'play') return;
+  const cx = SX() + 8, cy = PL.y - (PL.slide ? 26 : 46), fade = G.fever < 1.2 ? (Math.floor(G.t * 12) % 2 ? 0.45 : 1) : 1, p = 1 + Math.sin(G.t * 9) * 0.08, R = 78 * p;
+  ctx.save(); ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, R); g.addColorStop(0, 'rgba(255,240,170,.55)'); g.addColorStop(0.5, 'rgba(255,150,210,.28)'); g.addColorStop(1, 'rgba(160,120,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  const cols = ['#ff6b6b', '#ffb347', '#ffe066', '#7be08a', '#6ec6ff', '#b58cff'];
+  ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+  for (let i = 0; i < 6; i++) { ctx.strokeStyle = cols[i]; ctx.globalAlpha = 0.8 * fade; ctx.beginPath();
+    for (let j = 0; j <= 10; j++) { const t = j / 10, x = cx - 26 - t * 130, y = cy + (i - 2.5) * 6.5 * (1 + t * 0.5) + Math.sin(G.t * 12 - t * 7 + i * 0.6) * (3 + t * 9); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); }
+  ctx.restore();
+}
+function drawFeverStars() {
+  if (!(G.fever > 0) || G.state !== 'play') return;
+  const cx = SX() + 8, cy = PL.y - (PL.slide ? 26 : 46); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) { const a = G.t * 3.2 + i * Math.PI / 3, r = 58 + Math.sin(G.t * 5 + i) * 8, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.7, sz = 6 + (i % 2) * 2.5;
+    ctx.fillStyle = ['#fff7b0', '#ffc2e6', '#c9e8ff'][i % 3]; ctx.beginPath();
+    for (let k = 0; k < 8; k++) { const rr = k % 2 ? sz * 0.42 : sz, ang = -Math.PI / 2 + k * Math.PI / 4 + G.t * 2; ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+    ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function drawCape() { return; }
+function drawCapeOld() { // 피버 비행 망토(그림 3장을 번갈아): 걸쇠가 풍년이 목에 오게
   if (G.fcOn || !(G.fever > 0) || G.state !== 'play' || (PL.hurt > 0 && PL.hurt <= 1.0 && Math.floor(G.t * 14) % 2)) return;
   const k = 'cape' + (Math.floor(G.t * 10) % 3), im = IMG[k], sp = SPR[k]; if (!im || !im.complete || !im.naturalWidth) return;
   const W = PL.slide ? 96 : 112, H = W * sp.h / sp.w, cx = SX() + (PL.slide ? 26 : 30), cy = PL.y - (PL.slide ? 30 : 56) - (PL.ground ? Math.abs(Math.sin(G.t * 16)) * 3 : 0);
@@ -2054,7 +2077,14 @@ function drawHelper() {
   const e = 1 - H.t / H.T, a = Math.min(1, H.t * 3), h = H.kind === 'push' ? 92 : 78, w = im.naturalWidth * h / im.naturalHeight; let x, y;
   if (H.kind === 'push') { x = SX() + 30 + e * 520; y = GY + 4; } else if (H.kind === 'fly') { x = SX() + 40 + e * 260; y = PL.y - 120 + Math.sin(G.t * 8) * 8; } else { x = SX() + 24; y = PL.y - 104 + Math.sin(G.t * 5) * 6; }
   if (H.kind === 'guard') { ctx.save(); ctx.strokeStyle = `rgba(160,220,255,${0.5 + 0.3 * Math.sin(G.t * 10)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(SX(), PL.y - 40, 62, 0, 7); ctx.stroke(); ctx.restore(); }
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; if (H.kind === 'push') { ctx.drawImage(im, -w / 2, -h, w, h); ctx.drawImage(im, -w / 2, -h, w, h); } else { ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.drawImage(im, -w / 2, -h / 2, w, h); } ctx.restore();
+  const hs = (H.nk.length * 1.7) % 6, ht = G.t + hs, age = H.T - H.t, pop = age < 0.3 ? 0.6 + 0.4 * (age / 0.3) + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, out = H.t < 0.5 ? 0.6 + H.t * 0.8 : 1;
+  let mrot = 0, msx = 1, msy = 1, moy = 0;
+  if (H.kind === 'push') { const st = Math.abs(Math.sin(ht * 15)); moy = -st * 7; msy = 1 + (1 - st) * 0.05; msx = 1 - (1 - st) * 0.04; mrot = 0.16 + Math.sin(ht * 15) * 0.04; }
+  else if (H.kind === 'fly') { const fl = Math.sin(ht * 20); msy = 1 + fl * 0.09; msx = 1 - fl * 0.05; mrot = Math.cos(ht * 8) * 0.14 - 0.05; moy = Math.sin(ht * 10) * 3; if (Math.random() < 0.4) burst(x - 28, y + 6, 1, 'spark', ['#fff', '#ffe27a', '#ffb3dc'], 90); }
+  else if (H.kind === 'guard') { const br = Math.sin(ht * 6); msy = 1 + br * 0.05; msx = 1 - br * 0.03; mrot = Math.sin(ht * 4) * 0.05; }
+  else { const bo = Math.sin(ht * 7); mrot = Math.sin(ht * 5) * 0.1; msy = 1 + bo * 0.06; msx = 1 - bo * 0.04; moy = Math.sin(ht * 3.4) * 4; }
+  if (H.kind !== 'push') { ctx.save(); ctx.globalAlpha = 0.18 * a; ctx.fillStyle = '#2a1a40'; ctx.beginPath(); ctx.ellipse(x, GY + 5, 26 * out, 5, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y + moy); ctx.rotate(mrot); ctx.scale(pop * out * msx, pop * out * msy); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; if (H.kind === 'push') { ctx.drawImage(im, -w / 2, -h, w, h); ctx.drawImage(im, -w / 2, -h, w, h); } else { ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.drawImage(im, -w / 2, -h / 2, w, h); } ctx.restore();
   if (H.kind === 'push' && Math.random() < 0.5) burst(x - 40, GY - 4, 1, 'puff', ['#fff'], 80);
 }
 function getYarn(o) {
@@ -2165,7 +2195,8 @@ function bossAt(idx) { const i = (((idx % TOT) + TOT) % TOT); return i === TOT -
 let BREMAP = null; // 새 친구 그림이 생기면 기존 그림 키를 바꿔 끼움
 const NM = { boxes: 1, laundry: 1, pumpkin: 1, cart: 1, manhole: 1, pigeon: 1, bin: 1, pot: 1, branch: 1, crow: 1, goose: 1, cone: 1, bike: 1, chimney: 1, bat: 1, bolt: 1, tcone: 1, wave: 1 };
 const HOME_X = { crow: 0.74, goose: 0.8, robot: 0.76, owl: 0.8, raccoon: 0.78 };
-const homeY = B => B.kind === 'goose' || B.kind === 'raccoon' ? GY : B.kind === 'robot' ? GY - 168 + Math.sin(B.t * 2) * 14 : B.kind === 'owl' ? GY - 226 + Math.sin(B.t * 1.8) * 10 : GY - 196 + Math.sin(B.t * 1.6) * 28;
+const NOFLY = new Set('squirrel rooster hedgehog mouseknight skunk hamster alpaca peacock'.split(' ')); /* GROUND_V100: 못 나는 동물은 땅 위 */
+const homeY = B => B.nk && NOFLY.has(B.nk) ? (B.kind === 'crow' ? GY - 70 : B.kind === 'owl' ? GY - 54 : GY - 4) : B.kind === 'goose' || B.kind === 'raccoon' ? GY : B.kind === 'robot' ? GY - 168 + Math.sin(B.t * 2) * 14 : B.kind === 'owl' ? GY - 226 + Math.sin(B.t * 1.8) * 10 : GY - 196 + Math.sin(B.t * 1.6) * 28;
 const bossCY = B => B.kind === 'raccoon' ? B.y - 50 : B.kind === 'goose' ? B.y - 60 : B.kind === 'robot' ? B.y - 36 : B.y;
 function braveScenes() {
   return [
@@ -2232,9 +2263,9 @@ function stepBoss(dt) {
     return; }
   if (B.ent > 0) B.ent = Math.max(0, B.ent - dt);
   if (G.nap > 0) { B.x = G.cam + B.sx; return; }
-  if (G.state === 'play') { B.hp -= B.max / (80 + prD() * 12 + prD() * 18) * dt; B.tired = (B.tired || 0) + dt; if (B.tired > 9) { B.tired = 0; pop(G.cam + B.sx, bossCY(B) - 80, '헥헥, 지쳐 간다…', '#e8e0ff', 16); } if (B.hp <= 0) { bossWin(); return; } } // ENDURE_V49
+  if (G.state === 'play') { B.hp -= B.max / (80 + prD() * 12 + prD() * 18) * dt; B.tired = (B.tired || 0) + dt; if (B.tired > 9) { B.tired = 0; bossSay(B, '헥헥, 지쳐 간다…'); } if (B.hp <= 0) { bossWin(); return; } } // ENDURE_V49
   if (!B.rage && B.hp < B.max * 0.5 && !G.demo) { B.rage = 1; B.lv = Math.min(6, B.lv + 1); G.shake = 4; vib([40, 40, 40]); sfx('fever'); G.banner = 1.8; G.bannerTxt = '부르르! 진심 모드'; G.bannerSub = '공격이 빨라져요'; burst(B.x, bossCY(B), 24, 'spark', ['#ff6b6b', '#ffd27a'], 300); B.cd = Math.min(B.cd, 0.6); }
-  B.tz = (B.tz || 3) - dt; if (B.tz <= 0 && (!B.ph || B.ph === 'idle')) { B.tz = 5 + Math.random() * 3; const T = TAUNT[B.nk || B.kind] || TAUNT[B.kind] || TAUNT.crow; pop(G.cam + B.sx, bossCY(B) - 92, T[Math.floor(Math.random() * T.length)], '#fff', 16); }
+  B.tz = (B.tz || 3) - dt; if (B.tz <= 0 && (!B.ph || B.ph === 'idle')) { B.tz = 5 + Math.random() * 3; const T = TAUNT[B.nk || B.kind] || TAUNT[B.kind] || TAUNT.crow; bossSay(B, T[Math.floor(Math.random() * T.length)]); }
   const hard = B.lv >= 2 || B.hp < B.max * 0.4;
   if (B.kind === 'crow') {
     const sq = B.nk === 'squirrel';
@@ -2242,17 +2273,17 @@ function stepBoss(dt) {
       B.sx += (hx - B.sx) * Math.min(1, dt * 3); B.y += (homeY(B) - B.y) * Math.min(1, dt * 4); B.cd -= dt;
       if (B.cd <= 0) {
         B.cd = Math.max(1.0, 2.1 - B.lv * 0.2) + Math.random() * 0.7; B.throw = 0.35; B.x = G.cam + B.sx; B.n++;
-        if (!sq && B.n % 3 === 0) { B.ph = 'dive'; pop(G.cam + B.sx, B.y - 80, '쌩—!', '#ff6a5a', 24); sfx('jump2'); }
+        if (!sq && B.n % 3 === 0) { B.ph = 'dive'; bossSay(B, '쌩—!', 1); sfx('jump2'); }
         else { const n = sq ? (hard ? 3 : 2) : hard && Math.random() < 0.45 ? 2 : 1;
           for (let i = 0; i < n; i++) { const T = sq ? (i % 2 ? 1.05 : 0.7) : 0.85, land = PX() + G.speed * (T + 0.75 + Math.random() * 0.5) + i * 170, vx = (land - B.x) / T, vy = (GY - B.y - 0.5 * 1400 * T * T) / T; objs.push({ t: 'cone', x: B.x - 30, y: B.y + 10, vx, vy, hp: 1 }); }
           sfx('jump2'); }
       }
-    } else if (B.ph === 'dive') { B.y += (GY - 46 - B.y) * Math.min(1, dt * 6); if (B.y > GY - 54) { B.y = GY - 46; B.ph = 'stuckc'; B.pt = 0.55; G.shake = 2; burst(G.cam + B.sx, GY, 12, 'puff', ['#fff'], 160); sfx('hurt'); pop(G.cam + B.sx, GY - 120, '부리 꽂혔다!', '#ffe3a0', 18); } }
+    } else if (B.ph === 'dive') { B.y += (GY - 46 - B.y) * Math.min(1, dt * 6); if (B.y > GY - 54) { B.y = GY - 46; B.ph = 'stuckc'; B.pt = 0.55; G.shake = 2; burst(G.cam + B.sx, GY, 12, 'puff', ['#fff'], 160); sfx('hurt'); bossSay(B, '부리 꽂혔다!', 1); } }
     else if (B.ph === 'stuckc') { B.pt -= dt; if (B.pt <= 0) { B.ph = 'skid'; B.stomp = true; } }
     else if (B.ph === 'skid') { B.sx -= (300 + B.lv * 30) * dt; B.y = GY - 46; if (B.sx < -120) { B.ph = 'back'; B.stomp = false; B.sx = LW + 140; } }
     else if (B.ph === 'back' || B.ph === 'retreat') { B.sx += ((B.ph === 'retreat' ? LW + 140 : hx) - B.sx) * Math.min(1, dt * (B.ph === 'retreat' ? 1.2 : 2.5)); B.y += (homeY(B) - B.y) * Math.min(1, dt * 3); if (B.ph === 'retreat' && B.sx > LW + 60) { B.ph = 'back'; } else if (B.ph === 'back' && Math.abs(B.sx - hx) < 10) { B.ph = 'idle'; B.cd = 1.2; } }
   } else if (B.kind === 'goose') {
-    if (B.ph === 'idle') { B.sx += (hx - B.sx) * Math.min(1, dt * 4); B.y = GY; B.cd -= dt; if (B.cd <= 0) { B.ph = 'warn'; B.pt = 0.8; sfx('hit'); vib(15); pop(G.cam + B.sx, GY - 120, B.nk === 'frog' ? '개굴!!' : '꽥!!', '#ff6a5a', 28); } }
+    if (B.ph === 'idle') { B.sx += (hx - B.sx) * Math.min(1, dt * 4); B.y = GY; B.cd -= dt; if (B.cd <= 0) { B.ph = 'warn'; B.pt = 0.8; sfx('hit'); vib(15); bossSay(B, B.nk === 'frog' ? '개굴!!' : '꽥!!', 1); } }
     else if (B.ph === 'warn') { B.pt -= dt; B.sx = hx + Math.sin(B.t * 60) * 3; if (B.pt <= 0) { B.ph = 'atk'; B.stomp = true; } }
     else if (B.ph === 'atk') { if (B.nk === 'frog') B.y = GY - Math.abs(Math.sin(B.t * 5.2)) * 100; /* 개굴: 폴짝폴짝 — 높을 땐 슬라이드로 밑으로, 낮을 땐 밟기 */ B.sx -= (B.nk === 'frog' ? 420 : 540 + B.lv * 60) * dt; if (Math.random() < dt * 20) parts.push({ x: G.cam + B.sx + 30, y: GY - 4, vx: 60, vy: -40, life: 0.5, max: 0.5, kind: 'puff', col: '#fff', size: 0.8, rot: 0, vr: 0, g: 0 }); if (B.sx < -140) { B.ph = 'back'; B.stomp = false; B.sx = LW + 150; B.y = GY; } }
     else if (B.ph === 'back') { B.sx -= 320 * dt; if (B.sx <= hx) { B.ph = 'idle'; B.cd = (hard ? 0.7 : 1.4) + Math.random() * 0.6; } }
@@ -2262,28 +2293,28 @@ function stepBoss(dt) {
       B.sx += (hx - B.sx) * Math.min(1, dt * 3); B.y += (homeY(B) - B.y) * Math.min(1, dt * 4); B.cd -= dt;
       if (B.cd <= 0) {
         B.n++;
-        if (B.n % (B.nk === 'fox' ? 4 : 3) === 0) { B.ph = 'fall'; B.spiky = B.nk === 'hedgehog'; pop(G.cam + B.sx, B.y - 90, B.nk === 'hedgehog' ? '가시 구르기! 털실공으로!' : B.nk === 'fox' ? '등불이 꺼졌다!' : '과열! 삐-', '#ff6a5a', 20); sfx('hurt'); }
+        if (B.n % (B.nk === 'fox' ? 4 : 3) === 0) { B.ph = 'fall'; B.spiky = B.nk === 'hedgehog'; bossSay(B, B.nk === 'hedgehog' ? '가시 구르기! 털실공으로!' : B.nk === 'fox' ? '등불이 꺼졌다!' : '과열! 삐-', 1); sfx('hurt'); }
         else { const hi = Math.random() < 0.5, n = hard && Math.random() < 0.45 ? 2 : 1; for (let i = 0; i < n; i++) { const h2 = i ? !hi : hi; objs.push({ t: 'bolt', x: G.cam + B.sx - 40 + i * 170, y: h2 ? GY - 56 : GY - 18, vx: -230, hp: 1 }); } B.throw = 0.3; sfx('shot'); }
         B.cd = Math.max(0.9, 1.6 - B.lv * 0.15) + Math.random() * 0.5;
       }
     } else if (B.ph === 'fall') { B.y = Math.min(GY, B.y + 520 * dt); if (B.y >= GY) { B.ph = 'roll'; B.stomp = true; G.shake = 2; burst(G.cam + B.sx, GY, 10, 'puff', ['#fff'], 140); } }
     else if (B.ph === 'roll') { B.sx -= (300 + B.lv * 30) * dt; if (Math.random() < dt * 8) parts.push({ x: G.cam + B.sx, y: B.y - 70, vx: rnd(-20, 20), vy: -60, life: 0.9, max: 0.9, kind: 'puff', col: '#fff', size: 1, rot: 0, vr: 0, g: -20 }); if (B.sx < -120) { B.ph = 'back'; B.stomp = false; B.sx = LW + 130; B.y = GY - 168; } }
     else if (B.ph === 'back') { B.sx -= 320 * dt; B.y = homeY(B); if (B.sx <= hx) B.ph = 'idle'; }
-    else if (B.ph === 'retreat') { B.sx += 560 * dt; B.y += (GY - 168 - B.y) * Math.min(1, dt * 3); if (B.sx >= hx) { B.sx = hx; B.ph = 'idle'; B.cd = 1.4; } }
+    else if (B.ph === 'retreat') { B.sx += 560 * dt; B.y += (homeY(B) - B.y) * Math.min(1, dt * 3); if (B.sx >= hx) { B.sx = hx; B.ph = 'idle'; B.cd = 1.4; } }
   } else if (B.kind === 'owl') {
     if (B.ph === 'idle') {
       B.sx += (hx - B.sx) * Math.min(1, dt * 3); B.y += (homeY(B) - B.y) * Math.min(1, dt * 4); B.cd -= dt;
       if (B.cd <= 0) { B.n++; if (B.n % 2 === 0) { B.ph = 'land'; } else { B.ph = 'warn'; B.lane = Math.random() < 0.5 ? 'lo' : 'hi'; B.pt = hard ? 0.75 : 0.95; sfx('jump2'); } }
     } else if (B.ph === 'warn') { B.pt -= dt; if (B.pt <= 0) { B.ph = 'atk'; } }
-    else if (B.ph === 'atk') { const ty = B.lane === 'lo' ? GY - 24 : GY - 66; B.sx -= (B.nk === 'redpanda' ? 720 : 900 + B.lv * 60) * dt; B.y += (ty - B.y) * Math.min(1, dt * 12); if (B.sx < -120) { B.ph = 'back'; B.sx = LW + 120; B.y = GY - 226; B.cd = (hard ? 0.5 : 1.0) + Math.random() * 0.5; } }
-    else if (B.ph === 'land') { B.y += (GY - 34 - B.y) * Math.min(1, dt * 5); if (B.y > GY - 40) { B.ph = 'walk'; B.stomp = true; pop(G.cam + B.sx, B.y - 70, B.nk === 'redpanda' ? '녹는다 녹아~' : '아이고 허리야~', '#ffd0b0', 18); } }
-    else if (B.ph === 'walk') { B.sx -= 230 * dt; B.y = GY - 34 - Math.abs(Math.sin(B.t * 8)) * 4; if (B.sx < -110) { B.ph = 'back'; B.stomp = false; B.sx = LW + 120; B.y = GY - 226; B.cd = 1; } }
+    else if (B.ph === 'atk') { const ty = B.lane === 'lo' ? GY - 24 : GY - 66; B.sx -= (B.nk === 'redpanda' ? 720 : 900 + B.lv * 60) * dt; B.y += (ty - B.y) * Math.min(1, dt * 12); if (B.sx < -120) { B.ph = 'back'; B.sx = LW + 120; B.y = homeY(B); B.cd = (hard ? 0.5 : 1.0) + Math.random() * 0.5; } }
+    else if (B.ph === 'land') { B.y += (GY - 34 - B.y) * Math.min(1, dt * 5); if (B.y > GY - 40) { B.ph = 'walk'; B.stomp = true; bossSay(B, B.nk === 'redpanda' ? '녹는다 녹아~' : '아이고 허리야~'); } }
+    else if (B.ph === 'walk') { B.sx -= 230 * dt; B.y = GY - 34 - Math.abs(Math.sin(B.t * 8)) * 4; if (B.sx < -110) { B.ph = 'back'; B.stomp = false; B.sx = LW + 120; B.y = homeY(B); B.cd = 1; } }
     else if (B.ph === 'back') { B.sx -= 320 * dt; B.y += (homeY(B) - B.y) * Math.min(1, dt * 4); if (B.sx <= hx) { B.ph = 'idle'; } }
-    else if (B.ph === 'retreat') { B.sx += 520 * dt; B.y += (GY - 226 - B.y) * Math.min(1, dt * 3); if (B.sx >= hx) { B.sx = hx; B.ph = 'idle'; B.cd = 1.2; } }
+    else if (B.ph === 'retreat') { B.sx += 520 * dt; B.y += (homeY(B) - B.y) * Math.min(1, dt * 3); if (B.sx >= hx) { B.sx = hx; B.ph = 'idle'; B.cd = 1.2; } }
   } else if (B.kind === 'raccoon') {
     if (B.ph === 'idle') { B.sx += (hx - B.sx) * Math.min(1, dt * 3); B.y = GY; B.cd -= dt; if (B.cd <= 0) { B.n++; B.ph = 'leap'; B.vy = B.nk === 'ogre' ? -880 : -1050; sfx('jump'); } }
     else if (B.ph === 'leap') { B.vy += 2200 * dt; B.y += B.vy * dt; if (B.y >= GY && B.vy > 0) { B.y = GY; G.shake = 3; burst(G.cam + B.sx, GY, 12, 'puff', ['#fff'], 180); sfx('hurt');
-      if (B.n % 3 === 0) { B.ph = 'stuck'; B.pt = 0.6; pop(G.cam + B.sx, GY - 120, '머리 꼈다! 콩!', '#ffe3a0', 17); }
+      if (B.n % 3 === 0) { B.ph = 'stuck'; B.pt = 0.6; bossSay(B, '머리 꼈다! 콩!', 1); }
       else { const n = hard ? 2 : 1; for (let i = 0; i < n; i++) objs.push({ t: 'wave', x: G.cam + B.sx - 50 + i * 160, vx: -240, hp: 1 }); B.ph = 'idle'; B.cd = Math.max(0.8, 1.5 - B.lv * 0.12) + Math.random() * 0.5; } } }
     else if (B.ph === 'stuck') { B.pt -= dt; if (B.pt <= 0) { B.ph = 'slide'; B.stomp = true; } }
     else if (B.ph === 'slide') { B.sx -= (320 + B.lv * 30) * dt; if (B.sx < -120) { B.ph = 'back'; B.stomp = false; B.sx = LW + 120; } }
@@ -2294,7 +2325,7 @@ function stepBoss(dt) {
   // 되받아치기: 슬라이드를 막 시작한 순간(0.35초) 앞에 날아오는 공·도토리·빛을 보스에게 돌려보내요
   G.slT = PL.slide ? (G.slT || 0) + dt : 0;
   if (PL.slide && G.slT < 0.35 && G.state === 'play') for (const o of objs) { if (o.gone || o.passed || !(o.t === 'cone' || o.t === 'bolt')) continue; const dx = o.x - PX(); if (dx > -10 && dx < 95 && o.y > GY - 95) { o.gone = true; buls.push({ x: o.x, y: o.y - 12, vx: 900 + G.speed, vy: -220, t: B, life: 1.6, refl: 1 }); burst(o.x, o.y - 10, 10, 'spark', ['#9ee8ff', '#fff'], 200); sfx('shot'); vib(12); } }
-  const wk = bossWeak(B) && !(B.spiky && B.ph === 'roll') && B.ph !== 'retreat'; if (wk && !B._wk && B.stomp) pop(G.cam + B.sx, bossCY(B) - 100, '지금이야! 밟아!', '#ffe27a', 22); B._wk = wk;
+  const wk = bossWeak(B) && !(B.spiky && B.ph === 'roll') && B.ph !== 'retreat'; if (wk && !B._wk && B.stomp) bossSay(B, '지금이야! 밟아!', 1); B._wk = wk;
   if (B.ph !== 'roll' && B.ph !== 'fall') B.spiky = false;
   bossTouch(B);
 }
@@ -2318,6 +2349,36 @@ function bossWin() {
 function drawPeek() { if (!(G.peek > 0) || G.nap > 0 || G.state !== 'play') return; const t = 2.6 - G.peek, k = t < 1.5 ? 'w_box' : 'w_sit', im = IMG[k]; if (!im || !im.complete || !im.naturalWidth) return;
   const h = k === 'w_box' ? 62 : 70, w = im.naturalWidth * h / im.naturalHeight, x = SX() + 250, up = k === 'w_box' ? Math.min(1, t * 2.5) : 1;
   ctx.save(); ctx.globalAlpha = Math.min(1, G.peek * 2); ctx.beginPath(); ctx.rect(x - w, 0, w * 2, GY + 2); ctx.clip(); ctx.translate(x, GY + (1 - up) * h); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+function bossSay(B, txt, alert, keep) { /* BOSSBUBBLE_V100: 보스 한마디 = 흰 말풍선(풍년게임즈 10종 스타일) */
+  if (!B) return; if (keep && B.bb && B.bb.txt === txt && B.bb.t > 0) return; B.bb = { txt, alert: !!alert, t: keep ? Math.max(1.6, B.say || 2) : (alert ? 1.7 : 2.6), T: keep ? 2.6 : (alert ? 1.7 : 2.6), keep: !!keep }; }
+function drawBossBubble(B, x, cy) {
+  const bb = B.bb; if (!bb) return; bb.t -= bb.keep ? 0 : G.dt; if (bb.keep && !(B.say > 0 && B.hp <= 0)) bb.t = 0; if (bb.t <= 0) { B.bb = null; return; }
+  const big = bb.keep || bb.alert, fs = big ? 21 : 18, age = bb.T - bb.t, k = Math.min(1, age / 0.18), sc = 0.7 + 0.3 * k + Math.sin(Math.min(1, age / 0.18) * Math.PI) * 0.1, al = Math.min(1, bb.t * 3, k * 1.5);
+  ctx.save(); ctx.font = `${fs}px Jua, "Apple SD Gothic Neo", sans-serif`; const w = Math.min(LW - 24, ctx.measureText(bb.txt).width + 34), h = fs + 18;
+  const bx = Math.max(w / 2 + 10, Math.min(LW - w / 2 - 10, x)), by = Math.max(84, cy - 112 - (B.nk && NOFLY.has(B.nk) ? 0 : 10)) + Math.sin(G.t * 4) * 3;
+  ctx.globalAlpha = al; ctx.translate(bx, by); ctx.scale(sc, sc);
+  ctx.shadowColor = 'rgba(30,20,60,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.strokeStyle = bb.alert ? '#e0466a' : '#3a2f4a'; ctx.fillStyle = '#fff';
+  rr(ctx, -w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke();
+  const tx = Math.max(-w / 2 + 22, Math.min(w / 2 - 22, x - bx)); ctx.beginPath(); ctx.moveTo(tx - 9, h / 2 - 1); ctx.lineTo(tx + 9, h / 2 - 1); ctx.lineTo(tx + (x - bx > 0 ? 3 : -3), h / 2 + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx - 7, h / 2 - 1.8); ctx.lineTo(tx + 7, h / 2 - 1.8); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = bb.alert ? '#c42a52' : '#3a2f4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(bb.txt, 0, 1.5); ctx.restore();
+}
+function bossMotion(B, x, y, cy) { /* BOSSMOVE_V100: 50종 공통 움직임(숨쉬기·통통·공격 예비동작·맞을 때 찌그러짐·친구 되어 춤) */
+  if (!B.nk && !B.kind) return null;
+  const sd = ((B.nk || B.kind || 'x').length * 2.3) % 6, t = G.t + sd, fly = !(B.nk && NOFLY.has(B.nk)) && y < GY - 70, px = x, py = fly ? cy : GY;
+  let rot = 0, sx = 1, sy = 1, oy = 0;
+  const idle = B.hp > 0 && (!B.ph || B.ph === 'idle') && B.in >= 1;
+  if (B.hp <= 0) {
+    if (B.out > 0) { const jump = Math.abs(Math.sin(t * 9)); oy = -jump * 14; rot = Math.sin(t * 9) * 0.13; sy = 1 + (1 - jump) * -0.06; sx = 1 + (1 - jump) * 0.05; }
+    else { const w = Math.sin(t * 4); rot = w * 0.05; sy = 1 + w * 0.025; }
+  } else if (B.hit > 0) { sx = 1.16; sy = 0.86; rot = 0.06; }
+  else if (idle) {
+    const wind = B.cd < 0.5 && B.cd > 0;
+    if (wind) { const k = 1 - B.cd / 0.5; sx = 1 + k * 0.08; sy = 1 - k * 0.1; rot = 0.07 * k + Math.sin(t * 38) * 0.02; }
+    else { const br = Math.sin(t * 4.6); sy = 1 + br * 0.04; sx = 1 - br * 0.025; if (!fly) { const hop = Math.max(0, Math.sin(t * 2.4)); oy = -hop * hop * 9; } else oy = Math.sin(t * 2.2) * 5; rot = Math.sin(t * 1.9) * 0.03; }
+  } else if (B.hp > 0) { sx = 1.07; sy = 0.95; rot = -0.09 + Math.sin(t * 22) * 0.025; }
+  return { px, py, rot, sx, sy, oy };
+}
 function drawBoss() {
   const B = G.boss; if (!B) return;
   if (B.pre > 0) { const k = 1 - B.pre / 2.2, pu = 0.5 + 0.5 * Math.sin(G.t * 10); ctx.save(); const g = ctx.createLinearGradient(LW, 0, LW * 0.55, 0); g.addColorStop(0, `rgba(255,60,90,${0.35 * pu})`); g.addColorStop(1, 'rgba(255,60,90,0)'); ctx.fillStyle = g; ctx.fillRect(LW * 0.55, 0, LW * 0.45, LH); ctx.fillStyle = `rgba(30,20,50,${0.25 + k * 0.35})`; ctx.beginPath(); ctx.ellipse(LW - 30 + (1 - k) * 60, GY + 2, 40 + k * 50, 8 + k * 4, 0, 0, 7); ctx.fill(); ctx.restore(); if (Math.floor(G.t * 6) % 2) text('!', LW - 70, GY - 150, 64, 'center', '#ff4a5a'); return; }
@@ -2326,10 +2387,13 @@ function drawBoss() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rg(ctx, x, cy, 10, 110, [B.hp > 0 ? 'rgba(120,80,200,.24)' : 'rgba(255,170,220,.4)', 'rgba(0,0,0,0)']); ctx.fillRect(x - 120, cy - 120, 240, 240); ctx.restore();
   const a = B.hit > 0 ? 0.65 : 1;
   if (B.dizzy || B.rage) { const n = B.dizzy ? 4 : 0; for (let i = 0; i < n; i++) { const q = G.t * 7 + i * 1.57; put(ART.star(), x + Math.cos(q) * 34, cy - 64 + Math.sin(q) * 8, { s: 0.55, rot: q }); } if (B.rage && B.hp > 0 && Math.floor(G.t * 4) % 2) text('💢', x - 40, cy - 70, 22, 'center', '#ff4a5a'); }
-  if (B.say > 0 && B.hp <= 0) { const D = bossD(B), ln = (D.line || '"고마워, 또 만나!"').replace(/"/g, ''); ctx.save(); ctx.globalAlpha = Math.min(1, B.say * 2); const w = Math.min(LW * 0.5, ln.length * 15 + 30); rr(ctx, x - w / 2, cy - 150, w, 36, 16); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); text(ln, x, cy - 126, 15, 'center', '#5a3a60'); ctx.restore(); }
+  if (B.say > 0 && B.hp <= 0) { const D = bossD(B); bossSay(B, (D.line || '"고마워, 또 만나!"').replace(/"/g, ''), 0, true); B.say = Math.max(0, B.say); }
+  drawBossBubble(B, x, cy);
   let okImg; const NB = { crow: 'b_crow', goose: 'b_goose', robot: 'b_robot', owl: 'b_owl', raccoon: 'b_rac' };
+  const BM = bossMotion(B, x, y, cy); ctx.save(); if (BM) { ctx.translate(BM.px, BM.py + BM.oy); ctx.rotate(BM.rot); ctx.scale(BM.sx, BM.sy); ctx.translate(-BM.px, -BM.py); }
   if (B.nk) { const own = imOk('b_' + B.nk); BREMAP = own ? { [NB[B.kind]]: 'b_' + B.nk, [NB[B.kind] + '2']: imOk('b_' + B.nk + '2') ? 'b_' + B.nk + '2' : 'b_' + B.nk } : null; BSZ = NEWF[B.nk].sz || 1; ctx.save(); if (!own) ctx.filter = NEWF[B.nk].filt; if (B.nk === 'squirrel') { const tx = x + 78, ty = y + 14 + Math.sin(G.t * 3 + 1) * 4; ctx.save(); ctx.translate(tx, ty); ctx.scale(0.88, 0.88); ctx.translate(-tx, -ty); drawBossImg(tx, ty, B, a); ctx.restore(); /* 쌍둥이: 두 마리 */ } okImg = drawBossImg(x, y, B, a); ctx.restore(); BREMAP = null; }
   else okImg = drawBossImg(x, y, B, a);
+  ctx.restore();
   if (okImg) {} else if (B.kind === 'crow') {
     if (B.hp > 0) put(ART.sack(), x + 6, y + 70, { rot: Math.sin(G.t * 3) * 0.25, s: 1.1 });
     const e = imgArt('o_crow', 176, 140, 0.5, 0.5, true, fl ? 0.9 : 0) || ART.crow(fl);
