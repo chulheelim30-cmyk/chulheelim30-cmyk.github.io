@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=101;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><meta charset="utf-8">
+<!DOCTYPE html><html lang="ko"><head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=102;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>풍년이의 모험</title>
 <meta name="robots" content="noindex,nofollow">
@@ -916,6 +916,7 @@ function useItems() { // start()에서: 켜 둔 준비물 하나씩 사용
     else if (it.k === 'cx2') G.cx2 = 1; });
   if (used.length) { invSave(); used.forEach((s, i) => setTimeout(() => { try { pop(PX() + 60, PL.y - 130 - i * 26, s, '#fff3c0', 17); } catch (e) {} }, 300 + i * 350)); }
 }
+const BUNS = [{ k: 'b1', icon: '🎁', nm: '한 판 풀세트', n: 1, cost: 790 }, { k: 'b3', icon: '🎁', nm: '세 판 풀세트', n: 3, cost: 2190 }]; // SINK_V102: 준비물 묶음
 function coinGain(n) { const m = (1 + permL('coinUp') * 0.1) * (G.cx2 ? 2 : 1); G.cf = (G.cf || 0) + n * m; const w = Math.floor(G.cf); G.cf -= w; return w; }
 
 let PERM_LV = {}; try { PERM_LV = JSON.parse(localStorage.getItem('pa2_perm') || '{}') || {}; } catch (e) {}
@@ -1274,7 +1275,7 @@ function draw() {
     }
     if (hz) { HZG = false; ctx.restore(); }
   }
-  drawBoss(); drawWang(); drawPeek(); drawPals(); runLines(); ctx.save(); drawCat(); ctx.restore(); drawCape(); if (G.yarn > 0) drawBud(); drawBuls();
+  drawBoss(); drawWang(); drawPeek(); drawPals(); runLines(); ctx.save(); drawCat(); ctx.restore(); drawCape(); drawPet(1); if (G.yarn > 0) drawBud(); drawBuls();
 
   ctx.save(); ctx.translate(-G.cam, 0); parts.forEach(particle); ctx.restore();
   for (const p of pops) { ctx.globalAlpha = Math.min(1, p.life * 2); text(p.txt, p.x - G.cam, p.y, p.size, 'center', p.col); ctx.globalAlpha = 1; }
@@ -1616,13 +1617,23 @@ let snkSave = 0;
 function addSnackTotal() { DECO.tot++; if (++snkSave >= 10) { snkSave = 0; localStorage.setItem('pa2_snk', DECO.tot); }
   const d = DECOS.find(d => d.need && !d.days && !d.dist && !d.naps && DECO.tot === d.need); if (d) { G.banner = 2.2; G.bannerTxt = `${d.icon} ${d.name} 열렸어요!`; G.bannerSub = '꾸미기에서 입혀요'; sfx('big'); localStorage.setItem('pa2_snk', DECO.tot); } }
 const decoOpen = d => d.bk ? beatK().length >= d.bk : d.days ? +(localStorage.getItem('pa2_days') || 0) >= d.days : d.dist ? +(localStorage.getItem('pa2_distT') || 0) >= d.dist : d.naps ? +(localStorage.getItem('pa2_napT') || 0) >= d.naps : DECO.tot >= d.need;
+/* SINK_V102: 잠긴 꾸미기를 상점 간식으로 바로 열기 (원래 조건으로 열리는 길도 그대로). 두 번 눌러야 사짐 */
+const DECO_PRICE = { scarf: 300, beanie: 600, flower: 1000, bowtie: 1500, crown: 1200, glasses: 1200, cape: 2000, santa: 2500, raincoat: 2000, backpack: 3000 };
+const decoBought = () => { try { return JSON.parse(localStorage.getItem('pa2_decobuy') || '[]') || []; } catch (e) { return []; } };
+const decoHas = d => decoOpen(d) || decoBought().includes(d.k);
+let DECO_ARM = '';
 function openDeco() {
-  localStorage.setItem('pa2_snk', DECO.tot);
-  const row = (k, icon, name, open, lock) => `<button class="dc${DECO.cur === k ? ' on' : ''}${open ? '' : ' lock'}" data-k="${k}" ${open ? '' : 'disabled'}><i>${open ? icon : '🔒'}</i><b>${name}</b><span>${open ? (DECO.cur === k ? '입는 중' : '입히기') : lock}</span></button>`;
-  $('deco-grid').innerHTML = row('', '🐱', '그대로', true, '') + DECOS.map(d => row(d.k, d.icon, d.name, decoOpen(d), d.bk ? '보스 5종 친구' : d.days ? `발도장 ${d.days}개` : d.dist ? `누적 ${d.dist.toLocaleString()}m` : d.naps ? `꿀잠 ${d.naps}번` : `간식 ${d.need.toLocaleString()}개`)).join('');
-  $('deco-n').textContent = `모은 간식 ${DECO.tot.toLocaleString()}개`; $('deco').hidden = false;
+  localStorage.setItem('pa2_snk', DECO.tot); localStorage.setItem('pa2_coin', COIN);
+  const row = (k, icon, name, open, lock, price) => { const can = !open && price && COIN >= price, arm = can && DECO_ARM === k;
+    const sub = open ? (DECO.cur === k ? '입는 중' : '입히기') : price ? `${lock}<br>${arm ? '<b style="color:#e0502a;font-size:11.5px">한 번 더 누르면 사요</b>' : `<em style="font-style:normal;font-weight:700;color:${can ? '#c26a10' : '#a89cc0'}">또는 🐟 ${price.toLocaleString()}</em>`}` : lock;
+    return `<button class="dc${DECO.cur === k ? ' on' : ''}${open ? '' : ' lock'}" data-k="${k}"${can ? ` data-buy="${price}"` : ''} ${open || can ? '' : 'disabled'} style="${can ? 'cursor:pointer;' : ''}${arm ? 'border-color:#ff8a3a;' : ''}"><i>${open ? icon : '🔒'}</i><b>${name}</b><span>${sub}</span></button>`; };
+  $('deco-grid').innerHTML = row('', '🐱', '그대로', true, '') + DECOS.map(d => row(d.k, d.icon, d.name, decoHas(d), d.bk ? '보스 5종 친구' : d.days ? `발도장 ${d.days}개` : d.dist ? `누적 ${d.dist.toLocaleString()}m` : d.naps ? `꿀잠 ${d.naps}번` : `간식 ${d.need.toLocaleString()}개`, DECO_PRICE[d.k])).join('');
+  $('deco-n').textContent = `모은 간식 ${DECO.tot.toLocaleString()}개 · 상점 간식 🐟 ${COIN.toLocaleString()}`; $('deco').hidden = false;
 }
-$('deco-grid').addEventListener('click', e => { const b = e.target.closest('.dc'); if (!b || b.disabled) return; DECO.cur = b.dataset.k; localStorage.setItem('pa2_deco', DECO.cur); openDeco(); });
+$('deco-grid').addEventListener('click', e => { const b = e.target.closest('.dc'); if (!b || b.disabled) return; const k = b.dataset.k;
+  if (b.dataset.buy) { const c = +b.dataset.buy; if (DECO_ARM !== k) { DECO_ARM = k; openDeco(); return; } DECO_ARM = ''; if (COIN < c) { openDeco(); return; }
+    COIN -= c; localStorage.setItem('pa2_coin', COIN); const L = decoBought(); if (!L.includes(k)) L.push(k); localStorage.setItem('pa2_decobuy', JSON.stringify(L)); sfx('big'); }
+  DECO_ARM = ''; DECO.cur = k; localStorage.setItem('pa2_deco', DECO.cur); openDeco(); });
 let SHOP_TAB = 'perm'; // SHOP_V101
 const shopDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function openShop() {
@@ -1636,7 +1647,7 @@ function openShop() {
       return `<button class="dc${mx ? ' max on' : ''}${ok || mx ? '' : ' lock'}" data-k="${p.k}" ${ok ? '' : 'disabled'}><i>${p.icon}</i><b>${p.n}</b>${dots}<span>${p.d(l + (mx ? 0 : 1))}</span><em>${mx ? '완료' : `🐟 ${c.toLocaleString()}`}</em></button>`; }).join('');
     $('shop-n').textContent = `가진 간식 ${COIN.toLocaleString()}개 · 강화 ${done}/${all}`;
   } else {
-    $('shop-grid').innerHTML = ITEMS.map(it => { const n = INV[it.k] | 0, off = !!INVOFF[it.k];
+    $('shop-grid').innerHTML = BUNS.map(u => { const full = ITEMS.reduce((a, it) => a + it.cost, 0) * u.n; return `<div class="dc it" style="border-color:#ff8fc8;background:linear-gradient(#fff4fa,#ffe0ef)"><i>${u.icon}</i><b>${u.nm}</b><span>준비물 5종 ${u.n}개씩</span><span><s style="color:#b8a0b0">🐟 ${full.toLocaleString()}</s></span><span class="row"><button data-bun="${u.k}" ${COIN >= u.cost ? '' : 'disabled'} style="background:#ff8fc8;color:#fff">🐟 ${u.cost.toLocaleString()}</button></span></div>`; }).join('') + ITEMS.map(it => { const n = INV[it.k] | 0, off = !!INVOFF[it.k];
       return `<div class="dc it${n ? ' on' : ''}" data-i="${it.k}"><i>${it.icon}</i><b>${it.n}</b><span>${it.d}</span><span>가방에 <b style="font-size:13px">${n}</b>개</span><span class="row"><button data-buy="${it.k}" ${COIN >= it.cost ? '' : 'disabled'}>🐟 ${it.cost}</button><button class="tg${off ? ' off' : ''}" data-tog="${it.k}">${off ? '안 써요' : '쓸게요'}</button></span></div>`; }).join('');
     $('shop-n').textContent = `가진 간식 ${COIN.toLocaleString()}개 · 다음 판 출발 때 '쓸게요' 준비물을 하나씩 써요`;
   }
@@ -1645,7 +1656,8 @@ function openShop() {
 $('shop-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SHOP_TAB = b.dataset.tab; openShop(); });
 $('shop-gift').addEventListener('click', e => { if (!e.target.closest('#shop-giftb') || localStorage.getItem('pa2_gift') === shopDay()) return; localStorage.setItem('pa2_gift', shopDay()); COIN += 30; localStorage.setItem('pa2_coin', COIN); sfx('big'); openShop(); });
 $('shop-grid').addEventListener('click', e => {
-  const buy = e.target.closest('[data-buy]'), tog = e.target.closest('[data-tog]');
+  const buy = e.target.closest('[data-buy]'), tog = e.target.closest('[data-tog]'), bun = e.target.closest('[data-bun]');
+  if (bun) { const u = BUNS.find(x => x.k === bun.dataset.bun); if (!u || COIN < u.cost) return; COIN -= u.cost; ITEMS.forEach(it => { INV[it.k] = (INV[it.k] | 0) + u.n; }); localStorage.setItem('pa2_coin', COIN); invSave(); sfx('big'); openShop(); return; }
   if (buy) { const it = ITEMS.find(i => i.k === buy.dataset.buy); if (!it || COIN < it.cost) return; COIN -= it.cost; INV[it.k] = (INV[it.k] | 0) + 1; localStorage.setItem('pa2_coin', COIN); invSave(); sfx('big'); openShop(); return; }
   if (tog) { const k = tog.dataset.tog; if (INVOFF[k]) delete INVOFF[k]; else INVOFF[k] = 1; invSave(); openShop(); return; }
   const b = e.target.closest('button.dc'); if (!b || b.disabled) return; const p = PERM.find(p => p.k === b.dataset.k); if (!p) return; const l = permL(p.k); if (l >= p.max) return; const c = p.cost(l); if (COIN < c) return;
@@ -1966,8 +1978,17 @@ function getFriend(o) {
 const PET_CD = 15;
 const petM = lv => fMul(lv) * 0.5;
 function petDesc(nk, lv) { const m = petM(lv), r = x => Math.round(x * 10) / 10; return `${PET_CD}초마다 ` + abilOf(nk)[1].map(([k, v]) => ({ snack: `간식 ${Math.max(1, Math.round(v * m))}묶음`, line: `간식 줄 ${Math.max(4, Math.round(v * m))}개`, clear: '앞길 장애물 치우기', guard: `${r(v * m)}초 보호막`, dash: `${r(v * m)}초 무적 대시`, heal: `배부름 +${Math.round(v * fMul(lv) * 0.3)}`, magnet: `${r(v * m * 1.7)}초 자석`, treasure: `보너스 +${Math.round(v * m)}점`, yarn: `털실공 ${r(v * m * 1.5)}초`, heart: '하트 1개(두 번에 한 번)', piece: '별 조각(네 번에 한 번)' }[k])).join(' + '); }
-function petJoin() { G.pet = null; if (G.demo) return; const nk = frPicks()[0]; if (!nk) return; frHelped(nk); G.pet = { nk, lv: frLevel(nk), cd: 6, n: 0, ph: 0, x: PX() - 92, yb: GY - 108 }; const D = NEWF[nk] || BOSSES[nk] || { n: '친구' }; setTimeout(() => { try { if (G.state === 'play' && G.pet) pop(PX() - 40, GY - 150, `🐾 같이 모험: ${D.n}`, '#ffd0ea', 18); } catch (e) {} }, 900); }
-function stepPet(dt) { const P = G.pet; if (!P || G.state !== 'play') return; P.ph += dt * 4; P.x = PX() - 92; const ty = PL.y - 108; P.yb += (ty - P.yb) * Math.min(1, dt * 5); P.cd -= dt; if (P.cd <= 0) { P.cd = PET_CD; petFx(P); } }
+function petJoin() { /* PETRUN_V102 */ G.pet = null; if (G.demo) return; const nk = frPicks()[0]; if (!nk) return; frHelped(nk); G.pet = { nk, lv: frLevel(nk), cd: 6, n: 0, ph: 0, x: PX() - 92, yb: PET_AIR.has(nk) ? GY - 108 : GY + 3, hist: [] }; const D = NEWF[nk] || BOSSES[nk] || { n: '친구' }; setTimeout(() => { try { if (G.state === 'play' && G.pet) pop(PX() - 40, GY - 150, `🐾 같이 모험: ${D.n}`, '#ffd0ea', 18); } catch (e) {} }, 900); }
+/* PETRUN_V102: 날개 달린 친구(+빙글이 로봇)만 둥실 날고, 나머지는 땅에서 달려요. 풍년이가 지나간 자리의 높이를 그대로 따라 뛰고, 왕년이가 오면 머리 위에 올라타요 */
+const PET_AIR = new Set(['crow', 'owl', 'robot', 'bat', 'gull', 'pigeon', 'hawk', 'woodpecker', 'magpie', 'kingfisher']);
+const petWangTop = () => { if (G.nap > 0) return 0; const on = G.wang > 0 || (G.wangOut > 0 && G.wangOut < 1.1); if (!on) return 0; const hide = G.boss && G.boss.hp > 0 && !G.braveB;
+  if (G.wangOut > 0) return GY + 4 - 92 + 14; if (hide) return GY + 4 - (G.boss.kind === 'owl' ? 92 : 70) + 8; if (!PL.ground) return Math.min(GY + 4, PL.y + 26) - 98 + 16; return GY + 4 - 82 + 12; };
+function stepPet(dt) { const P = G.pet; if (!P || G.state !== 'play') return; P.ph += dt * 4; P.air = PET_AIR.has(P.nk); P.x = PX() - (P.air ? 92 : 58);
+  if (P.air) { const ty = PL.y - 108; P.yb += (ty - P.yb) * Math.min(1, dt * 5); }
+  else { const H = P.hist || (P.hist = []); H.push([PX(), PL.y]); while (H.length > 2 && H[1][0] <= P.x) H.shift(); if (H.length > 240) H.splice(0, H.length - 240);
+    let ty = H[0][0] <= P.x ? H[0][1] : GY; const top = petWangTop(); P.ride = !!top; if (top) ty = Math.min(ty, top); ty = Math.min(GY, ty) + 3;
+    P.yb += (ty - P.yb) * Math.min(1, dt * (P.ride ? 9 : 18)); P.ox = P.ox == null ? -58 : P.ox + ((P.ride ? -102 : -58) - P.ox) * Math.min(1, dt * 8); P.dx = PX() + P.ox; }
+  P.cd -= dt; if (P.cd <= 0) { P.cd = PET_CD; petFx(P); } }
 function petFx(P) {
   const m = petM(P.lv), [an, ef] = abilOf(P.nk); P.n++; let off = 260;
   for (const [k, v] of ef) {
@@ -1985,11 +2006,11 @@ function petFx(P) {
   }
   pop(P.x, P.yb - 96, an + '!', '#ffd0ea', 15); burst(P.x, P.yb - 40, 14, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 200); sfx('snack');
 }
-function drawPet() {
-  const P = G.pet; if (!P || G.demo) return; const [fk, ff] = fImg(P.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
-  const h = 58, w = im.naturalWidth * h / im.naturalHeight, x = P.x - G.cam, yb = P.yb + Math.sin(P.ph * 1.5) * 6;
+function drawPet(front) {
+  const P = G.pet; if (!P || G.demo || (front ? P.air : !P.air)) return; /* PETRUN_V102: 나는 친구는 풍년이 뒤, 땅 친구는 풍년이 앞에서 나란히 */ const [fk, ff] = fImg(P.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
+  const h = 58, w = im.naturalWidth * h / im.naturalHeight, x = (P.air || P.dx == null ? P.x : P.dx) - G.cam, run = !P.air && !P.ride && P.yb >= GY - 2, yb = P.air ? P.yb + Math.sin(P.ph * 1.5) * 6 : P.yb - (run ? Math.abs(Math.sin(P.ph * 2.4)) * 5 : 0);
   ctx.fillStyle = 'rgba(30,20,50,.22)'; ctx.beginPath(); ctx.ellipse(x, GY + 3, w * 0.22, 4, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(x, yb); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, yb); if (run) ctx.rotate(Math.sin(P.ph * 2.4) * 0.05); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
   const k = 1 - Math.max(0, P.cd) / PET_CD, cy = yb - h - 12; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x, cy, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ff8fc8'; ctx.beginPath(); ctx.arc(x, cy, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
 }
 function drawHelper() {
