@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=107;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=108;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2755,7 +2755,7 @@ function mochi(c, x, y, s, lv, o = {}) {
     if (lv === WILD) { c.save(); c.shadowColor = '#ff9ad5'; c.shadowBlur = 14; }
     JE.art.draw(c, artK, x, y + s * 0.46, s * 0.98, s * 0.92, { ay: 1, sx, sy, rot: lv === WILD ? Math.sin(G.t * 3) * 0.08 : 0 });
     if (lv === WILD) c.restore();
-    if (lv > 0) { // 단계 숫자 배지는 그대로
+    if (false && lv > 0) { // NOBADGE_V108: 디저트풍은 단계 숫자 배지 없음
       const w = s * 0.9, h = s * 0.78, bs = Math.max(14, s * 0.26);
       c.save(); c.translate(x, y + s * 0.04);
       c.fillStyle = BC.ink; c.beginPath(); c.arc(w / 2 - bs * 0.35, -h / 2 + bs * 0.25, bs / 2, 0, Math.PI * 2); c.fill();
