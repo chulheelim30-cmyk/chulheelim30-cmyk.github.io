@@ -2411,6 +2411,7 @@ JELLY.rainbow = { name: '황금 소원돌', color: '#f0c24a', rainbow: true };
 const RAINBOW = ['#ff6b8b', '#ff9a4d', '#ffcf3f', '#8fdc4a', '#3ec5ff', '#a77bff'];
 const isSame = (a, b) => !!a && !!b && (a === b || a === 'rainbow' || b === 'rainbow');
 const FEVER_AT = 5, FEVER_SEC = 8;
+const WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2
 const GRADES = [
   { g: 'S', min: 0.9, col: '#ffd23f', tip: '거의 다 꾹! 손끝이 정말 정확해요.' },
   { g: 'A', min: 0.75, col: '#8fdc4a', tip: '아주 좋아요. 꾹을 조금만 더 노리면 S등급!' },
@@ -2682,6 +2683,7 @@ function land(f) {
 
   const st = stability(G.floors);
   if (st.worst > 1) { collapse(st.at); return; }
+  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); } /*WISH_V2*/
 
   // 점수
   const same = below && isSame(below.type, f.type);
@@ -2834,7 +2836,7 @@ function gameOver() {
   const md = JE.kit.meta.endRun({ height: G.floors.length, perfects: G.perfects, pairs: G.pairs }, G.score);
   banner(true);
   const rm = JE.ui.modal(JE.brand.resultHTML({ title: G.mode === 'daily' ? '오늘의 돌탑 결과' : '결과', isNew, grade: gr, score: G.score, best: prevBest, tip: gr.tip,
-    stats: [['높이', `${G.floors.length}단`], ['정확도', `${Math.round(acc * 100)}%`], ['꾹', G.perfects], ['같은 색', G.pairs]] }) + JE.kit.meta.resultExtra(md), [
+    stats: [['높이', `${G.floors.length}단`], ['소원', `★ ${Math.floor(G.floors.length / 10)}`], ['정확도', `${Math.round(acc * 100)}%`], ['꾹', G.perfects], ['같은 색', G.pairs]] }) + JE.kit.meta.resultExtra(md), [
     { label: interstitialDue() ? '한 판 더 <small style="opacity:.7">(광고 후 시작)</small>' : '한 판 더', onClick: again },
     { label: '랭킹 보기', cls: 'ghost', onClick: () => { openRanking(mode); } },
     { label: '처음으로', cls: 'ghost', onClick: home },

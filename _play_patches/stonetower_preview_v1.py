@@ -55,6 +55,13 @@ REP = [("'젤리풍'", "'소원 돌탑'"), ("<title>젤리풍", "<title>소원 �
 for x, y in REP:
     assert s.count(x) >= 1, x
     s = s.replace(x, y)
+# 5) v2 소원 빌기 (12-02 대표 '몇 단마다 소원빌기, 간단하고 단순하게'): 10단마다 '소원 빌기! ★' + 소원 한 줄(고르기 없음), 결과에 소원 ★ 개수
+a = "  if (st.worst > 1) { collapse(st.at); return; }\n"; assert s.count(a) == 1
+s = s.replace(a, a + "  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); } /*WISH_V2*/\n")
+a = "const FEVER_AT = 5, FEVER_SEC = 8;"; assert s.count(a) == 1
+s = s.replace(a, a + "\nconst WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2")
+a = "stats: [['높이', `${G.floors.length}단`],"; assert s.count(a) == 1
+s = s.replace(a, "stats: [['높이', `${G.floors.length}단`], ['소원', `★ ${Math.floor(G.floors.length / 10)}`],")
 (dst / 'index.html').write_text(s, encoding='utf-8')
 if len(sys.argv) <= 4:
     from PIL import Image
