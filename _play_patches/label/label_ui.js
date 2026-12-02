@@ -5,38 +5,42 @@
   'use strict';
   const JE = window.JE, B = JE && JE.brand, S = JE && JE.sketch; if (!JE || !B || !S) return;
   const F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif';
-  const INK = '#1F1F24', SUB = '#8A8580', rr = JE.roundRect;
+  // 12-02 18:25 대표 '캐릭터 톤에 맞게': 검정·회색 대신 코코아 글씨, 크림 판, 게임 색 테두리 (수채·색연필 캐릭터와 어울리게)
+  const INK = '#4A3A33', SUB = '#9C8C80', CREAM = '#FFFBF4', rr = JE.roundRect;
   JE.FONT = F; B.FONT = F;
   B.font = (size, w = 900) => `${w >= 600 ? 800 : 500} ${size}px ${F}`;
   Object.assign(B.C, { text: INK, ink: INK, deep: INK, sub: SUB });
   S.C.ink = INK; S.C.sub = SUB;
-  const ac = () => (S.theme && S.theme.ac) || '#FF7A59';
-  const shadow = (c, on) => { if (on) { c.shadowColor = 'rgba(31,31,36,.10)'; c.shadowBlur = 18; c.shadowOffsetY = 4; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; } };
+  const ac = () => window.LABEL_ACCENT || (S.theme && S.theme.ac) || '#FF7A59';
+  const rgba = (h, a) => { const n = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${n[0]},${n[1]},${n[2]},${a})`; };
+  const chip = (c, x, y, w, h, r, fill) => { c.save(); c.shadowColor = 'rgba(74,58,51,.12)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.fillStyle = fill || CREAM; rr(c, x, y, w, h, r); c.fill(); c.shadowColor = 'transparent'; c.lineWidth = 1.5; c.strokeStyle = rgba(ac(), .45); rr(c, x + .75, y + .75, w - 1.5, h - 1.5, r); c.stroke(); c.restore(); };
+  B.chip = chip; B.CREAM = CREAM; B.INK = INK; B.accent = ac; B.rgba = rgba;
+  const shadow = (c, on) => { if (on) { c.shadowColor = 'rgba(74,58,51,.12)'; c.shadowBlur = 18; c.shadowOffsetY = 4; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; } };
   // 배경: 줄 없는 부드러운 그라데이션 (게임이 자기 그림을 그리면 그게 우선)
   B.bg = function (c, cam = 0, W = JE.W, H = JE.H) {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, (S.theme && S.theme.paper) || '#F6F4F0');
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFFDF8'); g.addColorStop(1, window.LABEL_PAPER || '#FBF3E6');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   };
   JE.bg = c => B.bg(c, 0);
   B.panel = function (c, x, y, w, h, r = 18, o = {}) {
     if (!(w > 2 && h > 2)) return;
-    c.save(); shadow(c, true); c.fillStyle = o.fill || 'rgba(255,255,255,.94)'; rr(c, x, y, w, h, Math.min(r + 4, 24)); c.fill(); c.restore();
+    c.save(); shadow(c, true); c.fillStyle = o.fill || 'rgba(255,251,244,.95)'; rr(c, x, y, w, h, Math.min(r + 4, 24)); c.fill(); shadow(c, false); c.lineWidth = 2; c.strokeStyle = rgba(ac(), .35); rr(c, x + 1, y + 1, w - 2, h - 2, Math.min(r + 4, 24)); c.stroke(); c.restore();
   };
   B.hudBand = function (c, bandH, W = JE.W) {
     const s = JE.safe, y = (s.top || 0) + 8, h = bandH - y - 4; if (h < 20) return;
-    c.save(); shadow(c, true); c.fillStyle = 'rgba(255,255,255,.86)'; rr(c, 10 + (s.left || 0), y, W - 20 - (s.left || 0) - (s.right || 0), h, 22); c.fill(); c.restore();
+    chip(c, 10 + (s.left || 0), y, W - 20 - (s.left || 0) - (s.right || 0), h, 22, 'rgba(255,251,244,.92)');
   };
   B.tray = function (c, y, t = 0, W = JE.W, H = JE.H) {
-    c.save(); shadow(c, true); c.fillStyle = 'rgba(255,255,255,.90)'; rr(c, 0, y, W, H - y + 30, 22); c.fill(); c.restore();
+    chip(c, 0, y, W, H - y + 30, 22, 'rgba(255,251,244,.94)');
   };
   B.pill = function (c, x, y, w, label, val, col = INK, h = 30) {
-    c.save(); c.fillStyle = 'rgba(31,31,36,.06)'; rr(c, x, y, w, h, h / 2); c.fill(); c.restore();
+    chip(c, x, y, w, h, h / 2);
     c.textBaseline = 'middle';
     c.font = B.font(11, 500); c.fillStyle = SUB; c.textAlign = 'left'; c.fillText(label, x + 12, y + h / 2 + 1);
     c.font = B.font(14, 800); c.fillStyle = (col === '#fff' || col === '#ffffff') ? INK : col; c.textAlign = 'right'; c.fillText(val, x + w - 12, y + h / 2 + 1);
   };
   B.pauseBtn = function (c, cx, cy) {
-    c.save(); c.fillStyle = 'rgba(31,31,36,.07)'; c.beginPath(); c.arc(cx, cy, 19, 0, Math.PI * 2); c.fill();
+    c.save(); c.shadowColor = 'rgba(74,58,51,.12)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.fillStyle = CREAM; c.beginPath(); c.arc(cx, cy, 19, 0, Math.PI * 2); c.fill(); c.shadowColor = 'transparent'; c.lineWidth = 1.5; c.strokeStyle = rgba(ac(), .45); c.stroke();
     c.fillStyle = INK; rr(c, cx - 6, cy - 7, 4, 14, 2); c.fill(); rr(c, cx + 2, cy - 7, 4, 14, 2); c.fill(); c.restore();
   };
   B.hudRow = function (c, rowY, score, best, W = JE.W) {
@@ -54,9 +58,15 @@
   };
   B.gauge = function (c, x, y, w, k, col = '#36d6a0', h = 12) {
     if (!(w > 4)) return; const kk = Math.max(0, Math.min(1, k));
-    c.save(); c.fillStyle = 'rgba(31,31,36,.08)'; rr(c, x, y, w, h, h / 2); c.fill();
+    c.save(); c.fillStyle = 'rgba(74,58,51,.10)'; rr(c, x, y, w, h, h / 2); c.fill();
     if (w * kk > h) { c.fillStyle = col; rr(c, x, y, w * kk, h, h / 2); c.fill(); }
     c.restore();
+  };
+  if (JE.kit) JE.kit.badges = function (c, list, y) {
+    c.font = B.font(12, 800); c.textBaseline = 'middle';
+    const ws = list.map(b => c.measureText(b.t).width + 24), tot = ws.reduce((a, x) => a + x, 0) + (list.length - 1) * 8;
+    let bx = JE.W / 2 - tot / 2;
+    list.forEach((b, i) => { chip(c, bx, y, ws[i], 24, 12); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(b.t, bx + ws[i] / 2, y + 12.5); bx += ws[i] + 8; });
   };
   // 고양이 등장 끔
   S.peek = function () {}; S.dash = function () {};
@@ -75,28 +85,28 @@
   };
   const css = () => { const A = ac(); return `
   .je-card,.je-card *,.je-toast,.je-rank,.je-rank *{font-family:${F}!important;letter-spacing:-0.01em}
-  .je-ov{background:rgba(20,20,24,.38)!important;backdrop-filter:blur(6px)}
-  .je-card{background:#FFFFFF!important;border:0!important;border-radius:28px!important;box-shadow:0 20px 60px rgba(20,20,24,.18)!important;color:${INK}!important;padding:28px 22px 22px!important}
+  .je-ov{background:rgba(74,58,51,.30)!important;backdrop-filter:blur(6px)}
+  .je-card{background:${CREAM}!important;border:2px solid ${rgba(A,.25)}!important;border-radius:28px!important;box-shadow:0 20px 60px rgba(20,20,24,.18)!important;color:${INK}!important;padding:28px 22px 22px!important}
   .je-card::before,.je-card::after{display:none!important}
   .je-card h2{font-weight:800!important;font-size:22px!important;color:${INK}!important}
-  .je-card p{color:#55525A!important;font-size:15px!important;line-height:1.55!important;font-weight:500!important}
+  .je-card p{color:#7A6A5F!important;font-size:15px!important;line-height:1.55!important;font-weight:500!important}
   .je-card b{font-weight:800!important}
   .pg-title{font-size:34px!important;font-weight:900!important;text-shadow:none!important;color:${INK}!important;letter-spacing:-0.04em!important}
   .pg-mark,.pg-pungi,.pg-say,.pg-face{display:none!important}
   .lb-icon{width:84px;height:84px;border-radius:22px;display:block;margin:2px auto 12px;box-shadow:0 8px 24px rgba(20,20,24,.14)}
   .pg-dot{border:0!important;border-radius:50%!important;width:12px!important;height:12px!important}
-  .pg-best{background:#F4F2EE!important;border:0!important;border-radius:999px!important;color:${SUB}!important;font-weight:700!important;font-size:13px!important}
+  .pg-best{background:#F6EEE3!important;border:0!important;border-radius:999px!important;color:${SUB}!important;font-weight:700!important;font-size:13px!important}
   .pg-best b{color:${INK}!important}
   .je-big,.pg-score{font-weight:900!important;color:${INK}!important;text-shadow:none!important;letter-spacing:-0.03em}
-  .pg-stats span{background:#F4F2EE!important;border:0!important;border-radius:12px!important;color:${SUB}!important;font-weight:600!important}
+  .pg-stats span{background:#F6EEE3!important;border:0!important;border-radius:12px!important;color:${SUB}!important;font-weight:600!important}
   .pg-stats b{color:${INK}!important}
-  .je-card .je-btn.je-btn.je-btn.je-btn,.je-btn.je-btn.je-btn.je-btn.je-btn{border:0!important;border-radius:16px!important;box-shadow:none!important;text-shadow:none!important;font-weight:800!important;font-size:17px!important;min-height:52px;background:${INK}!important;color:#fff!important;transform:none!important}
-  .je-card .je-btn.je-btn.je-btn.alt,.je-btn.je-btn.je-btn.je-btn.alt{background:${A}!important;color:#fff!important}
-  .je-card .je-btn.je-btn.je-btn.ghost,.je-btn.je-btn.je-btn.je-btn.ghost{background:#F2F1EE!important;color:${INK}!important}
+  .je-card .je-btn.je-btn.je-btn.je-btn,.je-btn.je-btn.je-btn.je-btn.je-btn{border:0!important;border-radius:16px!important;box-shadow:none!important;text-shadow:none!important;font-weight:800!important;font-size:17px!important;min-height:52px;background:${A}!important;color:#fff!important;transform:none!important}
+  .je-card .je-btn.je-btn.je-btn.alt,.je-btn.je-btn.je-btn.je-btn.alt{background:#FFFFFF!important;color:${INK}!important;border:2px solid ${rgba(A,.5)}!important}
+  .je-card .je-btn.je-btn.je-btn.ghost,.je-btn.je-btn.je-btn.je-btn.ghost{background:#F6EEE3!important;color:${INK}!important}
   .je-card .je-btn.je-btn.je-btn.ad,.je-btn.je-btn.je-btn.je-btn.ad{background:#FFF1E8!important;color:#C2410C!important}
   .je-tag,.pg-new{border:0!important;border-radius:999px!important;background:${A}!important;color:#fff!important;font-weight:800!important}
   .je-toast{border:0!important;border-radius:14px!important;background:rgba(31,31,36,.92)!important;color:#fff!important;font-weight:700!important}
-  .pk-row button,.pk-mis li,.pk-stamps span,.pk-games a,.pk-banner,.gz-banner{border:0!important;box-shadow:none!important;border-radius:14px!important;background:#F4F2EE!important;color:${INK}!important;font-family:${F}!important}
+  .pk-row button,.pk-mis li,.pk-stamps span,.pk-games a,.pk-banner,.gz-banner{border:0!important;box-shadow:none!important;border-radius:14px!important;background:#F6EEE3!important;color:${INK}!important;font-family:${F}!important}
   .pk-row button{font-weight:700!important;font-size:15px!important}
   .pk-mis .rr{border:0!important;background:${A}!important;color:#fff!important}
   .pk-mis .bar{border:0!important;background:rgba(31,31,36,.08)!important}
