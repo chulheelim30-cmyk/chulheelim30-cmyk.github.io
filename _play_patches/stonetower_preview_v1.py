@@ -67,6 +67,24 @@ a = "function fxPop(text, x, y, o = {}) {\n"; assert s.count(a) == 1
 s = s.replace(a, a + "  if (!o.big) return; /*CALM_V3: 작은 글자는 안 띄움*/\n")
 a = "JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); }"; assert s.count(a) == 1
 s = s.replace(a, "JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); c.fillStyle = 'rgba(255,251,242,.42)'; c.fillRect(0, 0, L.W, L.H); }")
+# 7) v4 그림 효과 (12-02 대표: 챗GPT 손그림 효과 4장) — 먼지(착지)·별 고리(꾹)·빛기둥(황금 소원돌)·돌 부스러기(무너짐). 기존 방울·별 입자는 줄임
+FXA = ''.join("JE.art.add('%s','data:image/png;base64,%s');\n" % (k, base64.b64encode((art / (k + '.png')).read_bytes()).decode()) for k in ('fx_dust', 'fx_stars', 'fx_beam', 'fx_chips'))
+i = s.find("JE.art.add('bg_mtn'"); assert i > 0; s = s[:i] + FXA + s[i:]
+a = "FX.pops = FX.pops.filter(q => q.t < q.life);"; assert s.count(a) == 1
+s = s.replace(a, a + " if (FX.st) { for (const q of FX.st) q.t += dt; FX.st = FX.st.filter(q => q.t < q.life); } /*FXSTAMP_V4*/")
+a = "function fxRenderWorld(c) {\n"; assert s.count(a) == 1
+s = s.replace(a, a + "  if (FX.st) for (const q of FX.st) { const k = q.t / q.life, sc = 0.75 + 0.35 * Math.min(1, k * 4), al = k < 0.55 ? 1 : (1 - k) / 0.45; c.save(); c.globalAlpha = Math.max(0, al); JE.art.draw(c, q.key, q.x, q.y + (q.fall ? k * 70 : 0) - (q.rise ? k * 24 : 0), q.w * sc, q.w * sc); c.restore(); } /*FXSTAMP_V4*/\n")
+a = "const WISHES = ["; assert s.count(a) == 1
+s = s.replace(a, "function fxStamp(key, x, y, w, life, o = {}) { if (!(JE.art && JE.art.has(key))) return; (FX.st || (FX.st = [])).push({ key, x, y, w, life, t: 0, fall: !!o.fall, rise: !!o.rise }); } // FXSTAMP_V4\n" + a)
+a = "    fxDrops(p.x, py, jc, 16, 480); fxStars(p.x, py, 6 + Math.min(G.streak, 6));\n"; assert s.count(a) == 1
+s = s.replace(a, "    fxStamp('fx_stars', p.x, py - L.FH * 0.2, L.FW * 1.25, 0.55); /*FXSTAMP_V4: 방울·별 입자 대신*/\n")
+a = "  const p = { x: L.cx + x, y: sy(towerTopY()) }, jc = JELLY[f.type].color, py = p.y + L.FH * 0.5;\n"; assert s.count(a) == 1
+s = s.replace(a, a + "  fxStamp('fx_dust', p.x, py + L.FH * 0.35, L.FW * 0.95, 0.4); if (f.gold || f.type === 'rainbow') fxStamp('fx_beam', p.x, py - L.FW * 0.35, L.FW * 1.1, 0.9, { rise: true }); /*FXSTAMP_V4*/\n")
+a = "  fxPop('와르르!'"; assert s.count(a) == 1
+s = s.replace(a, "  fxStamp('fx_chips', L.cx, sy(towerTopY()) + L.FH, L.FW * 1.3, 1.0, { fall: true }); /*FXSTAMP_V4*/\n" + a)
+# v4-1 노란 동그라미(코드 고리)는 그림 효과와 겹쳐 정신없어서 뺌
+for a in ["    fxRing(p.x, py, '#fff6b0', L.FW * 0.9, 12); fxRing(p.x, py, jc, L.FW * 1.3, 6, 0.6);\n", "fxRing(L.cx, sy(towerTopY() * 0.5), '#fff6b0', L.W * 0.7, 16, 0.7);"]:
+    assert s.count(a) == 1, a; s = s.replace(a, '')
 (dst / 'index.html').write_text(s, encoding='utf-8')
 if len(sys.argv) <= 4:
     from PIL import Image
