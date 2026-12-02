@@ -27,6 +27,7 @@
 <tr><td>게임 기록(최고 점수, 설정, 진행·수집 기록)</td><td>최고 점수 표시, 소리·진동 설정 유지, 이어서 하기</td><td>이용자 기기 안에만 저장</td></tr>
 <tr><td>광고 식별자(IDFA/광고 ID), IP 주소, 기기·OS 정보, 광고 상호작용 정보</td><td>광고 표시, 광고 성과 측정, 부정 클릭 방지</td><td>Google AdMob(광고 제공자)이 수집·처리</td></tr>
 <tr><td>(선택) 닉네임 랭킹: 이용자가 정한 닉네임, 게임별 최고 점수·이번 주 최고 점수·플레이 횟수, 앱이 무작위로 만든 기기 식별값, 접속 IP(서버 접속 기록)</td><td>친구·다른 이용자와 함께 보는 순위표 제공, 부정 점수·도배 방지, 불쾌한 닉네임 신고 처리</td><td>운영자가 이용하는 클라우드 데이터베이스(Supabase)</td></tr>
+<tr><td>익명 이용 통계: 기기에 저장한 무작위 방문 식별값, 들어온 경로(예: 유튜브·인스타 링크), 게임 시작·종료, 점수, 플레이 시간, 광고 시청 여부, 모바일 여부, 첫 방문 후 지난 날 수</td><td>게임 개선, 다시 찾는 비율·홍보 효과 측정(이름·연락처·광고 식별자는 저장하지 않음)</td><td>운영자가 이용하는 클라우드 데이터베이스(Supabase), 1년 보관 후 삭제</td></tr>
 <tr><td>(선택) 닉네임 랭킹의 복구 비밀번호(4~12자)</td><td>다른 기기에서 내 닉네임과 기록을 다시 불러오기</td><td>서버에는 비밀번호 자체가 아니라 암호화(해시)한 값만 저장하며, 운영자도 원래 비밀번호를 알 수 없습니다. 5번 틀리면 30분간 잠깁니다</td></tr>
 <tr><td>(해당 연동을 쓰는 앱에 한함) Game Center / Google Play 게임즈 계정 정보(플레이어 ID, 닉네임), 점수</td><td>순위표(랭킹) 제공</td><td>Apple / Google 이 처리</td></tr>
 </table>
@@ -40,7 +41,7 @@
 <tr><th>받는 자</th><th>국가</th><th>항목</th><th>목적</th></tr>
 <tr><td>Google LLC (AdMob, Play 게임즈)</td><td>미국</td><td>광고 식별자, IP, 기기 정보, 플레이어 ID, 점수</td><td>광고 제공, 랭킹</td></tr>
 <tr><td>Apple Inc. (Game Center)</td><td>미국</td><td>플레이어 ID, 점수</td><td>랭킹</td></tr>
-<tr><td>Supabase Pte. Ltd. (데이터베이스 보관 위탁)</td><td>싱가포르 법인 · 서버 호주(시드니)</td><td>닉네임, 점수, 무작위 기기 식별값, 접속 IP</td><td>닉네임 랭킹 저장</td></tr>
+<tr><td>Supabase Pte. Ltd. (데이터베이스 보관 위탁)</td><td>싱가포르 법인 · 서버 호주(시드니)</td><td>닉네임, 점수, 무작위 기기 식별값, 접속 IP, 익명 이용 통계</td><td>닉네임 랭킹 저장, 이용 통계 보관</td></tr>
 </table>
 <p><b>국외 이전의 근거</b>: 「개인정보 보호법」 제28조의8 제1항 제3호(서비스 제공을 위한 처리위탁·보관으로서 이 방침에 공개)<br>
 <b>이전 시기·방법</b>: 앱 이용 중(광고 표시·랭킹 이용 시) 수시로 인터넷을 통해 전송<br>
@@ -53,7 +54,7 @@
 <p>닉네임 랭킹 정보는 이용자가 게임 안 <b>랭킹 &gt; 설정 &gt; 내 랭킹 기록 모두 지우기</b>를 누르거나 삭제를 요청하면 지체 없이 데이터베이스에서 지웁니다. 기기 안의 기록은 앱 삭제로 즉시 파기됩니다. 문의 메일로 받은 정보는 답변을 마친 뒤 지체 없이 삭제합니다.</p>
 
 <h2>5. 개인정보를 자동으로 수집하는 장치와 거부 방법</h2>
-<p>앱은 쿠키를 쓰지 않습니다. 다만 광고를 위해 Google AdMob SDK 가 광고 식별자(IDFA·광고 ID)를 읽어 맞춤형 광고(행태정보 기반 광고)에 사용할 수 있습니다. 아래 7항의 방법으로 언제든 거부할 수 있습니다.</p>
+<p>앱은 쿠키를 쓰지 않습니다. 이용 통계를 위해 기기 저장소에 무작위 방문 식별값 하나를 저장하며, 브라우저·앱 데이터를 지우면 함께 지워집니다. 다만 광고를 위해 Google AdMob SDK 가 광고 식별자(IDFA·광고 ID)를 읽어 맞춤형 광고(행태정보 기반 광고)에 사용할 수 있습니다. 아래 7항의 방법으로 언제든 거부할 수 있습니다.</p>
 
 <h2>6. 안전성 확보 조치</h2>
 <p>운영자는 랭킹에 꼭 필요한 닉네임과 점수만 저장해 유출 위험을 최소화했습니다. 기기 비밀값은 해시로만 보관하고, 데이터베이스 표는 앱이 직접 읽거나 고칠 수 없도록 접근을 막아 두었습니다. 앱과 광고·랭킹 제공자 사이의 통신은 암호화(HTTPS)되며, 운영자 계정(스토어·광고 콘솔)은 2단계 인증으로 보호합니다.</p>
@@ -79,5 +80,5 @@
 <hr>
 <h1 lang="en">Pungnyeon Games Privacy Policy</h1>
 <p class="muted">Effective December 15, 2026 · Operator: Pungnyeon (Korea)</p>
-<p>This policy applies to all Pungnyeon games (JellyPung, BlockPung, YeolPung, JumpPung, OmokPung, DdeokPung, BangulPung, TaengTaengPung, DotPung, MiklPung). They have no sign-up. Your best score and settings stay on your device. If you choose to join the nickname leaderboard, we store only your nickname, your scores, a random device identifier and the connection IP in our cloud database (Supabase Pte. Ltd., Singapore; servers in Sydney, Australia). You can change your nickname or delete all your leaderboard records anytime in Leaderboard &gt; Settings. Google AdMob collects the advertising ID, IP address, device information and ad interactions to show and measure ads. Game Center (Apple) and Google Play Games process your player ID and scores to provide leaderboards. On iOS you can decline tracking and still use every feature; you will see non-personalized ads. Data may be transferred to the United States by Google and Apple. Contact: <a href="mailto:chulheelim30@gmail.com">chulheelim30@gmail.com</a>.</p>
+<p>This policy applies to all Pungnyeon games (JellyPung, BlockPung, YeolPung, JumpPung, OmokPung, DdeokPung, BangulPung, TaengTaengPung, DotPung, MiklPung). They have no sign-up. Your best score and settings stay on your device. If you choose to join the nickname leaderboard, we store only your nickname, your scores, a random device identifier and the connection IP in our cloud database (Supabase Pte. Ltd., Singapore; servers in Sydney, Australia). You can change your nickname or delete all your leaderboard records anytime in Leaderboard &gt; Settings. We also keep anonymous usage statistics (a random visitor ID stored on your device, the link you came from, game start/end, score, play time and whether an ad was watched) in the same database for up to one year to improve the games; no name, contact or advertising ID is stored. Google AdMob collects the advertising ID, IP address, device information and ad interactions to show and measure ads. Game Center (Apple) and Google Play Games process your player ID and scores to provide leaderboards. On iOS you can decline tracking and still use every feature; you will see non-personalized ads. Data may be transferred to the United States by Google and Apple. Contact: <a href="mailto:chulheelim30@gmail.com">chulheelim30@gmail.com</a>.</p>
 </main></body></html>
