@@ -86,6 +86,25 @@
       }));
     };
   }
+  // 도전장(공유 그림): 공책·풍년이 대신 크림 카드 + 게임 아이콘 (12-02 출시 점검)
+  if (M) {
+    const icoImg = new Image(); if (window.LABEL_ICON) icoImg.src = window.LABEL_ICON;
+    M.cardCanvas = function (score, best) {
+      const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d'), A = ac(), name = window.LABEL_NAME || document.title.split('·')[0].trim();
+      c.fillStyle = window.LABEL_PAPER || '#FBF3E6'; c.fillRect(0, 0, W, H);
+      c.fillStyle = CREAM; rr(c, 60, 60, W - 120, H - 120, 56); c.fill(); c.lineWidth = 6; c.strokeStyle = rgba(A, .35); rr(c, 63, 63, W - 126, H - 126, 54); c.stroke();
+      if (icoImg.complete && icoImg.naturalWidth) { c.save(); rr(c, W / 2 - 130, 150, 260, 260, 64); c.clip(); c.drawImage(icoImg, W / 2 - 130, 150, 260, 260); c.restore(); }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = A; c.font = `800 44px ${F}`; c.fillText('도전장', W / 2, 480);
+      c.fillStyle = INK; c.font = `900 104px ${F}`; c.fillText(name, W / 2, 590);
+      c.fillStyle = SUB; c.font = `700 46px ${F}`; c.fillText('내 점수', W / 2, 730);
+      c.fillStyle = INK; c.font = `900 190px ${F}`; c.fillText(Number(score).toLocaleString(), W / 2, 860);
+      if (best > score) { c.fillStyle = SUB; c.font = `700 40px ${F}`; c.fillText(`최고 기록 ${Number(best).toLocaleString()}점`, W / 2, 975); }
+      c.fillStyle = A; rr(c, W / 2 - 330, 1060, 660, 120, 60); c.fill();
+      c.fillStyle = '#fff'; c.font = `800 52px ${F}`; c.fillText('이 점수, 이길 수 있어?', W / 2, 1122);
+      return cv;
+    };
+  }
   // 고양이 등장 끔
   S.peek = function () {}; S.dash = function () {};
   // 홈·결과 창: 고양이·배지 없이
