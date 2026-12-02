@@ -13,7 +13,7 @@ s = s[:a] + body + s[b:]
 s = re.sub(r'<title>.*?</title>', '<title>새 퍼즐 게임 · 먼저 해 보기</title>', s)
 s = re.sub(r'(<meta property="og:title" content=")[^"]*', r'\1새 퍼즐 게임 3종 먼저 해 보기', s)
 s = re.sub(r'(<meta property="og:description" content=")[^"]*', r'\1설치·로그인 없이 휴대폰에서 바로! 7종 더 출시 예정', s)
-s = s.replace('/play/jellystack/icon.png', '/play/dessertpung/icon.png').replace('href="jellystack/icon.png"', 'href="dessertpung/icon.png"')
+s = s.replace('<meta property="og:image" content="https://chulheelim30-cmyk.github.io/play/jellystack/icon.png">', '<meta property="og:image" content="https://chulheelim30-cmyk.github.io/play/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">').replace('<link rel="icon" href="jellystack/icon.png">', '<link rel="icon" href="hub-icon-192.png"><link rel="apple-touch-icon" href="hub-icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#FFF3E6">')  # v122 허브 아이콘·미리보기
 CSS = """/*HUB3_V109*/
 body{font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;background:#fffaf2}
 body:before{display:none}
