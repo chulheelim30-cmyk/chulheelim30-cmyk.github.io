@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=127;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=129;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2758,8 +2758,9 @@ function clearCells(path) {
       kill.add(key(x, y)); if (c.bomb) bombHit.push({ x, y });
     }
   }
-  let bolts = 0, clocks = 0; /*YEOL_ITEMS_V117*/
+  let bolts = 0, clocks = 0, vbolts = 0; /*YEOL_ITEMS_V117*/
   for (const k of [...kill]) { const c = G.grid[Math.floor(k / 100)][k % 100]; if (c && c.item === 'bolt') { bolts++; const yy = k % 100; for (let xx = 0; xx < COLS; xx++) if (G.grid[xx][yy]) kill.add(key(xx, yy)); } }
+  for (const k of [...kill]) { const c = G.grid[Math.floor(k / 100)][k % 100]; if (c && c.item === 'vbolt') { vbolts++; const xx = Math.floor(k / 100); for (let yy = 0; yy < ROWS; yy++) if (G.grid[xx][yy]) kill.add(key(xx, yy)); } } /*YEOL_VBOLT_V129 세로 한 줄*/
   kill.forEach(k => { const c = G.grid[Math.floor(k / 100)][k % 100]; if (c && c.item === 'clock') clocks++; });
   const total = kill.size;
   const gained = Math.round(total * 10 * mult);
@@ -2793,6 +2794,7 @@ function clearCells(path) {
     if (G.taps % 10 === 0) { const lb = 50 + Math.min(150, G.taps * 2); G.score += lb; setTimeout(() => K.lucky(`${G.taps}번째 톡! +${lb}`, JE.W / 2, L.by + L.cell * 2), 200); }
   }
   if (clocks) { const ca = Math.min(5 * clocks, MAX_TIME - G.time); G.time += ca; G.timeGained += ca; G.gaugeFlash = 1; if (JE.kit) JE.kit.pop(ca > 0 ? `+${Math.round(ca)}초!` : '시간 가득!', cp.x, cp.y - 46, { size: 30, c1: '#e9fff6', c2: '#20b483', life: 0.9, peek: false }); JE.sfx.coin && JE.sfx.coin(); }
+  if (vbolts) { if (JE.kit) JE.kit.pop('번개! 세로 한 줄 싹', JE.W / 2, L.by - 6, { size: 30, c1: '#e6f7ff', c2: '#2f9bff', life: 0.9, peek: false }); JE.shake.add(8); JE.haptic('heavy'); }
   if (bolts) { if (JE.kit) JE.kit.pop('번개! 한 줄 싹', JE.W / 2, L.by - 6, { size: 30, c1: '#fff8cf', c2: '#f5b400', life: 0.9, peek: false }); JE.shake.add(8); JE.haptic('heavy'); }
   if (bombHit.length) { JE.sfx.boom(); JE.haptic('heavy'); JE.shake.add(10); JE.fx.text(cp.x, cp.y + 30, '말랑폭탄!', '#ff6b8b', 26); }
   else { JE.sfx.pop(G.combo); JE.haptic('success'); JE.shake.add(2 + Math.min(n, 6)); }
@@ -2818,6 +2820,7 @@ function gravity(bombAt) {
     const has = k => G.grid.some(col => col.some(c => c && c.item === k)), r = G.rng(), pickC = () => fresh[Math.floor(G.rng() * fresh.length)];
     if (r < 0.10 && !has('clock')) { const c = pickC(); c.item = 'clock'; c.pop = 1; }
     else if (r < 0.17 && !has('bolt')) { const c = pickC(); c.item = 'bolt'; c.pop = 1; }
+    else if (r < 0.25 && !has('vbolt')) { const c = pickC(); c.item = 'vbolt'; c.pop = 1; }
   }
   setTimeout(() => JE.sfx.land(), 260);
 }
@@ -2950,10 +2953,11 @@ function render(c) {
     if (cell.item) { // YEOL_ITEMS_V117 아이템 표시: 오른쪽 위 작은 배지
       const bx = p.x + size * 0.34 * scale, by = p.y + cell.oy - size * 0.34 * scale, br = size * 0.25;
       c.save(); c.translate(bx, by); c.rotate(Math.sin(t * 6) * 0.12);
-      c.fillStyle = cell.item === 'clock' ? '#36d6a0' : '#ffc21a'; c.strokeStyle = '#4A3A33'; c.lineWidth = 2;
+      c.fillStyle = cell.item === 'clock' ? '#36d6a0' : cell.item === 'vbolt' ? '#4aa8ff' : '#ffc21a'; c.strokeStyle = '#4A3A33'; c.lineWidth = 2;
       c.beginPath(); c.arc(0, 0, br, 0, Math.PI * 2); c.fill(); c.stroke();
       c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 2; c.lineCap = 'round';
       if (cell.item === 'clock') { c.beginPath(); c.arc(0, 0, br * 0.62, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -br * 0.42); c.moveTo(0, 0); c.lineTo(br * 0.32, br * 0.12); c.stroke(); }
+      else if (cell.item === 'vbolt') { c.beginPath(); c.moveTo(0, -br * 0.72); c.lineTo(-br * 0.42, -br * 0.2); c.lineTo(br * 0.42, -br * 0.2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, br * 0.72); c.lineTo(-br * 0.42, br * 0.2); c.lineTo(br * 0.42, br * 0.2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, -br * 0.2); c.lineTo(0, br * 0.2); c.stroke(); }
       else { c.beginPath(); c.moveTo(br * 0.15, -br * 0.7); c.lineTo(-br * 0.4, br * 0.1); c.lineTo(-br * 0.02, br * 0.1); c.lineTo(-br * 0.18, br * 0.72); c.lineTo(br * 0.42, -br * 0.12); c.lineTo(br * 0.04, -br * 0.12); c.closePath(); c.fill(); }
       c.restore();
     }

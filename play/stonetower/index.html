@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=127;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=129;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -3355,7 +3355,7 @@ function render(c) {
   }
   if (G.state === 'home' && n) {
     const tx = L.cx + top.x, ty = sy(towerTopY());
-    c.save(); c.translate(tx, ty - 18 + Math.sin(G.t * 2) * 2); jellyBody(c, 34, 30, '#ff5d7a', 0.4); c.restore(); // 체리
+    c.save(); c.translate(tx, ty - 18 + Math.sin(G.t * 2) * 2); if (JE.art && JE.art.has('x_smooth')) JE.art.draw(c, 'x_smooth', 0, 0, 36, 22, { fit: 'stretch' }); c.restore(); /*STONE_NOJELLY_V129 체리 대신 작은 돌*/
   }
   // 무너지는 층
   G.debris.forEach(d => drawFloor(c, d, L.cx + d.x, sy(d.wy), { rot: d.rot || 0.0001 }));
@@ -3370,7 +3370,7 @@ function render(c) {
   // 움직이는 층·떨어지는 층
   const mtype = G.cards[G.pick] && G.cards[G.pick].type;
   if (G.mover && mtype && G.feverT > 0 && G.trail) {
-    G.trail.forEach((q, i) => { c.globalAlpha = (i / G.trail.length) * 0.25; c.save(); c.translate(L.cx + q.x, sy(q.y) - L.FH / 2); jellyBody(c, L.FW * 0.9, L.FH * 0.9, RAINBOW[i % 6], 0, false); c.restore(); });
+    G.trail.forEach((q, i) => { c.globalAlpha = (i / G.trail.length) * 0.25; c.save(); c.translate(L.cx + q.x, sy(q.y) - L.FH / 2); const ta = G.cards[G.pick] && G.cards[G.pick].art; if (JE.art && JE.art.has(ta || 'slab_' + mtype)) JE.art.draw(c, ta || 'slab_' + mtype, 0, 0, L.FW * 0.9, L.FH * 0.9, { fit: 'stretch' }); c.restore(); });
     c.globalAlpha = 1;
   }
   if (G.mover && mtype) {
