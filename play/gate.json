@@ -2,6 +2,6 @@
  "apps": {
   "dessertpung": {"name": "디저트풍", "pkg": "kr.pungnyeon.dessertpung", "live": true},
   "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": true},
-  "hapchyeoten": {"name": "열풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": true},
+  "hapchyeoten": {"name": "텐풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": true},
   "pungnyeon": {"name": "풍년이의 모험", "pkg": "kr.pungnyeon.pungadventure", "live": true}
  }}
