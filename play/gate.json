@@ -1,0 +1,7 @@
+{"on": false, "note": "출시 후 true 로 바꾸면 웹 게임 대신 '앱에서 플레이' 화면이 뜸. 앱 안·대표 기기(?me=1)·?web=1 은 그대로 열림",
+ "apps": {
+  "dessertpung": {"name": "디저트풍", "pkg": "kr.pungnyeon.dessertpung", "live": true},
+  "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": true},
+  "hapchyeoten": {"name": "열풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": true},
+  "pungnyeon": {"name": "풍년이의 모험", "pkg": "kr.pungnyeon.pungadventure", "live": true}
+ }}
