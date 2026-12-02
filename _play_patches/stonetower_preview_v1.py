@@ -59,9 +59,14 @@ for x, y in REP:
 a = "  if (st.worst > 1) { collapse(st.at); return; }\n"; assert s.count(a) == 1
 s = s.replace(a, a + "  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); } /*WISH_V2*/\n")
 a = "const FEVER_AT = 5, FEVER_SEC = 8;"; assert s.count(a) == 1
-s = s.replace(a, a + "\nconst WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2")
+s = s.replace(a, a + "\nif (JE.sketch) { JE.sketch.peek = function () {}; JE.sketch.dash = function () {}; } // CALM_V3: 게임 중 고양이 말풍선(피버다냥 등) 끔\nconst WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2")
 a = "stats: [['높이', `${G.floors.length}단`],"; assert s.count(a) == 1
 s = s.replace(a, "stats: [['높이', `${G.floors.length}단`], ['소원', `★ ${Math.floor(G.floors.length / 10)}`],")
+# 6) v3 깔끔하게 (12-02 16:25 대표 '정신없어서 글씨가 하나도 안 보인다'): 작은 떠다니는 글자(+점수·같은 색 등) 없앰, 큰 글자는 한 번에 하나씩(원래 순서대로), 배경을 옅게 덮어 글자 대비 올림
+a = "function fxPop(text, x, y, o = {}) {\n"; assert s.count(a) == 1
+s = s.replace(a, a + "  if (!o.big) return; /*CALM_V3: 작은 글자는 안 띄움*/\n")
+a = "JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); }"; assert s.count(a) == 1
+s = s.replace(a, "JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); c.fillStyle = 'rgba(255,251,242,.42)'; c.fillRect(0, 0, L.W, L.H); }")
 (dst / 'index.html').write_text(s, encoding='utf-8')
 if len(sys.argv) <= 4:
     from PIL import Image

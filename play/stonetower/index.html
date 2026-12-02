@@ -2411,6 +2411,7 @@ JELLY.rainbow = { name: '황금 소원돌', color: '#f0c24a', rainbow: true };
 const RAINBOW = ['#ff6b8b', '#ff9a4d', '#ffcf3f', '#8fdc4a', '#3ec5ff', '#a77bff'];
 const isSame = (a, b) => !!a && !!b && (a === b || a === 'rainbow' || b === 'rainbow');
 const FEVER_AT = 5, FEVER_SEC = 8;
+if (JE.sketch) { JE.sketch.peek = function () {}; JE.sketch.dash = function () {}; } // CALM_V3: 게임 중 고양이 말풍선(피버다냥 등) 끔
 const WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2
 const GRADES = [
   { g: 'S', min: 0.9, col: '#ffd23f', tip: '거의 다 꾹! 손끝이 정말 정확해요.' },
@@ -2465,6 +2466,7 @@ function fxZoom(a) { a = JE.motion.k(a); FX.zoom = Math.max(FX.zoom, a); }
 function fxHit(t) { FX.hit = Math.max(FX.hit, t); }
 function fxSlow(t, k) { FX.slow = Math.max(FX.slow, t); FX.slowK = k; }
 function fxPop(text, x, y, o = {}) {
+  if (!o.big) return; /*CALM_V3: 작은 글자는 안 띄움*/
   const size = o.size || 40;
   let t0 = 0;
   if (o.big) { // 화면 가운데 큰 글자는 겹치지 않게 차례로
@@ -3029,7 +3031,7 @@ function drawFloor(c, fl, cx, cy, opt = {}) {
 }
 
 function render(c) {
-  if (JE.art && JE.art.has('bg_mtn')) { const k = Math.max(L.W / 756, L.H / 1344); JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); } else { JE.bg(c); drawSkyline(c); } /*MTNBG_V1*/
+  if (JE.art && JE.art.has('bg_mtn')) { const k = Math.max(L.W / 756, L.H / 1344); JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); c.fillStyle = 'rgba(255,251,242,.42)'; c.fillRect(0, 0, L.W, L.H); } else { JE.bg(c); drawSkyline(c); } /*MTNBG_V1*/
   const zk = 1 + FX.zoom; c.save(); c.translate(L.cx, L.H * 0.55); c.scale(zk, zk); c.translate(-L.cx, -L.H * 0.55);
   if (G.feverT > 0) { // 피버: 화면 가장자리 무지개 빛
     const a = Math.min(1, G.feverT) * (0.18 + Math.sin(G.t * 6) * 0.06);
