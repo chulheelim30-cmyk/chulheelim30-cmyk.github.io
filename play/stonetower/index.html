@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=124;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=125;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -3212,7 +3212,7 @@ function drawFloor(c, fl, cx, cy, opt = {}) {
   const [FW, FH] = dimsOf(fl), jc = JELLY[fl.type].color;
   const sqv = fl.sq ? fl.sq.v : 1, sxv = 1 + (1 - sqv) * 0.6;
   const breathe = opt.preview || opt.rot ? 0 : Math.sin(G.t * 2.2 + (fl.idx || 0) * 0.9) * 0.012;
-  c.save(); c.translate(cx, cy); if (opt.rot) c.rotate(opt.rot); c.scale(sxv * (1 - breathe), sqv * (1 + breathe)); c.translate(0, -FH / 2);
+  c.save(); c.translate(cx, cy); if (opt.rot) c.rotate(opt.rot); /*NOSQUASH_V125 돌은 안 눌림*/ c.translate(0, -FH / 2);
   const w = FW * 0.96, h = FH * 0.96;
   const mood = opt.rot ? 'worried' : (!opt.preview && fl.lit === 0) ? 'worried' : (fl.happyT && G.t - fl.happyT < 0.9) ? 'happy' : 'normal';
   if (JE.art && JE.art.has(artOf(fl))) { // 11-23 Gemini 손그림 젤리 (얼굴 포함)
