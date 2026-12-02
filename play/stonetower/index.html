@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=117;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=118;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2896,19 +2896,19 @@ function collapse(at) {
   G.state = 'collapse'; G.overTimer = 0; G.mover = null; G.falling = null;
   SND.crash(); JE.haptic('heavy'); JE.shake.add(22);
   fxSlow(0.9, 0.3); fxFlash(0.5, '255,60,90'); fxZoom(0.06);
-  fxStamp('fx_chips', L.cx, sy(towerTopY()) + L.FH, L.FW * 1.3, 1.0, { fall: true }); /*FXSTAMP_V4*/
-  fxPop('와르르!', L.cx, L.H * 0.32, { big: 1, group: 'crash', size: 60, c1: '#ffd1da', c2: '#ff3d6a', wobble: true, life: 1.4 });
   const lean = Math.sign(G.floors[G.floors.length - 1].x - (at > 0 ? G.floors[at - 1].x : 0)) || 1;
-  const fall = G.floors.splice(Math.max(0, at));
-  fall.forEach((fl, k) => fxDrops(L.cx + fl.x, sy((at + k) * L.FH + L.FH / 2), JELLY[fl.type].color, 10, 520));
-  fall.forEach((fl, k) => G.debris.push({ ...fl, wy: (at + k) * L.FH, vx: lean * (60 + k * 25 + Math.random() * 40), vy: 40 + Math.random() * 60, rot: 0, vr: lean * (0.8 + Math.random() * 1.2) }));
+  at = Math.max(0, Math.min(at, G.floors.length - 3)); // 적어도 위 3개는 같이 넘어가게 (탑이 쓰러지는 느낌)
+  const fall = G.floors.splice(at);
+  const baseX = at > 0 ? G.floors[at - 1].x : 0, half = (at > 0 ? L.FW : L.BW) / 2;
+  G.topple = { lean, ang: 0, angV: 0.35, px: baseX + lean * half, pwy: at * L.FH, at, stones: fall.map((fl, k) => ({ ...fl, wy: (at + k) * L.FH })) }; /*TOPPLE_V118*/
+  G.overTimer = -9; // 넘어가는 동안은 결과로 안 넘어감
 }
 
 /* ---------------- 흐름 ---------------- */
 async function start(mode) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   G.mode = mode; G.rng = mode === 'daily' ? JE.rng(JE.todaySeed()) : Math.random;
-  Object.assign(G, { state: 'play', floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0) });
+  Object.assign(G, { state: 'play', topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0) });
   G.sway.v = 0; G.sway.vel = 0; G.trail = [];
   FX.parts = []; FX.pops = []; FX.rings = []; FX.flash = 0; FX.zoom = 0; FX.slow = 0; FX.hit = 0;
   spawnMover();
@@ -3017,10 +3017,23 @@ function update(rdt) {
   G.warn = clamp((st.worst - 0.6) / 0.4, 0, 1);
   if (G.state === 'play') JE.kit.danger(G.warn, false); // 11-26 기울면 심장 쿵쿵 (테두리는 원래 것)
 
+  if (G.state === 'collapse' && G.topple) { const T = G.topple; T.angV += 2.6 * dt; T.ang += T.angV * dt;
+    if (T.ang > 1.25) { // 쿵
+      const n = T.stones.length, ca = Math.cos(T.ang * T.lean), sa = Math.sin(T.ang * T.lean);
+      T.stones.forEach((fl, k) => { const rx = fl.x - T.px, ry = fl.wy + L.FH / 2 - T.pwy, x = T.px + rx * ca + ry * sa, wy = T.pwy - rx * sa + ry * ca;
+        if (k === n - 1 && n > 1) G.debris.push({ ...fl, x: T.px + T.lean * (L.FW * 0.9 + n * L.FH * 0.9), wy: 0, vx: 0, vy: 0, rot: 0, vr: 0, still: 1 }); // 맨 위 돌은 혼자 멀쩡히 착지
+        else G.debris.push({ ...fl, x, wy: Math.max(0, wy - L.FH / 2), vx: T.lean * (80 + Math.random() * 120), vy: -(120 + Math.random() * 160), rot: T.ang * T.lean, vr: T.lean * (Math.random() * 3) }); });
+      G.topple = null; G.overTimer = 0; JE.shake.add(26); JE.haptic('heavy'); SND.crash();
+      fxStamp('fx_chips', L.cx + T.px, sy(0) - 10, L.FW * 1.6, 1.0, { fall: true });
+      const KING = ['탑: 나 먼저 누울게', '아… 딱 하나만 더였는데', '방금 거 실화?', '돌이 삐졌어요', '바람 탓 아님', '소원은 다음 기회에~', '중력: ㅋ'];
+      fxPop('와르르!', L.cx, L.H * 0.3, { big: 1, group: 'crash', size: 60, c1: '#ffd1da', c2: '#ff3d6a', wobble: true, life: 1.6 });
+      fxPop(KING[Math.floor(Math.random() * KING.length)], L.cx, L.H * 0.3 + 58, { big: 1, group: 'crash', size: 28, c1: '#ffffff', c2: '#6b5a4e', wobble: true, life: 1.8 });
+    }
+  }
   if (G.state === 'collapse') {
-    G.debris.forEach(d => { d.vy -= 1400 * dt * -1; d.wy -= d.vy * dt; d.x += d.vx * dt; d.rot += d.vr * dt; });
+    G.debris.forEach(d => { if (d.still) return; d.vy += 1400 * dt; d.wy -= d.vy * dt; d.x += d.vx * dt; d.rot += d.vr * dt; if (d.wy < 0) { d.wy = 0; d.vy *= -0.25; d.vx *= 0.6; d.vr *= 0.5; } });
     G.overTimer += dt;
-    if (G.overTimer > 1.3) afterCollapse();
+    if (G.overTimer > 2.2) afterCollapse();
     return;
   }
   if (G.state === 'resume') { G.resumeT -= dt; if (G.resumeT <= 0) G.state = 'play'; return; }
@@ -3151,8 +3164,7 @@ function drawFloor(c, fl, cx, cy, opt = {}) {
     }
     if (opt.glow) { c.save(); c.shadowColor = jc; c.shadowBlur = 24 * opt.glow; JE.art.draw(c, 'slab_' + fl.type, 0, ext / 2, w * 1.04, h * 1.04 + ext, { fit: 'stretch' }); c.restore(); }
     else JE.art.draw(c, 'slab_' + fl.type, 0, ext / 2, w * 1.04, h * 1.04 + ext, { fit: 'stretch' });
-    jellyFace(c, w, h, mood, fl.idx); /*STONEFACE_V1*/
-    if (mood === 'worried') { c.fillStyle = 'rgba(120,200,255,.9)'; const sx = w * 0.36, sy = -h * 0.12; c.beginPath(); c.moveTo(sx, sy - h * 0.12); c.quadraticCurveTo(sx + w * 0.05, sy, sx, sy + h * 0.04); c.quadraticCurveTo(sx - w * 0.05, sy, sx, sy - h * 0.12); c.fill(); }
+    if (false && mood === 'worried') { c.fillStyle = 'rgba(120,200,255,.9)'; const sx = w * 0.36, sy = -h * 0.12; c.beginPath(); c.moveTo(sx, sy - h * 0.12); c.quadraticCurveTo(sx + w * 0.05, sy, sx, sy + h * 0.04); c.quadraticCurveTo(sx - w * 0.05, sy, sx, sy - h * 0.12); c.fill(); }
     c.restore(); return;
   }
   jellyBody(c, w, h, jc, opt.glow || 0, !opt.preview && !opt.rot);
@@ -3225,7 +3237,9 @@ function render(c) {
     c.save(); c.translate(tx, ty - 18 + Math.sin(G.t * 2) * 2); jellyBody(c, 34, 30, '#ff5d7a', 0.4); c.restore(); // 체리
   }
   // 무너지는 층
-  G.debris.forEach(d => drawFloor(c, d, L.cx + d.x, sy(d.wy), { rot: d.rot }));
+  G.debris.forEach(d => drawFloor(c, d, L.cx + d.x, sy(d.wy), { rot: d.rot || 0.0001 }));
+  if (G.topple) { const T = G.topple; c.save(); c.translate(L.cx + T.px, sy(T.pwy)); c.rotate(T.ang * T.lean);
+    T.stones.forEach(fl => drawFloor(c, fl, fl.x - T.px, -(fl.wy - T.pwy), { rot: 0.0001 })); c.restore(); }
   // 가이드: 아래층 위치 표시선
   if (G.state === 'play' && G.mover) {
     const ty = sy(towerTopY()), tx = L.cx + topX();
