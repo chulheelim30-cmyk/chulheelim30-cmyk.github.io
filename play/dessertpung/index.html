@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=120;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=121;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2473,6 +2473,24 @@ window.LABEL_ACCENT='#F27A9B';window.LABEL_PAPER='#FCEFF0';
     let bx = JE.W / 2 - tot / 2;
     list.forEach((b, i) => { chip(c, bx, y, ws[i], 24, 12); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(b.t, bx + ws[i] / 2, y + 12.5); bx += ws[i] + 8; });
   };
+  // 12-02 대표 '이것도 바꾸자': '풍년게임즈 더보기'(도장판·-풍 이름·풍년이) → 레이블의 '다른 게임' (1차 3종만, 나머지는 출시 예정)
+  const M = JE.kit && JE.kit.meta;
+  if (M) {
+    const L3 = [{ id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 유행 디저트 합체' }, { id: 'stonetower', name: '소원 돌탑', d: '돌을 쌓고 소원 빌기' }, { id: 'hapchyeoten', name: '열풍', d: '같은 색 둘이면 10!' }];
+    const fixBtn = h => typeof h === 'string' ? h.replace(/(data-pk="games">)[^<]*(<b>[^<]*<\/b>)?/g, '$1다른 게임') : h;
+    ['homeExtra', 'resultExtra'].forEach(k => { const f = M[k]; if (typeof f === 'function') M[k] = function () { return fixBtn(f.apply(this, arguments)); }; });
+    M.openGames = function () {
+      try { M.css && M.css(); } catch (e) {}
+      const here = location.pathname.split('/').filter(Boolean).slice(-1)[0];
+      const list = L3.filter(g => g.id !== here && g.id !== JE.gameId);
+      const card = g => `<a href="../${g.id}/" target="_blank" rel="noopener" data-g="${g.id}" class="lb-game"><img src="../${g.id}/icon.png" alt=""><span><b>${g.name}</b><small>${g.d}</small></span></a>`;
+      const m = JE.ui.modal(`<h2>다른 게임</h2><div class="lb-games">${list.map(card).join('')}</div><p class="lb-soon">새 게임 7종 출시 예정</p>`, [{ label: '닫기', cls: 'ghost' }]);
+      m.el && m.el.querySelectorAll('[data-g]').forEach(el => el.addEventListener('click', e => {
+        JE.sfx.tap(); const AIT = window.__AIT__, g = L3.find(x => x.id === el.dataset.g);
+        if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.id, g.name); } catch (er) {} }
+      }));
+    };
+  }
   // 고양이 등장 끔
   S.peek = function () {}; S.dash = function () {};
   // 홈·결과 창: 고양이·배지 없이
@@ -2516,7 +2534,12 @@ window.LABEL_ACCENT='#F27A9B';window.LABEL_PAPER='#FCEFF0';
   .pk-mis .rr{border:0!important;background:${A}!important;color:#fff!important}
   .pk-mis .bar{border:0!important;background:rgba(31,31,36,.08)!important}
   .pk-mis .bar i{background:${A}!important}
-  .pk-stamps span.on{background:${A}!important;color:#fff!important}`; };
+  .pk-stamps span.on{background:${A}!important;color:#fff!important}
+  .lb-games{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px}
+  .lb-game{display:flex;align-items:center;gap:14px;padding:12px;border-radius:18px;background:#F6EEE3;text-decoration:none;color:${INK}!important;text-align:left}
+  .lb-game img{width:56px;height:56px;border-radius:14px;flex:none;box-shadow:0 4px 12px rgba(74,58,51,.15)}
+  .lb-game b{display:block;font-size:17px;font-weight:800}.lb-game small{display:block;font-size:13px;color:${SUB};margin-top:2px;font-weight:600}
+  .lb-soon{font-size:13px!important;color:${SUB}!important;margin:8px 0 0!important}`; };
   const put = () => { try { let st = document.getElementById('lb-ui'); if (!st) { st = document.createElement('style'); st.id = 'lb-ui'; } st.textContent = css(); document.head.appendChild(st); } catch (e) {} };
   const prevInit = JE.init;
   JE.init = function () { const r = prevInit.apply(this, arguments); put(); setTimeout(put, 0); return r; };
