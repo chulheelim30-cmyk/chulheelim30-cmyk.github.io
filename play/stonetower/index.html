@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=122;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=123;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -3054,7 +3054,9 @@ function update(rdt) {
   G.floors.forEach(f => JE.spring(f.sq, 1, dt, 260, 9));
   G.cards.forEach(c => { c.pop = Math.max(0, c.pop - dt * 4); });
   const st = G.floors.length ? stability(G.floors) : { worst: 0 };
-  G.warn = clamp((st.worst - 0.6) / 0.4, 0, 1);
+  G.warn = clamp((st.worst - 0.6) / 0.4, 0, 1); /*WOBBLE_V123*/
+  if (G.floors.length > 1 && st.at >= 0) { const sup = st.at > 0 ? G.floors[st.at - 1].x : 0, topx = G.floors[G.floors.length - 1].x; G.leanDir = Math.sign(topx - sup) || G.leanDir || 1; }
+  if (G.state === 'play' && G.warn > 0.35) { G.creakT = (G.creakT || 0) - dt; if (G.creakT <= 0) { G.creakT = 0.75 - G.warn * 0.3; try { JE.audio.tone(70 + Math.random() * 30, 0.22, 'sawtooth', 0.035 + G.warn * 0.04, 1.6); JE.audio.noise(0.12, 0.05 + G.warn * 0.06, 260); } catch (e) {} } }
   if (G.state === 'play') JE.kit.danger(G.warn, false); // 11-26 기울면 심장 쿵쿵 (테두리는 원래 것)
 
   if (G.state === 'collapse' && G.topple) { const T = G.topple; T.angV += 2.6 * dt; T.ang += T.angV * dt;
@@ -3267,10 +3269,11 @@ function render(c) {
   let yAcc = 0;
   for (let i = 0; i < n; i++) {
     const fl = G.floors[i], k = n > 1 ? i / (n - 1) : 0;
-    const bend = G.sway.v * L.FW * 0.12 * k * k + (G.warn > 0 ? Math.sin(t * 9) * G.warn * 3 * k : 0);
+    const wv = G.warn > 0 ? G.warn * G.warn : 0, bend = G.sway.v * L.FW * 0.18 * k * k + (wv ? (G.leanDir || 1) * wv * L.FW * 0.12 * k * k + Math.sin(t * 13 + i * 0.7) * wv * 10 * k : 0);
+    const tilt = G.sway.v * 0.05 * k + (wv ? (G.leanDir || 1) * wv * 0.07 * k + Math.sin(t * 13 + i) * wv * 0.03 : 0);
     const by = sy(yAcc); yAcc += hOf(fl);
     if (by < -L.FW || by > L.H + L.FW) continue;
-    drawFloor(c, fl, L.cx + fl.x + bend, by);
+    drawFloor(c, fl, L.cx + fl.x + bend, by, Math.abs(tilt) > 0.002 ? { rot: tilt } : {});
     if ((i + 1) % 10 === 0) { c.fillStyle = SK ? 'rgba(43,43,43,.55)' : 'rgba(255,255,255,.5)'; c.font = `800 11px ${JE.FONT}`; c.textAlign = 'right'; c.fillText(`${i + 1}단`, L.cx + fl.x + bend - L.FW / 2 - 8, by - L.FH / 2); }
   }
   if (G.state === 'home' && n) {
