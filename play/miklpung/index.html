@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=103;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=104;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -12,7 +12,12 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<script>
+<script>/*ADS_BRIDGE_V104*/(function(){var w=window,A=w.__AIT__=w.__AIT__||{};
+function pa(){var p=w.PA_ADS;return p&&p.hasReward&&p.hasReward()?p:null}
+if(!A.showRewardedAd)A.showRewardedAd=function(id){var p=pa();if(p)return Promise.resolve(p.rewarded()).then(function(r){return r==='ok'||r==='nofill'},function(){return true});return w.JE&&JE.ui&&JE.ui.mockAd?JE.ui.mockAd(id):Promise.resolve(true)};
+if(!A.showInterstitialAd)A.showInterstitialAd=function(){var p=w.PA_ADS;try{if(p&&p.interstitial)return Promise.resolve(p.interstitial()).catch(function(){})}catch(e){}return Promise.resolve()};
+if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
+})();</script><script>
 /* ==========================================================================
  * JellyEngine v0.1  (공통 엔진, 10종 공용)
  * - 단일 HTML에 인라인되어 쓰인다 (build.py 가 <!--ENGINE--> 자리에 삽입)
@@ -440,8 +445,8 @@
     mockAd(placement) { // 브라우저 목업: 3초 카운트다운 후 보상
       return new Promise(res => {
         let left = 3, timer;
-        const m = this.modal(`<span class="je-tag">광고 목업</span><h2>보상형 광고</h2><p>실제 앱에서는 여기서 광고가 재생돼요.<br>(${placement})</p><div class="je-big" id="je-ad-c">3</div>`,
-          [{ label: '닫기 (보상 없음)', cls: 'ghost', onClick: () => { clearInterval(timer); res(false); } }]);
+        const m = this.modal(`<!--WAITAD_V104--><h2>잠깐만요</h2><p>곧 이어서 할 수 있어요</p><div class="je-big" id="je-ad-c">3</div>`,
+          [{ label: '그만할래요', cls: 'ghost', onClick: () => { clearInterval(timer); res(false); } }]);
         timer = setInterval(() => { left--; const el = m.el.querySelector('#je-ad-c'); if (el) el.textContent = left; if (left <= 0) { clearInterval(timer); m.close(); res(true); } }, 1000);
       });
     },
@@ -1453,7 +1458,7 @@ JE.art.add('pungi_run7','data:image/webp;base64,UklGRsQSAABXRUJQVlA4WAoAAAAQAAAA
     maybeInvite(game, score, opts = {}) {
       if (me() || !(score > 0) || inviting) return false;
       const n = (LS.get('inv:n', 0) || 0) + 1; LS.set('inv:n', n);
-      if (!(n === 1 || n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0))) return false;
+      if (!(n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0))) return false; /*INVITE_V104*/
       inviting = true;
       setTimeout(() => { ensureCSS(); openUI(game, Object.assign({}, opts, { invite: { score } })).then(() => { inviting = false; }); }, opts.delay != null ? opts.delay : 1300);
       return true;
@@ -1824,7 +1829,7 @@ JE.art.add('pungi_run7','data:image/webp;base64,UklGRsQSAABXRUJQVlA4WAoAAAAQAAAA
     K.meta.setup(o);
     F.start = function (arg) {
       K.banner(false); K.ad.games++; F.continued = 0; F.state = 'play';
-      K.clearFx(); JE.sfx.ready(); o.onStart(arg);
+      try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ K.clearFx(); JE.sfx.ready(); o.onStart(arg);
     };
     F.again = async function () { if (K.interDue()) await K.showInter(); F.start(); };
     F.pause = function () {
@@ -1928,6 +1933,7 @@ JE.art.add('pungi_run7','data:image/webp;base64,UklGRsQSAABXRUJQVlA4WAoAAAAQAAAA
   M.doneCount = () => M.main().filter(m => m.done).length;
   /** 판이 끝날 때. 반환: 이번에 새로 끝낸 미션들 + 오늘 도장 받았는지 */
   M.endRun = function (stats, score) {
+    if (!(score > 0)) { try { window.__PE && __PE.send('end', { s: 0, dur: null }); } catch (e) {} } /*TRACK_V104*/
     M.load();
     const st = Object.assign({ plays: 1, score: score || 0 }, stats || {});
     const newly = [];
