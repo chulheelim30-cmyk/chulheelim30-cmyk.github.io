@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=114;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=115;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2675,7 +2675,7 @@ function chainSfx(chain, nl) {
   if (chain >= 4) [1, 1.25, 1.5, 2].forEach((m, i) => JE.audio.tone(f * m, 0.12, 'square', 0.05, 1, 0.06 + i * 0.05));
   if (nl >= 8) JE.audio.tone(f * 3, 0.25, 'sine', 0.08, 1, 0.08);
 }
-const CHAIN_WORD = ['', '', '연쇄!', '연쇄 팡팡!', '연쇄 대박!', '연쇄 디저트 타임!!'];
+const CHAIN_WORD = ['', '', ' COMBO!', ' COMBO!', ' COMBO GREAT!', ' COMBO AMAZING!!']; /*ENGCOMBO_V115*/
 const CHAIN_COL = [null, null, ['#fff6b0', '#ffb21f'], ['#ffe0f3', '#ff6bc1'], ['#d7f6ff', '#3ec5ff'], ['#fff', '#a77bff']];
 function chainFx(chain, x, y, nl) {
   chainSfx(chain, nl);
@@ -2786,13 +2786,13 @@ function afterDrop(chain) {
     G.combo++; G.grace = COMBO_GRACE; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboPop = 1;
     if (G.combo >= 2) {
       JE.audio.tone(660 * Math.pow(2, SCALE[Math.min(G.combo - 2, SCALE.length - 1)] / 12), 0.08, 'square', 0.07, 1.3, 0.12);
-      K.pop(`콤보 ${G.combo}`, L.bx + L.cs * 0.9, L.dropY + L.cs * 0.35, { size: 20 + Math.min(G.combo, 10), c1: '#fff', c2: '#36d6a0', life: 0.8, rise: 24 });
+      K.pop(`STREAK ${G.combo}`, L.bx + L.cs * 0.9, L.dropY + L.cs * 0.35, { size: 20 + Math.min(G.combo, 10), c1: '#fff', c2: '#36d6a0', life: 0.8, rise: 24 });
     }
     if (G.combo === (G.forkNext || FORK_FIRST)) { G.forkNext = G.combo + FORK_COMBO; if (G.mallet < FORK_MAX) { G.mallet++; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } } /*FORK_V2*/
     if (G.combo >= G.feverAt) startFever();
   } else if (G.combo > 0) {
     G.grace--;
-    if (G.grace < 0) { if (G.combo >= 3) K.pop('콤보 끊김', L.bx + L.cs * 0.9, L.dropY, { size: 16, c1: '#ffd1da', c2: '#ff5d7a', life: 0.8 }); G.combo = 0; G.forkNext = FORK_FIRST; G.grace = COMBO_GRACE; JE.audio.tone(240, 0.12, 'triangle', 0.08, 0.6); }
+    if (G.grace < 0) { if (G.combo >= 3) K.pop('STREAK END', L.bx + L.cs * 0.9, L.dropY, { size: 16, c1: '#ffd1da', c2: '#ff5d7a', life: 0.8 }); G.combo = 0; G.forkNext = FORK_FIRST; G.grace = COMBO_GRACE; JE.audio.tone(240, 0.12, 'triangle', 0.08, 0.6); }
   }
 }
 function fxStamp(key, x, y, w, life, o = {}) { if (!(JE.art && JE.art.has(key))) return; const X = JE.fx; X.st = (X.st || []).filter(q => q.t < q.life * 0.5); X.st.push({ key, x, y, w, life, t: 0, rise: !!o.rise }); } // FXSTAMP_V109 한 번에 하나만 크게
@@ -2800,7 +2800,7 @@ function startFever() {
   fxStamp('fx_sugar', L.W / 2, L.by + L.bh * 0.45, L.W * 0.8, 0.9); /*FXSTAMP_V109*/
   G.feverAt = G.combo + FEVER_EVERY + 2; G.fever = FEVER_DROPS;
   G.next = G.cur === STONE ? rollLv() : G.cur; G.cur = WILD; G.curPop = 0;
-  K.pop('디저트 타임!', L.W / 2, L.by + L.bh * 0.55, { size: 40, life: 1.4, c1: '#fff6b0', c2: '#ff6b8b', delay: 0.35 });
+  K.pop('DESSERT TIME!', L.W / 2, L.by + L.bh * 0.55, { size: 40, life: 1.4, c1: '#fff6b0', c2: '#ff6b8b', delay: 0.35 });
   K.pop(`점수 ×2 · 스프링클 1개`, L.W / 2, L.by + L.bh * 0.55 + 42, { size: 20, life: 1.4, delay: 0.5 });
   K.confetti(50); K.flash(0.5, '255,214,90'); JE.sfx.fanfare(); buzz([40, 40, 40, 40, 90], 'success');
 }
@@ -2992,7 +2992,7 @@ function render(c) {
 
 function drawCombo(c) {
   const x = L.bx - 4, y = L.dropY - L.cs * 0.95, hgt = 28;
-  const label = G.fever ? `디저트 타임 ${G.fever}` : G.combo ? `콤보 ${G.combo}` : '콤보';
+  const label = G.fever ? `DESSERT TIME ${G.fever}` : G.combo ? `STREAK ${G.combo}` : 'STREAK';
   const m = comboMult(), ms = m > 1 ? ` ×${m.toFixed(1)}` : '';
   c.font = B.font(14, 900); const tw = c.measureText(label + ms).width;
   const w = tw + 22 + (G.combo && !G.fever ? 26 : 0), s = 1 + G.comboPop * 0.18;

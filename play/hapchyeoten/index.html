@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=114;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=115;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2706,7 +2706,7 @@ function clearCells(path) {
   const K = JE.kit;
   if (K) {
     if (G.combo > 0) K.rush(G.combo);
-    if (G.combo >= 3) K.pop(['', '', '', '4 콤보!', '5 콤보 짱!', '6 콤보 대박!'][Math.min(G.combo, 5)] || `${G.combo + 1} 콤보!!`, JE.W / 2, L.by - 6, { size: 30 + Math.min(G.combo, 8) * 1.5, c1: '#e8fbff', c2: '#3ec5ff', life: 0.8, peek: false });
+    if (G.combo >= 3) K.pop(['', '', '', '4 COMBO!', '5 COMBO GREAT!', '6 COMBO AMAZING!'][Math.min(G.combo, 5)] || `${G.combo + 1} COMBO!!` /*ENGCOMBO_V115*/, JE.W / 2, L.by - 6, { size: 30 + Math.min(G.combo, 8) * 1.5, c1: '#e8fbff', c2: '#3ec5ff', life: 0.8, peek: false });
     if (G.time - add < 5) K.lucky('구사일생!', cp.x, cp.y - 70, { size: 30 });
     G.taps = (G.taps || 0) + 1;
     if (G.taps % 10 === 0) { const lb = 50 + Math.min(150, G.taps * 2); G.score += lb; setTimeout(() => K.lucky(`${G.taps}번째 톡! +${lb}`, JE.W / 2, L.by + L.cell * 2), 200); }
@@ -2925,7 +2925,7 @@ function render(c) {
   c.fillText(Math.ceil(G.time) + '초', JE.W - 16 - s.right, gy + 6);
   if (G.combo > 0 && G.state === 'play' && G.elapsed - G.lastClear <= COMBO_WIN) {
     c.font = B.font(13, 900); c.fillStyle = B.C.soda; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(`콤보 x${Math.min(4, 1 + G.combo * 0.5)}`, JE.W / 2, rowY + 37);
+    c.fillText(`COMBO x${Math.min(4, 1 + G.combo * 0.5)}`, JE.W / 2, rowY + 37);
   }
   // 하단 트레이: 조작 안내
   const ty = JE.H - s.bottom - 40;
