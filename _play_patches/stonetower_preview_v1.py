@@ -1,0 +1,62 @@
+"""소원 돌탑(가제) 시험판 v1 (12-02 대표: 젤리풍 → 소원 돌탑). 젤리풍을 복사해 젤리 판을 돌로, 배경을 산 정상으로.
+사용: python3 stonetower_preview_v1.py <웹 저장소> <그림 폴더(s1~s7.png, bg.jpg)>   → play/stonetower/index.html
+      앱: python3 stonetower_preview_v1.py - <그림 폴더> <원본 index.html> <결과 폴더>
+- 그림: 제미나이 돌 7장(얼굴 없음, 납작) → 판 키 slab_* 자리. 얼굴은 코드(jellyFace)가 그림 → 돌이 좁아져도 얼굴은 안 찌그러짐
+- 젤리 이음매(흘러내린 방울)는 돌에 안 맞아 끔
+- 게임 ID는 jellystack 그대로(이름 정해지면 분리)"""
+import sys, re, base64, pathlib, shutil
+root = pathlib.Path(sys.argv[1]); art = pathlib.Path(sys.argv[2])
+src = root / 'play' / 'jellystack' / 'index.html'; dst = root / 'play' / 'stonetower'
+if len(sys.argv) > 4: src = pathlib.Path(sys.argv[3]); dst = pathlib.Path(sys.argv[4])
+dst.mkdir(exist_ok=True)
+s = src.read_text(encoding='utf-8')
+
+# 1) 돌 그림 (판 종류 → 돌 번호)
+MAP = {'yellow': 1, 'green': 2, 'red': 3, 'orange': 4, 'blue': 5, 'purple': 6, 'rainbow': 7}
+for key, n in MAP.items():
+    b = base64.b64encode((art / f's{n}.png').read_bytes()).decode()
+    s, k = re.subn(r"(JE\.art\.add\('slab_%s',')data:image/\w+;base64,[A-Za-z0-9+/=]+'" % key, lambda m: m.group(1) + 'data:image/png;base64,' + b + "'", s, count=1)
+    assert k == 1, key
+# 산 배경 그림 추가 (깃발 그림 바로 앞)
+bg = base64.b64encode((art / 'bg.jpg').read_bytes()).decode()
+i = s.find("JE.art.add('flag'"); assert i > 0
+s = s[:i] + "JE.art.add('bg_mtn','data:image/jpeg;base64," + bg + "');\n" + s[i:]
+
+# 2) 이름·색
+NEW = """const JELLY = { // 12-02 소원 돌탑: 키 이름은 코드 호환용, 실제는 돌
+  red:    { name: '붉은 돌', color: '#c8735a' },
+  orange: { name: '모래 돌', color: '#d8b98c' },
+  yellow: { name: '화강암', color: '#b9b3a6' },
+  green:  { name: '이끼 돌', color: '#86a85e' },
+  blue:   { name: '청석', color: '#7a8ca0' },
+  purple: { name: '분홍 수정', color: '#eaa9b6' },
+};"""
+s, k = re.subn(r"const JELLY = \{\n  red:.*?\n\};", lambda m: NEW, s, count=1, flags=re.S); assert k == 1
+s = s.replace("JELLY.rainbow = { name: '무지개', color: '#ff9ad5', rainbow: true };", "JELLY.rainbow = { name: '황금 소원돌', color: '#f0c24a', rainbow: true };", 1)
+
+# 3) 그리기: 돌 그림 뒤에 코드 얼굴, 젤리 이음매 끔, 산 배경
+a = "    if (stacked) { // 이음매"; assert s.count(a) == 1; s = s.replace(a, "    if (false && stacked) { // 이음매(돌탑은 끔)")
+a = "    else JE.art.draw(c, 'slab_' + fl.type, 0, ext / 2, w * 1.04, h * 1.04 + ext, { fit: 'stretch' });\n"
+assert s.count(a) == 1
+s = s.replace(a, a + "    jellyFace(c, w, h, mood, fl.idx); /*STONEFACE_V1*/\n")
+a = "function render(c) {\n  JE.bg(c);\n  drawSkyline(c);"; assert s.count(a) == 1
+s = s.replace(a, "function render(c) {\n  if (JE.art && JE.art.has('bg_mtn')) { const k = Math.max(L.W / 756, L.H / 1344); JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); } else { JE.bg(c); drawSkyline(c); } /*MTNBG_V1*/")
+
+# 3-1) 돌은 납작하게: 층 높이 FW×0.78(젤리) → FW×0.36(돌 그림 비율에 맞춤)
+a = "FH = Math.round(FW * 0.78);"; assert s.count(a) == 1; s = s.replace(a, "FH = Math.round(FW * 0.36); /*FLATSTONE_V1*/")
+
+# 4) 문구
+REP = [("'젤리풍'", "'소원 돌탑'"), ("<title>젤리풍", "<title>소원 돌탑"),
+       ("'젤리 피버!'", "'소원 피버!'"), (">젤리 피버</b>", ">소원 피버</b>"),
+       ("'젤리탑이 똑바로!'", "'돌탑이 똑바로!'"), ("<h2>젤리탑이 무너졌어요!</h2>", "<h2>돌탑이 무너졌어요!</h2>"),
+       ("젤리탑을 똑바로 세워 드려요.", "돌탑을 똑바로 세워 드려요."), ("'오늘의 젤리탑 결과'", "'오늘의 돌탑 결과'"),
+       ("'황금 젤리! 꾹 맞추면 +100'", "'황금 소원돌! 꾹 맞추면 +100'"), ("'무지개!'", "'황금 소원돌!'"),
+       ("톡! 눌러서 말랑 젤리를 쌓아요.", "톡! 눌러서 소원 돌을 쌓아요.")]
+for x, y in REP:
+    assert s.count(x) >= 1, x
+    s = s.replace(x, y)
+(dst / 'index.html').write_text(s, encoding='utf-8')
+if len(sys.argv) <= 4:
+    from PIL import Image
+    im = Image.open(art / 'bg.jpg').convert('RGB'); w, h = im.size; im.crop((0, h - w, w, h)).resize((192, 192)).save(dst / 'icon.png')
+print('ok', dst / 'index.html', len(s))
