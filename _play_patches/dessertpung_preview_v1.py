@@ -73,6 +73,26 @@ REP2 = [
 for a, b in REP2:
     c = s.count(a); assert c >= 1, a
     s = s.replace(a, b)
+# 5) v3 리스크 대응 (12-02 13:14 대표 '리스크 헷지 해줘')
+#  a) 초보도 포크를 받게: 한 판의 첫 포크는 콤보 8, 그다음은 18·28…(10마다)
+a = "    if (G.combo % FORK_COMBO === 0) {"
+assert s.count(a) == 1
+s = s.replace(a, "    if (G.combo === (G.forkNext || FORK_FIRST)) { G.forkNext = G.combo + FORK_COMBO;")
+s = s.replace("const FORK_COMBO = 10, FORK_MAX = 2;", "const FORK_COMBO = 10, FORK_MAX = 2, FORK_FIRST = 8;", 1)
+a = "    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false });"
+assert s.count(a) == 1; s = s.replace(a, a.replace("passedBest: false", "passedBest: false, forkNext: FORK_FIRST"))
+# 콤보가 끊기면 다음 포크 기준도 처음(8)부터
+a = "G.combo = 0; G.grace = COMBO_GRACE; JE.audio.tone(240"
+assert s.count(a) == 1; s = s.replace(a, "G.combo = 0; G.forkNext = FORK_FIRST; G.grace = COMBO_GRACE; JE.audio.tone(240")
+#  b) 갈색 디저트(크로플·두바이 초콜릿·두쫀쿠) 구분: 그림 뒤에 단계 색 동그라미를 옅게
+a = "    if (lv === WILD) { c.save(); c.shadowColor = '#ff9ad5'; c.shadowBlur = 14; }\n    JE.art.draw(c, artK"
+assert s.count(a) == 1
+s = s.replace(a, "    if (lv > 0 && TT[lv] && TT[lv].c !== 'rainbow') { c.save(); c.globalAlpha = 0.32; c.fillStyle = TT[lv].c; c.beginPath(); c.arc(x, y + s * 0.04, s * 0.44, 0, Math.PI * 2); c.fill(); c.restore(); } /*HALO_V3*/\n" + a)
+#  c) 랭킹·최고점·도장 분리: 게임 ID를 dessertpung 으로 (서버 pung_games 에 행 추가 필요)
+s = s.replace("'ddeokpung'", "'dessertpung'").replace("ddeokpung:", "dessertpung:").replace("url: '../ddeokpung/'", "url: '../dessertpung/'")
+s = s.replace("id: 'dessertpung', name: '떡풍', d: '떨어뜨려 떡 합체'", "id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 디저트 합체'")
+s = s.replace("dessertpung: '떡풍'", "dessertpung: '디저트풍'")
+
 # 도구 그림(포크·스프링클·각설탕): _art_new/dessert/tool_*.png 가 있으면 교체
 for key, fn in (('tteok_mallet', 'tool_fork.png'), ('tteok_wild', 'tool_sprinkle.png'), ('tteok_stone', 'tool_sugar.png')):
     p = art / fn

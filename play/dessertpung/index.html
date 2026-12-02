@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=104;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=105;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -1090,7 +1090,7 @@ var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e
     c.restore();
   };
   /** 홈·결과 화면 그림: 게임마다 대표 포즈 + 가끔 다른 포즈 */
-  const HOME_POSE = { jellystack: 'jump', blockpung: 'think', hapchyeoten: 'think', ddeokpung: 'eat', dotpung: 'love', bangulpung: 'cheer', taengtaengpung: 'leap', jumppung: 'jump', miklpung: 'slide', omokpung: 'think' };
+  const HOME_POSE = { jellystack: 'jump', blockpung: 'think', hapchyeoten: 'think', dessertpung: 'eat', dotpung: 'love', bangulpung: 'cheer', taengtaengpung: 'leap', jumppung: 'jump', miklpung: 'slide', omokpung: 'think' };
   S.homePose = () => { const d = HOME_POSE[JE.gameId] || 'happy'; const k = Math.random() < 0.5 ? d : pick(['happy', 'cheer', 'love', 'eat', 'roll', 'jump']); return JE.art && JE.art.has('pungi_' + k) ? k : 'happy'; };
   S.resultPose = isNew => { const k = isNew ? pick(['cheer', 'love', 'jump']) : pick(['happy', 'eat', 'sad', 'sleep', 'think']); return JE.art && JE.art.has('pungi_' + k) ? k : 'happy'; };
   const RESULT_SAY = { sad: '꾸벅… 한 판 더?', sleep: '배불러서 벌러덩~', eat: '냠냠, 수고했다냥', think: '다음엔 더 잘할 거다냥', happy: '잘했다냥!' };
@@ -1205,7 +1205,7 @@ var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e
     hapchyeoten:    { paper: '#fff8d6', kind: 'lines', lc: 'rgba(200,150,40,.28)', ac: '#ff9440', margin: true },
     jumppung:       { paper: '#eef6fd', kind: 'lines', lc: 'rgba(70,130,200,.24)', ac: '#5ccbff', margin: false },
     omokpung:       { paper: '#f6efe0', kind: 'plain', lc: 'rgba(140,110,70,.0)',  ac: '#e0b070', margin: false },
-    ddeokpung:      { paper: '#fbf0f2', kind: 'dots',  lc: 'rgba(200,90,120,.30)', ac: '#ff9ab0', margin: false },
+    dessertpung:      { paper: '#fbf0f2', kind: 'dots',  lc: 'rgba(200,90,120,.30)', ac: '#ff9ab0', margin: false },
     bangulpung:     { paper: '#eff8fb', kind: 'dots',  lc: 'rgba(60,150,190,.30)', ac: '#36b9ff', margin: false },
     taengtaengpung: { paper: '#f5f1fb', kind: 'grid',  lc: 'rgba(130,100,200,.20)', ac: '#9d6bff', margin: false },
     dotpung:        { paper: '#fdfdfb', kind: 'dots',  lc: 'rgba(60,60,60,.22)',   ac: '#ff5e7e', margin: false },
@@ -1376,7 +1376,7 @@ JE.art.add('tteok_wild','data:image/webp;base64,UklGRsQUAABXRUJQVlA4WAoAAAAQAAAA
   if (global.PungRank) return;
   const URL = 'https://guwnuaeainixryxdxids.supabase.co/rest/v1/rpc/';
   const KEY = 'sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
-  const NAMES = { jellystack: '젤리풍', blockpung: '블락풍', hapchyeoten: '열풍', ddeokpung: '떡풍', dotpung: '도트풍', bangulpung: '방울풍',
+  const NAMES = { jellystack: '젤리풍', blockpung: '블락풍', hapchyeoten: '열풍', dessertpung: '디저트풍', dotpung: '도트풍', bangulpung: '방울풍',
     taengtaengpung: '탱탱풍', jumppung: '점프풍', miklpung: '미끌풍', omokpung: '오목풍', pungadventure: '풍년이의 모험' };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('pungrank:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1425,26 +1425,28 @@ JE.art.add('tteok_wild','data:image/webp;base64,UklGRsQUAABXRUJQVlA4WAoAAAAQAAAA
   const RECLINK = `<button class="pr-link" id="pr-rec" type="button">이미 닉네임이 있어요 → 불러오기</button>`;
 
   /* ---------------- 상태 ---------------- */
-  let markT = Date.now(), inviting = false;               // 지난 제출(또는 시작) 시각 → 플레이 시간 추정
+  let markT = Date.now(), inviting = false, runTok = null; /*RANKRUN_V105*/
+  async function newRun() { runTok = null; try { const r = await rpc('pung_run', {}); runTok = (r && r.run) || null; } catch (e) { runTok = null; } }
+  newRun();               // 지난 제출(또는 시작) 시각 → 플레이 시간 추정
   const me = () => LS.get('me', null);  // {id, secret, nick}
-  function pendSet(game, s, dur) { const p = LS.get('pend', {}); if (!p[game] || s > p[game].s) { p[game] = { s, dur }; LS.set('pend', p); } }
+  function pendSet(game, s, dur, run) { const p = LS.get('pend', {}); if (!p[game] || s > p[game].s) { p[game] = { s, dur, run }; LS.set('pend', p); } }
 
-  async function send(game, s, dur) {
+  async function send(game, s, dur, run) {
     const m = me(); if (!m) return { queued: true };
-    if (navigator.onLine === false) { pendSet(game, s, dur); return { queued: true }; }
+    if (navigator.onLine === false) { pendSet(game, s, dur, run); return { queued: true }; }
     try {
-      const r = await rpc('pung_submit', { p_id: m.id, p_secret: m.secret, p_game: game, p_score: Math.floor(s), p_dur_ms: Math.floor(dur), p_sig: await sig(game, Math.floor(s), m.id) });
-      if (r && r.error === 'rate') { pendSet(game, s, dur); return r; }
+      const r = await rpc('pung_submit2', { p_id: m.id, p_secret: m.secret, p_game: game, p_score: Math.floor(s), p_run: run || null });
+      if (r && r.error === 'rate') { pendSet(game, s, dur, run); return r; }
       const p = LS.get('pend', {}); if (p[game] && p[game].s <= s) { delete p[game]; LS.set('pend', p); }
       return r || {};
     } catch (e) {
-      pendSet(game, s, dur); return { queued: true };
+      pendSet(game, s, dur, run); return { queued: true };
     }
   }
   async function flush() {
     const m = me(); if (!m) return;
     const p = LS.get('pend', {});
-    for (const g of Object.keys(p)) await send(g, p[g].s, p[g].dur);
+    for (const g of Object.keys(p)) await send(g, p[g].s, p[g].dur, p[g].run);
   }
 
   const PR = {
@@ -1453,13 +1455,13 @@ JE.art.add('tteok_wild','data:image/webp;base64,UklGRsQUAABXRUJQVlA4WAoAAAAQAAAA
     /** 한 판 끝날 때 점수 제출. durMs 를 모르면 지난 제출부터 지난 시간으로 추정 */
     submit(game, score, durMs) {
       score = Math.floor(Number(score) || 0);
-      const now = Date.now(), dur = durMs != null ? durMs : now - markT; markT = now;
+      const now = Date.now(), dur = durMs != null ? durMs : now - markT; markT = now; const run = runTok; newRun();
       if (!game || score <= 0) return Promise.resolve({});
-      if (!me()) { pendSet(game, score, dur); return Promise.resolve({ queued: true }); }
-      return send(game, score, dur);
+      if (!me()) { pendSet(game, score, dur, run); return Promise.resolve({ queued: true }); }
+      return send(game, score, dur, run);
     },
     /** 한 판 시작 시각 표시(선택) */
-    start() { markT = Date.now(); },
+    start() { markT = Date.now(); newRun(); },
     /** 이 기기에 남은 예전 최고점(랭킹 전 기록)도 참가할 때 올리기 */
     legacy(game, best) { best = Math.floor(Number(best) || 0); if (!game || best <= 0 || LS.get('legacy:' + game)) return; LS.set('legacy:' + game, 1); pendSet(game, best, 600000); },
     flush,
@@ -1902,7 +1904,7 @@ JE.art.add('tteok_wild','data:image/webp;base64,UklGRsQUAABXRUJQVlA4WAoAAAAQAAAA
     { id: 'jellystack', name: '젤리풍', d: '톡! 말랑 젤리 탑 쌓기', c: [3, 0, 4], url: '../jellystack/' },
     { id: 'blockpung', name: '블락풍', d: '젤리 블록 끼워 줄 지우기', c: [5, 2, 0], url: '../blockpung/' },
     { id: 'hapchyeoten', name: '열풍', d: '이어서 합이 10이면 톡', c: [1, 3, 2], url: '../hapchyeoten/' },
-    { id: 'ddeokpung', name: '떡풍', d: '떨어뜨려 떡 합체', c: [2, 1, 0], url: '../ddeokpung/' },
+    { id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 디저트 합체', c: [2, 1, 0], url: '../dessertpung/' },
     { id: 'dotpung', name: '도트풍', d: '젤리 슈터로 도트 그림 지우기', c: [0, 4, 2], url: '../dotpung/' },
     { id: 'bangulpung', name: '방울풍', d: '쏘아서 같은 색 방울 펑', c: [0, 4, 3], url: '../bangulpung/' },
     { id: 'taengtaengpung', name: '탱탱풍', d: '공을 줄줄이 쏴서 블록 깨기', c: [5, 0, 1], url: '../taengtaengpung/' },
@@ -2416,7 +2418,7 @@ const canvas = document.getElementById('c');
 const COLS = 5, ROWS = 7, MAXLV = 12; // 12단계 (법률 검토 11-22: 11단계+마지막 큰 것 구조를 피함)
 const STONE = -1, WILD = -2; // 굳은 떡, 찰떡
 const FEVER_DROPS = 8, COMBO_GRACE = 1, FEVER_EVERY = 6;
-const FORK_COMBO = 10, FORK_MAX = 2; // v2: 포크는 콤보 10마다 1개, 최대 2개
+const FORK_COMBO = 10, FORK_MAX = 2, FORK_FIRST = 8; // v2: 포크는 콤보 10마다 1개, 최대 2개
 const TT = [null,
   // 12-02 대표: 시대별 유행 디저트 연대기(브랜드 이름 금지, 일반 이름만)
   { n: '대왕 카스테라', c: '#ffd23f' }, { n: '뚱카롱', c: '#ff7aa8' }, { n: '흑당 버블티', c: '#c89a6a' }, { n: '민트초코', c: '#5fd6c0' },
@@ -2481,7 +2483,7 @@ const F = K.flow({
 });
 function reset() {
   Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 0, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
-    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false });
+    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST });
   G.cur = rollLv(); G.next = rollLv();
 }
 function demo() {
@@ -2654,11 +2656,11 @@ function afterDrop(chain) {
       JE.audio.tone(660 * Math.pow(2, SCALE[Math.min(G.combo - 2, SCALE.length - 1)] / 12), 0.08, 'square', 0.07, 1.3, 0.12);
       K.pop(`콤보 ${G.combo}`, L.bx + L.cs * 0.9, L.dropY + L.cs * 0.35, { size: 20 + Math.min(G.combo, 10), c1: '#fff', c2: '#36d6a0', life: 0.8, rise: 24 });
     }
-    if (G.combo % FORK_COMBO === 0) { if (G.mallet < FORK_MAX) { G.mallet++; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } } /*FORK_V2*/
+    if (G.combo === (G.forkNext || FORK_FIRST)) { G.forkNext = G.combo + FORK_COMBO; if (G.mallet < FORK_MAX) { G.mallet++; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } } /*FORK_V2*/
     if (G.combo >= G.feverAt) startFever();
   } else if (G.combo > 0) {
     G.grace--;
-    if (G.grace < 0) { if (G.combo >= 3) K.pop('콤보 끊김', L.bx + L.cs * 0.9, L.dropY, { size: 16, c1: '#ffd1da', c2: '#ff5d7a', life: 0.8 }); G.combo = 0; G.grace = COMBO_GRACE; JE.audio.tone(240, 0.12, 'triangle', 0.08, 0.6); }
+    if (G.grace < 0) { if (G.combo >= 3) K.pop('콤보 끊김', L.bx + L.cs * 0.9, L.dropY, { size: 16, c1: '#ffd1da', c2: '#ff5d7a', life: 0.8 }); G.combo = 0; G.forkNext = FORK_FIRST; G.grace = COMBO_GRACE; JE.audio.tone(240, 0.12, 'triangle', 0.08, 0.6); }
   }
 }
 function startFever() {
@@ -2749,6 +2751,7 @@ function mochi(c, x, y, s, lv, o = {}) {
   const artK = 'tteok_' + (lv === STONE ? 'stone' : lv === WILD ? 'wild' : lv); // 11-23 Gemini 손그림 떡
   if (JE.art && JE.art.has(artK)) {
     const sy = o.sy || 1, sx = o.sx || 1;
+    if (lv > 0 && TT[lv] && TT[lv].c !== 'rainbow') { c.save(); c.globalAlpha = 0.32; c.fillStyle = TT[lv].c; c.beginPath(); c.arc(x, y + s * 0.04, s * 0.44, 0, Math.PI * 2); c.fill(); c.restore(); } /*HALO_V3*/
     if (lv === WILD) { c.save(); c.shadowColor = '#ff9ad5'; c.shadowBlur = 14; }
     JE.art.draw(c, artK, x, y + s * 0.46, s * 0.98, s * 0.92, { ay: 1, sx, sy, rot: lv === WILD ? Math.sin(G.t * 3) * 0.08 : 0 });
     if (lv === WILD) c.restore();
@@ -2875,7 +2878,7 @@ function drawCombo(c) {
   if (!G.fever && G.combo) { const k = clamp(1 - (G.feverAt - G.combo) / FEVER_EVERY, 0, 1); c.fillStyle = 'rgba(0,0,0,.25)'; JE.roundRect(c, 8, hgt - 6, w - 16, 3, 2); c.fill(); c.fillStyle = '#ffd23f'; JE.roundRect(c, 8, hgt - 6, (w - 16) * k, 3, 2); c.fill(); }
   c.restore();
 }
-JE.init({ gameId: 'ddeokpung', canvas, onResize: (W, H) => layout(W, H), onPause: () => F.pause() });
+JE.init({ gameId: 'dessertpung', canvas, onResize: (W, H) => layout(W, H), onPause: () => F.pause() });
 layout(JE.W, JE.H);
 JE.run(update, render);
 F.home();
