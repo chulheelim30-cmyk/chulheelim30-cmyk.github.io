@@ -6,7 +6,10 @@
 import sys, re, base64, pathlib, shutil
 root = pathlib.Path(sys.argv[1]); art = pathlib.Path(sys.argv[2])
 src = root / 'play' / 'ddeokpung' / 'index.html'
-dst_dir = root / 'play' / 'dessertpung'; dst_dir.mkdir(exist_ok=True)
+dst_dir = root / 'play' / 'dessertpung'
+if len(sys.argv) > 4:  # 앱: python3 dessertpung_preview_v1.py - <그림 폴더> <원본 index.html> <결과 폴더>
+    src = pathlib.Path(sys.argv[3]); dst_dir = pathlib.Path(sys.argv[4])
+dst_dir.mkdir(exist_ok=True)
 s = src.read_text(encoding='utf-8')
 
 # 1) 그림 12장 교체
@@ -103,5 +106,5 @@ for key, fn in (('tteok_mallet', 'tool_fork.png'), ('tteok_wild', 'tool_sprinkle
 s = s.replace("같은 떡이 닿으면", "같은 디저트가 닿으면", 1)
 s = s.replace('<meta name="robots"', '<meta name="robots"', 1)
 (dst_dir / 'index.html').write_text(s, encoding='utf-8')
-shutil.copy(art / 'd10.png', dst_dir / 'icon.png')
+if len(sys.argv) <= 4: shutil.copy(art / 'icon' / 'icon-web.png' if (art / 'icon' / 'icon-web.png').exists() else art / 'd10.png', dst_dir / 'icon.png')
 print('ok', dst_dir / 'index.html', len(s))

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=105;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=106;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -1090,7 +1090,7 @@ var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e
     c.restore();
   };
   /** 홈·결과 화면 그림: 게임마다 대표 포즈 + 가끔 다른 포즈 */
-  const HOME_POSE = { jellystack: 'jump', blockpung: 'think', hapchyeoten: 'think', ddeokpung: 'eat', dotpung: 'love', bangulpung: 'cheer', taengtaengpung: 'leap', jumppung: 'jump', miklpung: 'slide', omokpung: 'think' };
+  const HOME_POSE = { jellystack: 'jump', blockpung: 'think', hapchyeoten: 'think', dessertpung: 'eat', dotpung: 'love', bangulpung: 'cheer', taengtaengpung: 'leap', jumppung: 'jump', miklpung: 'slide', omokpung: 'think' };
   S.homePose = () => { const d = HOME_POSE[JE.gameId] || 'happy'; const k = Math.random() < 0.5 ? d : pick(['happy', 'cheer', 'love', 'eat', 'roll', 'jump']); return JE.art && JE.art.has('pungi_' + k) ? k : 'happy'; };
   S.resultPose = isNew => { const k = isNew ? pick(['cheer', 'love', 'jump']) : pick(['happy', 'eat', 'sad', 'sleep', 'think']); return JE.art && JE.art.has('pungi_' + k) ? k : 'happy'; };
   const RESULT_SAY = { sad: '꾸벅… 한 판 더?', sleep: '배불러서 벌러덩~', eat: '냠냠, 수고했다냥', think: '다음엔 더 잘할 거다냥', happy: '잘했다냥!' };
@@ -1205,7 +1205,7 @@ var rough=function(){"use strict";function t(t,e,s){if(t&&t.length){const[n,o]=e
     hapchyeoten:    { paper: '#fff8d6', kind: 'lines', lc: 'rgba(200,150,40,.28)', ac: '#ff9440', margin: true },
     jumppung:       { paper: '#eef6fd', kind: 'lines', lc: 'rgba(70,130,200,.24)', ac: '#5ccbff', margin: false },
     omokpung:       { paper: '#f6efe0', kind: 'plain', lc: 'rgba(140,110,70,.0)',  ac: '#e0b070', margin: false },
-    ddeokpung:      { paper: '#fbf0f2', kind: 'dots',  lc: 'rgba(200,90,120,.30)', ac: '#ff9ab0', margin: false },
+    dessertpung:    { paper: '#fbf0f2', kind: 'dots',  lc: 'rgba(200,90,120,.30)', ac: '#ff9ab0', margin: false },
     bangulpung:     { paper: '#eff8fb', kind: 'dots',  lc: 'rgba(60,150,190,.30)', ac: '#36b9ff', margin: false },
     taengtaengpung: { paper: '#f5f1fb', kind: 'grid',  lc: 'rgba(130,100,200,.20)', ac: '#9d6bff', margin: false },
     dotpung:        { paper: '#fdfdfb', kind: 'dots',  lc: 'rgba(60,60,60,.22)',   ac: '#ff5e7e', margin: false },
@@ -1372,7 +1372,7 @@ JE.art.add('jp_star','data:image/webp;base64,UklGRr4RAABXRUJQVlA4WAoAAAAQAAAAvgA
   if (global.PungRank) return;
   const URL = 'https://guwnuaeainixryxdxids.supabase.co/rest/v1/rpc/';
   const KEY = 'sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
-  const NAMES = { jellystack: '젤리풍', blockpung: '블락풍', hapchyeoten: '열풍', ddeokpung: '떡풍', dotpung: '도트풍', bangulpung: '방울풍',
+  const NAMES = { jellystack: '젤리풍', blockpung: '블락풍', hapchyeoten: '열풍', dessertpung: '디저트풍', dotpung: '도트풍', bangulpung: '방울풍',
     taengtaengpung: '탱탱풍', jumppung: '점프풍', miklpung: '미끌풍', omokpung: '오목풍', pungadventure: '풍년이의 모험' };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('pungrank:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1900,7 +1900,7 @@ JE.art.add('jp_star','data:image/webp;base64,UklGRr4RAABXRUJQVlA4WAoAAAAQAAAAvgA
     { id: 'jellystack', name: '젤리풍', d: '톡! 말랑 젤리 탑 쌓기', c: [3, 0, 4], url: '../jellystack/' },
     { id: 'blockpung', name: '블락풍', d: '젤리 블록 끼워 줄 지우기', c: [5, 2, 0], url: '../blockpung/' },
     { id: 'hapchyeoten', name: '열풍', d: '이어서 합이 10이면 톡', c: [1, 3, 2], url: '../hapchyeoten/' },
-    { id: 'ddeokpung', name: '떡풍', d: '떨어뜨려 떡 합체', c: [2, 1, 0], url: '../ddeokpung/' },
+    { id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 유행 디저트 합체', c: [2, 1, 0], url: '../dessertpung/' },
     { id: 'dotpung', name: '도트풍', d: '젤리 슈터로 도트 그림 지우기', c: [0, 4, 2], url: '../dotpung/' },
     { id: 'bangulpung', name: '방울풍', d: '쏘아서 같은 색 방울 펑', c: [0, 4, 3], url: '../bangulpung/' },
     { id: 'taengtaengpung', name: '탱탱풍', d: '공을 줄줄이 쏴서 블록 깨기', c: [5, 0, 1], url: '../taengtaengpung/' },
