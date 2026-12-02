@@ -38,6 +38,48 @@ for a, b in REP:
     c = s.count(a); assert c >= 1, a
     s = s.replace(a, b)
 s = re.sub(r"desc: '떡을 끌어서", "desc: '디저트를 끌어서", s, count=1)
+
+# 4) v2 (12-02 12:47 대표: 이름 디저트풍 확정, 도구 이름 바꾸기, '도구 너무 많이 나와' → 콤보 기준 달성 때만)
+#    포크(옛 떡메): 시작 0개, 연쇄 3번 보상 없앰 → 콤보 10·20·30…마다 1개(최대 2개 보유). 광고 이어하기 +1은 유지
+#    스프링클(옛 찰떡): 디저트 타임(옛 떡방아 타임) 시작 때 1개만(중간 '한 개 더' 없앰)
+s, n = re.subn(r"merges: 0, mallet: 1, malletOn: false", "merges: 0, mallet: 0, malletOn: false", s); assert n == 2, n
+a = "    if (chain === 3) { G.mallet++; K.pop('떡메 +1', L.W / 2, L.toolY - 40, { size: 22, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); }\n"
+assert s.count(a) == 1; s = s.replace(a, '')
+a = "    if (G.combo >= G.feverAt) startFever();"
+assert s.count(a) == 1
+s = s.replace(a, "    if (G.combo % FORK_COMBO === 0) { if (G.mallet < FORK_MAX) { G.mallet++; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } } /*FORK_V2*/\n" + a)
+a = "const FEVER_DROPS = 8, COMBO_GRACE = 1, FEVER_EVERY = 6;"
+assert s.count(a) == 1; s = s.replace(a, a + "\nconst FORK_COMBO = 10, FORK_MAX = 2; // v2: 포크는 콤보 10마다 1개, 최대 2개")
+a = "    if (G.fever === FEVER_DROPS / 2) { G.next = WILD; K.pop('찰떡 한 개 더!', L.W / 2, L.dropY - 30, { size: 20, c1: '#fff', c2: '#ff9ad5' }); }\n"
+assert s.count(a) == 1; s = s.replace(a, '')
+REP2 = [
+    ('">떡방아 타임</b>', '">디저트 타임</b>'),
+    ("'광고를 보면 위쪽 두 줄의 떡을 비우고<br>떡메 1개를 더 받아요.'", "'광고를 보면 위쪽 두 줄을 비우고<br>포크 1개를 더 받아요.'"),
+    ("'오늘 굳은 떡 {n}개 깨기'", "'오늘 각설탕 {n}개 깨기'"),
+    ("'떡이 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.'", "'디저트가 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.'"),
+    ("'떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 떡방아 타임이 터져요.'", "'떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 디저트 타임, 콤보 10에서 포크가 생겨요.'"),
+    ("'낮은 떡은 구석에 모으고, 높은 떡은 가운데 아래에 두면 편해요.'", "'낮은 디저트는 구석에 모으고, 높은 디저트는 가운데 아래에 두면 편해요.'"),
+    ("'연쇄 떡방아!!'", "'연쇄 디저트 타임!!'"),
+    ("'떡잔치!'", "'디저트 파티!'"),
+    ("'떡방아 타임 끝'", "'디저트 타임 끝'"),
+    ("'떡방아 타임!'", "'디저트 타임!'"),
+    ("`점수 ×2 · 찰떡 2개`", "`점수 ×2 · 스프링클 1개`"),
+    ("'연쇄 3번을 만들면 떡메가 충전돼요'", "'콤보 10을 만들면 포크가 생겨요'"),
+    ("fillText('찰떡'", "fillText('스프링클'"),
+    ("'부술 떡을 눌러요'", "'콕 찍을 디저트를 눌러요'"),
+    ("`떡메 ${G.mallet}개`", "`포크 ${G.mallet}개`"),
+    ("`떡방아 ${G.fever}`", "`디저트 타임 ${G.fever}`"),
+]
+for a, b in REP2:
+    c = s.count(a); assert c >= 1, a
+    s = s.replace(a, b)
+# 도구 그림(포크·스프링클·각설탕): _art_new/dessert/tool_*.png 가 있으면 교체
+for key, fn in (('tteok_mallet', 'tool_fork.png'), ('tteok_wild', 'tool_sprinkle.png'), ('tteok_stone', 'tool_sugar.png')):
+    p = art / fn
+    if p.exists():
+        b = base64.b64encode(p.read_bytes()).decode()
+        s, n = re.subn(r"(JE\.art\.add\('%s',')data:image/\w+;base64,[A-Za-z0-9+/=]+'" % key, lambda m: m.group(1) + 'data:image/png;base64,' + b + "'", s, count=1)
+        assert n == 1, key
 s = s.replace("같은 떡이 닿으면", "같은 디저트가 닿으면", 1)
 s = s.replace('<meta name="robots"', '<meta name="robots"', 1)
 (dst_dir / 'index.html').write_text(s, encoding='utf-8')
