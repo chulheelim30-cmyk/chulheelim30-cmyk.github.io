@@ -1,0 +1,109 @@
+/* LABEL_UI_V113 (12-02 대표 '위에 시간 글씨 등 전체적으로 바꿔야'): 1차 출시 3종(디저트풍·소원 돌탑·열풍)을 풍년게임즈 공책 스타일에서
+ * 깔끔한 퍼즐 레이블 스타일로. 손글씨(Gaegu)→굵은 고딕, 공책 줄·빨간 여백선·연필 테두리 없앰, 위 점수 띠·아래 안내 띠는 흰 반투명 둥근 판,
+ * 홈·결과 창의 고양이·'풍년게임즈' 배지·게임 중 고양이 말풍선 없앰. 게임 규칙·점수는 그대로. */
+(function () {
+  'use strict';
+  const JE = window.JE, B = JE && JE.brand, S = JE && JE.sketch; if (!JE || !B || !S) return;
+  const F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif';
+  const INK = '#1F1F24', SUB = '#8A8580', rr = JE.roundRect;
+  JE.FONT = F; B.FONT = F;
+  B.font = (size, w = 900) => `${w >= 600 ? 800 : 500} ${size}px ${F}`;
+  Object.assign(B.C, { text: INK, ink: INK, deep: INK, sub: SUB });
+  S.C.ink = INK; S.C.sub = SUB;
+  const ac = () => (S.theme && S.theme.ac) || '#FF7A59';
+  const shadow = (c, on) => { if (on) { c.shadowColor = 'rgba(31,31,36,.10)'; c.shadowBlur = 18; c.shadowOffsetY = 4; } else { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; } };
+  // 배경: 줄 없는 부드러운 그라데이션 (게임이 자기 그림을 그리면 그게 우선)
+  B.bg = function (c, cam = 0, W = JE.W, H = JE.H) {
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, (S.theme && S.theme.paper) || '#F6F4F0');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  };
+  JE.bg = c => B.bg(c, 0);
+  B.panel = function (c, x, y, w, h, r = 18, o = {}) {
+    if (!(w > 2 && h > 2)) return;
+    c.save(); shadow(c, true); c.fillStyle = o.fill || 'rgba(255,255,255,.94)'; rr(c, x, y, w, h, Math.min(r + 4, 24)); c.fill(); c.restore();
+  };
+  B.hudBand = function (c, bandH, W = JE.W) {
+    const s = JE.safe, y = (s.top || 0) + 8, h = bandH - y - 4; if (h < 20) return;
+    c.save(); shadow(c, true); c.fillStyle = 'rgba(255,255,255,.86)'; rr(c, 10 + (s.left || 0), y, W - 20 - (s.left || 0) - (s.right || 0), h, 22); c.fill(); c.restore();
+  };
+  B.tray = function (c, y, t = 0, W = JE.W, H = JE.H) {
+    c.save(); shadow(c, true); c.fillStyle = 'rgba(255,255,255,.90)'; rr(c, 0, y, W, H - y + 30, 22); c.fill(); c.restore();
+  };
+  B.pill = function (c, x, y, w, label, val, col = INK, h = 30) {
+    c.save(); c.fillStyle = 'rgba(31,31,36,.06)'; rr(c, x, y, w, h, h / 2); c.fill(); c.restore();
+    c.textBaseline = 'middle';
+    c.font = B.font(11, 500); c.fillStyle = SUB; c.textAlign = 'left'; c.fillText(label, x + 12, y + h / 2 + 1);
+    c.font = B.font(14, 800); c.fillStyle = (col === '#fff' || col === '#ffffff') ? INK : col; c.textAlign = 'right'; c.fillText(val, x + w - 12, y + h / 2 + 1);
+  };
+  B.pauseBtn = function (c, cx, cy) {
+    c.save(); c.fillStyle = 'rgba(31,31,36,.07)'; c.beginPath(); c.arc(cx, cy, 19, 0, Math.PI * 2); c.fill();
+    c.fillStyle = INK; rr(c, cx - 6, cy - 7, 4, 14, 2); c.fill(); rr(c, cx + 2, cy - 7, 4, 14, 2); c.fill(); c.restore();
+  };
+  B.hudRow = function (c, rowY, score, best, W = JE.W) {
+    const s = JE.safe, bx = 24 + (s.left || 0), bestTxt = Math.max(best, Math.round(score)).toLocaleString();
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    c.font = B.font(10, 800); c.fillStyle = SUB; c.fillText('BEST', bx, rowY - 8);
+    c.font = B.font(15, 800); c.fillStyle = INK; c.fillText(bestTxt, bx, rowY + 9);
+    const bw = Math.max(c.measureText(bestTxt).width, 30) + 12;
+    const pr = B.pauseRect(rowY, W), scTxt = Math.round(score).toLocaleString();
+    const half = Math.min(W / 2 - (bx + bw), pr.x - W / 2) - 8;
+    let fs = 38; c.font = B.font(fs); const tw0 = c.measureText(scTxt).width; if (tw0 > half * 2) fs = Math.max(22, Math.floor(fs * half * 2 / tw0));
+    c.textAlign = 'center'; c.font = B.font(fs); c.fillStyle = INK; c.fillText(scTxt, W / 2, rowY + 2);
+    B.pauseBtn(c, pr.x + pr.w / 2, pr.y + pr.h / 2);
+    return pr;
+  };
+  B.gauge = function (c, x, y, w, k, col = '#36d6a0', h = 12) {
+    if (!(w > 4)) return; const kk = Math.max(0, Math.min(1, k));
+    c.save(); c.fillStyle = 'rgba(31,31,36,.08)'; rr(c, x, y, w, h, h / 2); c.fill();
+    if (w * kk > h) { c.fillStyle = col; rr(c, x, y, w * kk, h, h / 2); c.fill(); }
+    c.restore();
+  };
+  // 고양이 등장 끔
+  S.peek = function () {}; S.dash = function () {};
+  // 홈·결과 창: 고양이·배지 없이
+  const dots = cols => `<div class="pg-dots">${cols.map(c => `<span class="pg-dot" style="background-color:${c}"></span>`).join('')}</div>`;
+  B.homeHTML = function ({ title, desc = '', best = 0, colors = B.JELLY.slice(0, 5), extra = '' }) {
+    const icon = (window.LABEL_ICON ? `<img class="lb-icon" src="${window.LABEL_ICON}" alt="">` : dots(colors));
+    return `${icon}<div class="pg-title">${title}</div>${desc ? `<p>${desc}</p>` : ''}<div class="pg-best">BEST <b>${Number(best).toLocaleString()}</b></div>${extra}`;
+  };
+  B.resultHTML = function ({ title = '결과', isNew = false, grade = null, score = 0, stats = [], best = 0, tip = '' }) {
+    return `${isNew ? '<span class="je-tag pg-new">신기록!</span>' : ''}<h2>${title}</h2>
+      ${grade ? `<div class="pg-grade" style="background-color:${grade.col}">${grade.g}</div>` : ''}
+      <div class="je-big pg-score">${Number(score).toLocaleString()}</div>
+      ${stats.length ? `<div class="pg-stats">${stats.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div>` : ''}
+      <div class="pg-best">BEST <b>${Math.max(best, score).toLocaleString()}</b></div>${tip ? `<p class="pg-tip">${tip}</p>` : ''}`;
+  };
+  const css = () => { const A = ac(); return `
+  .je-card,.je-card *,.je-toast,.je-rank,.je-rank *{font-family:${F}!important;letter-spacing:-0.01em}
+  .je-ov{background:rgba(20,20,24,.38)!important;backdrop-filter:blur(6px)}
+  .je-card{background:#FFFFFF!important;border:0!important;border-radius:28px!important;box-shadow:0 20px 60px rgba(20,20,24,.18)!important;color:${INK}!important;padding:28px 22px 22px!important}
+  .je-card::before,.je-card::after{display:none!important}
+  .je-card h2{font-weight:800!important;font-size:22px!important;color:${INK}!important}
+  .je-card p{color:#55525A!important;font-size:15px!important;line-height:1.55!important;font-weight:500!important}
+  .je-card b{font-weight:800!important}
+  .pg-title{font-size:34px!important;font-weight:900!important;text-shadow:none!important;color:${INK}!important;letter-spacing:-0.04em!important}
+  .pg-mark,.pg-pungi,.pg-say,.pg-face{display:none!important}
+  .lb-icon{width:84px;height:84px;border-radius:22px;display:block;margin:2px auto 12px;box-shadow:0 8px 24px rgba(20,20,24,.14)}
+  .pg-dot{border:0!important;border-radius:50%!important;width:12px!important;height:12px!important}
+  .pg-best{background:#F4F2EE!important;border:0!important;border-radius:999px!important;color:${SUB}!important;font-weight:700!important;font-size:13px!important}
+  .pg-best b{color:${INK}!important}
+  .je-big,.pg-score{font-weight:900!important;color:${INK}!important;text-shadow:none!important;letter-spacing:-0.03em}
+  .pg-stats span{background:#F4F2EE!important;border:0!important;border-radius:12px!important;color:${SUB}!important;font-weight:600!important}
+  .pg-stats b{color:${INK}!important}
+  .je-card .je-btn.je-btn.je-btn.je-btn,.je-btn.je-btn.je-btn.je-btn.je-btn{border:0!important;border-radius:16px!important;box-shadow:none!important;text-shadow:none!important;font-weight:800!important;font-size:17px!important;min-height:52px;background:${INK}!important;color:#fff!important;transform:none!important}
+  .je-card .je-btn.je-btn.je-btn.alt,.je-btn.je-btn.je-btn.je-btn.alt{background:${A}!important;color:#fff!important}
+  .je-card .je-btn.je-btn.je-btn.ghost,.je-btn.je-btn.je-btn.je-btn.ghost{background:#F2F1EE!important;color:${INK}!important}
+  .je-card .je-btn.je-btn.je-btn.ad,.je-btn.je-btn.je-btn.je-btn.ad{background:#FFF1E8!important;color:#C2410C!important}
+  .je-tag,.pg-new{border:0!important;border-radius:999px!important;background:${A}!important;color:#fff!important;font-weight:800!important}
+  .je-toast{border:0!important;border-radius:14px!important;background:rgba(31,31,36,.92)!important;color:#fff!important;font-weight:700!important}
+  .pk-row button,.pk-mis li,.pk-stamps span,.pk-games a,.pk-banner,.gz-banner{border:0!important;box-shadow:none!important;border-radius:14px!important;background:#F4F2EE!important;color:${INK}!important;font-family:${F}!important}
+  .pk-row button{font-weight:700!important;font-size:15px!important}
+  .pk-mis .rr{border:0!important;background:${A}!important;color:#fff!important}
+  .pk-mis .bar{border:0!important;background:rgba(31,31,36,.08)!important}
+  .pk-mis .bar i{background:${A}!important}
+  .pk-stamps span.on{background:${A}!important;color:#fff!important}`; };
+  const put = () => { try { let st = document.getElementById('lb-ui'); if (!st) { st = document.createElement('style'); st.id = 'lb-ui'; } st.textContent = css(); document.head.appendChild(st); } catch (e) {} };
+  const prevInit = JE.init;
+  JE.init = function () { const r = prevInit.apply(this, arguments); put(); setTimeout(put, 0); return r; };
+  put();
+})();
