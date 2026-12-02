@@ -7,7 +7,7 @@ p = pathlib.Path(sys.argv[1]); art = pathlib.Path(sys.argv[2]); s = p.read_text(
 if 'VARIANTS_V120' in s: print('skip'); sys.exit()
 def rep(a, b):
     global s; assert s.count(a) == 1, (s.count(a), a[:70]); s = s.replace(a, b)
-POOL = {'red': ['pyramid', 'boulder'], 'blue': ['peak', 'shards'], 'orange': ['spire'], 'green': ['mossyrock'], 'yellow': ['smooth'], 'purple': ['cluster']}
+POOL = {'red': ['pyramid', 'boulder'], 'blue': ['peak'], 'orange': ['spire'], 'green': ['mossyrock'], 'yellow': ['smooth']}  # 12-02 19:07 대표: 여러 개로 갈라진 돌(청석 조각 더미·자갈 더미)은 뺌
 WF = {'pyramid': 0.78, 'boulder': 1.0, 'peak': 0.8, 'shards': 0.95, 'spire': 0.46, 'mossyrock': 0.9, 'smooth': 0.92, 'cluster': 0.85}
 adds, dims = [], []
 for names in POOL.values():

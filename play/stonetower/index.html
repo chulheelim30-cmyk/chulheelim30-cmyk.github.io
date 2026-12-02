@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=123;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=124;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ea">
@@ -2571,6 +2571,22 @@ const RAINBOW = ['#ff6b8b', '#ff9a4d', '#ffcf3f', '#8fdc4a', '#3ec5ff', '#a77bff
 const isSame = (a, b) => !!a && !!b && (a === b || a === 'rainbow' || b === 'rainbow');
 const FEVER_AT = 5, FEVER_SEC = 8;
 if (JE.sketch) { JE.sketch.peek = function () {}; JE.sketch.dash = function () {}; } // CALM_V3: 게임 중 고양이 말풍선(피버다냥 등) 끔
+function wishFx() { /*JUICE_V124*/
+  const top = sy(towerTopY()), x = L.cx + topX();
+  fxStamp('fx_beam', x, top - L.FW * 0.55, L.FW * 1.9, 1.4, { rise: true }); fxFlash(0.35, '255,226,140');
+  for (let i = 0; i < 26; i++) addPart({ k: 'star', a: Math.random() * 6, x: x + (Math.random() - 0.5) * L.FW * 0.9, y: top + Math.random() * L.H * 0.45, vx: (Math.random() - 0.5) * 30, vy: -(160 + Math.random() * 220), r: 4 + Math.random() * 5, col: Math.random() < 0.5 ? '#ffd66b' : '#fff3b8', t: 0, life: 1.2 + Math.random() * 0.6 });
+  const L2 = G.lanterns || (G.lanterns = []);
+  for (let i = 0; i < 6; i++) L2.push({ x: x + (Math.random() - 0.5) * L.FW, y: top, vy: 26 + Math.random() * 22, ph: Math.random() * 6, s: 0.75 + Math.random() * 0.5, born: G.t + i * 0.18 });
+  while (L2.length > 24) L2.shift();
+  JE.audio.tone(784, 0.3, 'sine', 0.08, 1); JE.audio.tone(1175, 0.4, 'sine', 0.06, 1, 0.12); JE.audio.tone(1568, 0.5, 'triangle', 0.05, 1, 0.24);
+}
+function drawLanterns(c) {
+  for (const q of (G.lanterns || [])) { if (G.t < q.born) continue;
+    const a = Math.min(1, (G.t - q.born) * 2), x = q.x + Math.sin(G.t * 0.9 + q.ph) * 10, y = q.y, w = 14 * q.s, h = 18 * q.s;
+    c.save(); c.globalAlpha = 0.9 * a; const g = c.createRadialGradient(x, y, 2, x, y, 34 * q.s); g.addColorStop(0, 'rgba(255,190,90,.55)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 34 * q.s, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffb347'; JE.roundRect(c, x - w / 2, y - h / 2, w, h, 5 * q.s); c.fill(); c.fillStyle = '#fff1c2'; JE.roundRect(c, x - w * 0.25, y - h * 0.3, w * 0.5, h * 0.6, 3 * q.s); c.fill();
+    c.fillStyle = '#c0582b'; c.fillRect(x - w * 0.55, y - h / 2 - 2, w * 1.1, 3); c.fillRect(x - w * 0.55, y + h / 2 - 1, w * 1.1, 3); c.restore(); }
+}
 function fxStamp(key, x, y, w, life, o = {}) { if (!(JE.art && JE.art.has(key))) return; (FX.st || (FX.st = [])).push({ key, x, y, w, life, t: 0, fall: !!o.fall, rise: !!o.rise }); } // FXSTAMP_V4
 const WISHES = ['건강하게 해 주세요', '시험 붙게 해 주세요', '부자 되게 해 주세요', '행복하게 해 주세요', '사랑이 이뤄지게 해 주세요', '가족 모두 평안하게', '여행 가게 해 주세요', '하는 일 잘되게 해 주세요']; // WISH_V2
 const GRADES = [
@@ -2732,7 +2748,7 @@ function layout(W, H) {
 const sy = wy => L.groundY - (wy - G.cam);
 const SHAPE = { yellow: [1.0, 0.30], orange: [1.15, 0.17], red: [0.78, 0.50], purple: [0.62, 0.36], blue: [0.95, 0.39], green: [1.0, 0.33], rainbow: [0.9, 0.41] }; /*SHAPES_V119 [폭, 높이] × 기본 폭*/
 const XD = {x_pyramid:[0.780,0.729],x_boulder:[1.000,0.486],x_peak:[0.750,0.780],x_shards:[0.950,0.777],x_spire:[0.376,0.780],x_mossyrock:[0.900,0.599],x_smooth:[0.920,0.558],x_cluster:[0.850,0.592]}; /*VARIANTS_V120*/
-const POOL = {red:['slab_red','x_pyramid','x_boulder'],blue:['slab_blue','x_peak','x_shards'],orange:['slab_orange','x_spire'],green:['slab_green','x_mossyrock'],yellow:['slab_yellow','x_smooth'],purple:['slab_purple','x_cluster'],rainbow:['slab_rainbow']};
+const POOL = {red:['slab_red','x_pyramid','x_boulder'],blue:['slab_blue','x_peak'],orange:['slab_orange','x_spire'],green:['slab_green','x_mossyrock'],yellow:['slab_yellow','x_smooth'],purple:['slab_purple'],rainbow:['slab_rainbow']};
 const artOf = fl => (fl && fl.art) || 'slab_' + (fl && fl.type);
 const pickArt = t => { const a = POOL[t] || ['slab_' + t]; return a[Math.floor(G.rng() * a.length)]; };
 const dimsOf = fl => { const sh = (fl && fl.art && XD[fl.art]) || (fl && SHAPE[fl.type]) || [1, 0.36]; return [L.FW * sh[0], L.FW * sh[1]]; };
@@ -2854,7 +2870,7 @@ function land(f) {
 
   const st = stability(G.floors);
   if (st.worst > 1) { collapse(st.at); return; }
-  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); } /*WISH_V2*/
+  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); wishFx(); } /*WISH_V2*/
 
   // 점수
   const same = below && isSame(below.type, f.type);
@@ -2881,7 +2897,9 @@ function land(f) {
   if (perfect) {
     G.perfects++; JE.haptic('success'); SND.perfect(G.streak);
     fxHit(0.06); fxZoom(Math.min(0.07, 0.025 + G.streak * 0.008)); fxFlash(0.16);
-    fxStamp('fx_stars', p.x, py - L.FH * 0.2, L.FW * 1.25, 0.55); /*FXSTAMP_V4: 방울·별 입자 대신*/
+    fxStamp('fx_stars', p.x, py - L.FH * 0.2, L.FW * (1.25 + Math.min(G.streak, 6) * 0.12), 0.55 + Math.min(G.streak, 6) * 0.05); /*FXSTAMP_V4*/
+    if (G.streak >= 2) { fxRing(p.x, py, '#ffd66b', L.FW * (0.9 + G.streak * 0.12), 8, 0.5); for (let i = 0; i < 6 + G.streak * 2; i++) addPart({ k: 'star', a: Math.random() * 6, x: p.x, y: py, vx: (Math.random() - 0.5) * 420, vy: -(120 + Math.random() * 260), r: 4 + Math.random() * 4, col: '#ffe27a', t: 0, life: 0.7 }); }
+    if (G.streak >= 5) G.goldEdge = 0.55;
     if (G.feverT === FEVER_SEC) { /* 피버 연출이 대신 */ }
     else if (G.streak % 3 !== 0) fxPop(G.streak > 1 ? `꾹! x${G.streak}` : '꾹!', p.x, p.y - 40, { size: 40 + Math.min(G.streak, 6) * 3, c1: '#e8fbff', c2: '#3ec5ff' });
     else straighten();
@@ -2900,6 +2918,7 @@ function land(f) {
   if (f.type === 'rainbow') RAINBOW.forEach(col => fxDrops(p.x, py, col, 4, 460));
   if (f.gold) { if (perfect) { JE.kit.lucky('황금 꾹! +100', p.x, p.y - 120); fxConfetti(30); fxDrops(p.x, py, '#ffd23f', 24, 560); } else fxPop('황금 +30', p.x, p.y - 120, { size: 26, c1: '#fffbe0', c2: '#ffc21f', life: 0.9 }); }
   // 내 최고 높이 넘기기
+  if (G.bestH > 2 && G.floors.length === G.bestH - 1 && !G.nearBest) { G.nearBest = true; fxPop('최고 기록까지 1단!', L.cx, L.H * 0.36, { big: 1, group: 'near', size: 34, c1: '#fff', c2: '#ff7a3d', life: 1.2 }); fxSlow(0.35, 0.45); JE.haptic('heavy'); try { JE.audio.tone(60, 0.18, 'sine', 0.35, 0.6); JE.audio.tone(60, 0.18, 'sine', 0.35, 0.6, 0.28); } catch (e) {} }
   if (G.bestH > 0 && G.floors.length === G.bestH + 1 && !G.passedBest) {
     G.passedBest = true; JE.sfx.fanfare(); JE.haptic('success'); JE.shake.add(8);
     fxSlow(0.5, 0.3); fxFlash(0.4, '255,220,90'); fxConfetti(70); fxZoom(0.08);
@@ -2948,7 +2967,7 @@ function collapse(at) {
 async function start(mode) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   G.mode = mode; G.rng = mode === 'daily' ? JE.rng(JE.todaySeed()) : Math.random;
-  Object.assign(G, { state: 'play', topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0) });
+  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0) });
   G.sway.v = 0; G.sway.vel = 0; G.trail = [];
   FX.parts = []; FX.pops = []; FX.rings = []; FX.flash = 0; FX.zoom = 0; FX.slow = 0; FX.hit = 0;
   spawnMover();
@@ -3051,6 +3070,7 @@ function update(rdt) {
   G.scoreShown += (G.score - G.scoreShown) * Math.min(1, dt * 12);
   G.cam += (G.camT - G.cam) * Math.min(1, dt * 4);
   JE.spring(G.sway, 0, dt, 38, 3.2);
+  for (const q of (G.lanterns || [])) { if (G.t < q.born) continue; q.y -= q.vy * dt; if (q.y < L.top + 70) { q.y = L.H * (0.55 + Math.random() * 0.2); q.x = L.W * (0.1 + Math.random() * 0.8); q.vy = 14 + Math.random() * 12; } }
   G.floors.forEach(f => JE.spring(f.sq, 1, dt, 260, 9));
   G.cards.forEach(c => { c.pop = Math.max(0, c.pop - dt * 4); });
   const st = G.floors.length ? stability(G.floors) : { worst: 0 };
@@ -3217,6 +3237,8 @@ function drawFloor(c, fl, cx, cy, opt = {}) {
 
 function render(c) {
   if (JE.art && JE.art.has('bg_mtn')) { const k = Math.max(L.W / 756, L.H / 1344); JE.art.draw(c, 'bg_mtn', L.W / 2, L.H / 2, 756 * k, 1344 * k); c.fillStyle = 'rgba(255,251,242,.42)'; c.fillRect(0, 0, L.W, L.H); } else { JE.bg(c); drawSkyline(c); } /*MTNBG_V1*/
+  drawLanterns(c);
+  if (G.goldEdge > 0) { c.save(); c.globalAlpha = G.goldEdge; c.lineWidth = 16; c.strokeStyle = '#ffd66b'; c.shadowColor = '#ffcf4a'; c.shadowBlur = 30; c.strokeRect(0, 0, L.W, L.H); c.restore(); G.goldEdge = Math.max(0, G.goldEdge - 0.02); }
   const zk = 1 + FX.zoom; c.save(); c.translate(L.cx, L.H * 0.55); c.scale(zk, zk); c.translate(-L.cx, -L.H * 0.55);
   if (G.feverT > 0) { // 피버: 화면 가장자리 무지개 빛
     const a = Math.min(1, G.feverT) * (0.18 + Math.sin(G.t * 6) * 0.06);
@@ -3301,6 +3323,7 @@ function render(c) {
     if (G.mover.gold) { const gx = L.cx + G.mover.x, gy = sy(G.mover.yWorld) - L.FH / 2, gr = L.FW * (0.62 + Math.sin(G.t * 8) * 0.05); c.save(); const gg = c.createRadialGradient(gx, gy, gr * 0.3, gx, gy, gr); gg.addColorStop(0, 'rgba(255,214,60,.55)'); gg.addColorStop(1, 'rgba(255,214,60,0)'); c.fillStyle = gg; c.beginPath(); c.arc(gx, gy, gr, 0, Math.PI * 2); c.fill(); c.restore(); }
     drawFloor(c, { type: mtype, art: G.cards[G.pick].art, lit: 3, sq: G.mover.sq, idx: n }, L.cx + G.mover.x, sy(G.mover.yWorld), { preview: true, glow: same || G.mover.gold ? 0.7 : 0 });
   }
+  if (G.falling) { const fx0 = L.cx + G.falling.x, fy0 = sy(G.falling.y); c.save(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.lineCap = 'round'; for (let i = -2; i <= 2; i++) { const xx = fx0 + i * L.FW * 0.18, ln = 18 + Math.min(40, G.falling.vy / 40); c.beginPath(); c.moveTo(xx, fy0 - L.FW * 0.3 - ln); c.lineTo(xx, fy0 - L.FW * 0.3); c.stroke(); } c.restore(); }
   if (G.falling) drawFloor(c, { type: G.falling.type, art: G.falling.art, lit: 3, idx: n, sq: { v: 1 + Math.min(0.22, G.falling.vy / 6000) } }, L.cx + G.falling.x, sy(G.falling.y), { preview: true });
   fxRenderWorld(c);
   c.restore(); // 줌 끝
