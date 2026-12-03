@@ -1838,7 +1838,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
     const F = { state: 'home', continued: 0, o }; // continued = 이번 판 이어하기 횟수 (최대 K.CONT_MAX)
     F.home = function () {
       F.state = 'home'; o.onHome && o.onHome();
-      const btns = [{ label: '시작하기', onClick: () => F.start() }];
+      const btns = [...(o.homeTop ? o.homeTop(F) : []), { label: o.startLabel ? o.startLabel() : '시작하기', cls: o.homeTop && o.homeTop(F).length ? 'alt' : '', onClick: () => F.start() }]; /*MISSION_V139*/
       if (o.homeButtons) btns.push(...o.homeButtons(F));
       btns.push({ label: '랭킹 보기', cls: 'ghost', onClick: () => F.rank() });
       const hm = JE.ui.modal(B.homeHTML({ title: o.title, desc: o.desc, best: JE.best.get('main'), colors: o.colors || B.JELLY.slice(0, 5), extra: K.meta.homeExtra() }), btns);
@@ -2580,7 +2580,7 @@ const canvas = document.getElementById('c');
 const COLS = 5, ROWS = 7, MAXLV = 12; // 12단계 (법률 검토 11-22: 11단계+마지막 큰 것 구조를 피함)
 const STONE = -1, WILD = -2; // 굳은 떡, 찰떡
 const FEVER_DROPS = 8, COMBO_GRACE = 1, FEVER_EVERY = 6;
-const FORK_COMBO = 10, FORK_MAX = 2, FORK_FIRST = 8; // v2: 포크는 콤보 10마다 1개, 최대 2개
+const FORK_COMBO = 8, FORK_MAX = 3, FORK_FIRST = 5; // FORK_V133: 시작 1개, 콤보 5 첫 포크 후 8마다, 새 단계 5·7·9·11 보너스, 최대 3개
 const TT = [null,
   // 12-02 대표: 시대별 유행 디저트 연대기(브랜드 이름 금지, 일반 이름만)
   { n: '대왕 카스테라', c: '#ffd23f' }, { n: '뚱카롱', c: '#ff7aa8' }, { n: '흑당 버블티', c: '#c89a6a' }, { n: '민트초코', c: '#5fd6c0' },
@@ -2628,6 +2628,7 @@ const F = K.flow({
   desc: '디저트를 끌어서 줄을 고르고 떨어뜨려요.<br>같은 디저트가 닿으면 <b style="color:#ffd23f">합체!</b> 3개면 <b style="color:#ff9ad5">두 단계</b><br>합체를 이으면 <b style="color:#36d6a0">콤보</b>, 6콤보면 <b style="color:#ffd23f">디저트 타임</b><br>꽉 차기 전에 <b style="color:#7ee0ff">다음 유행</b>까지!',
   onHome: () => demo(),
   onStart: () => reset(),
+  homeTop: F => msHomeButtons(F), startLabel: () => (MISSION_ON ? '최고 점수 도전' : '시작하기'),
   onRevive: revive,
   continueDesc: '광고를 보면 위쪽 두 줄을 비우고<br>포크 1개를 더 받아요.',
   scoreGoals: [3000, 10000, 30000],
@@ -2641,11 +2642,11 @@ const F = K.flow({
   missionStats: () => ({ merges: G.merges, chain: G.maxChain, lv: G.maxLv, combo: G.maxCombo, cracks: G.cracks }),
   score: () => G.score,
   stats: () => [['최고 디저트', TT[G.maxLv].n], ['합체', G.merges], ['최대 연쇄', G.maxChain], ['최대 콤보', G.maxCombo]],
-  tip: () => G.maxChain < 2 ? '디저트가 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.' : G.maxCombo < 5 ? '떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 디저트 타임, 콤보 10에서 포크가 생겨요.' : '낮은 디저트는 구석에 모으고, 높은 디저트는 가운데 아래에 두면 편해요.',
+  tip: () => G.maxChain < 2 ? '디저트가 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.' : G.maxCombo < 5 ? '떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 디저트 타임, 콤보 5와 높은 디저트를 새로 만들 때 포크가 생겨요.' : '낮은 디저트는 구석에 모으고, 높은 디저트는 가운데 아래에 두면 편해요.',
 });
 function reset() {
-  Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 0, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
-    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST });
+  Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 1, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
+    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST, forkAds: 0 });
   G.cur = rollLv(); G.next = rollLv();
 }
 function demo() {
@@ -2766,6 +2767,7 @@ async function resolve(chain, focus) {
     crackAround(grp);
     if (nl > G.maxLv) {
       G.maxLv = nl;
+      if (nl >= 5 && nl % 2 === 1 && G.mallet < FORK_MAX) { G.mallet++; G.forkPulse = G.t + 3; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } /*FORK_V133*/
       if (nl >= 6) G.feast = true;
       if (!G.seen[nl]) { G.seen[nl] = 1; fxStamp('fx_halo', cxp(c), cyp(r) - L.cs * 0.35, L.cs * 2.4, 0.9, { rise: true }); /*FXSTAMP_V109*/ JE.store.set('seen', G.seen); K.pop(`새 디저트! ${TT[nl].n}`, L.W / 2, L.by + L.bh * 0.55, { size: 26, life: 1.5, c1: '#fff', c2: colOf(nl) === 'rainbow' ? '#ff9ad5' : colOf(nl) }); JE.sfx.fanfare(); }
     }
@@ -2854,7 +2856,8 @@ async function drop(col) {
   { const top1 = G.g[0].filter(Boolean).length + G.g[1].filter(Boolean).length;
     if (chain > 0 && top0 >= COLS + 1 && top1 <= top0 - 2) { const eb = 200 * (G.fever ? 2 : 1); G.score += eb; G.escapes = (G.escapes || 0) + 1; K.lucky(`위기 탈출! +${eb}`, L.W / 2, L.by + L.bh * 0.25, { size: 30 }); } }
   G.busy = false;
-  if (F.playing() && G.g[0].every(x => x)) F.fail('쟁반이 꽉 찼어요!', 0.8);
+  if (msAfter()) return;
+  if (F.playing() && G.g[0].every(x => x)) { if (MS.on) msFail('쟁반이 꽉 찼어요!'); else F.fail('쟁반이 꽉 찼어요!', 0.8); }
 }
 // 찰떡: 닿은 떡 중 가장 크게 합쳐지는 쪽 떡으로 변신
 function becomeWild(r, c) {
@@ -2874,10 +2877,120 @@ async function smash(r, c) {
   G.g[r][c] = null;
   const moved = await gravity(); await resolve(0, moved);
   G.busy = false;
-  if (F.playing() && G.g[0].every(x => x)) F.fail('쟁반이 꽉 찼어요!', 0.8);
+  if (msAfter()) return;
+  if (F.playing() && G.g[0].every(x => x)) { if (MS.on) msFail('쟁반이 꽉 찼어요!'); else F.fail('쟁반이 꽉 찼어요!', 0.8); }
 }
 
+
+/* ---------------- 미션 깨기 모드 (MISSION_V139) ---------------- */
+var MISSION_ON = true;
+var MS = { on: false, lv: 1, goal: null, limit: 0, bonus: 0, adUsed: false, clears: 0, done: false };
+var MS_BASE = { 4: 12, 5: 22, 6: 36, 7: 60, 8: 105, 9: 160, 10: 230 };
+function msLoad() { const d = JE.store.get('msn', null); return d && d.lv ? d : { lv: 1, stars: {} }; }
+function msSave(d) { JE.store.set('msn', d); }
+function msGoal(n) {
+  const k = (n - 1) % 3, i = Math.floor((n - 1) / 3);
+  if (k === 0) { const T = Math.min(10, 4 + Math.floor(i / 2)); const slack = i % 2 === 0 ? 1.5 : 1.25; return { type: 'tier', T, limit: Math.ceil(MS_BASE[T] * slack) }; }
+  if (k === 1) { const M = 8 + i * 4; return { type: 'merge', M, limit: Math.ceil(M / 0.75 * (1.45 - Math.min(0.35, i * 0.03))) }; }
+  const D = 15 + i * 5; return { type: 'score', S: Math.round(8 * D * D / 100) * 100, limit: Math.ceil(D * (1.4 - Math.min(0.3, i * 0.03))) };
+}
+function msText(g, short) {
+  if (g.type === 'tier') return short ? `${TT[g.T].n} 만들기` : `<b>${TT[g.T].n}</b> 만들기`;
+  if (g.type === 'merge') return short ? `합체 ${g.M}번` : `합체 <b>${g.M}번</b> 하기`;
+  return short ? `${g.S.toLocaleString()}점` : `<b>${g.S.toLocaleString()}점</b> 내기`;
+}
+function msProg(g) {
+  if (g.type === 'tier') return [Math.min(G.maxLv, g.T), g.T];
+  if (g.type === 'merge') return [Math.min(G.merges, g.M), g.M];
+  return [Math.min(Math.round(G.score), g.S), g.S];
+}
+function msMet(g) { const [a, b] = msProg(g); return a >= b; }
+function msLeft() { return MS.limit + MS.bonus - (G.drops | 0); }
+function msStars() { const r = msLeft() / MS.limit; return r >= 0.35 ? 3 : r >= 0.15 ? 2 : 1; }
+function msCss() { if (document.getElementById('ms-css')) return; const s = document.createElement('style'); s.id = 'ms-css'; s.textContent = '.je-card .ms-st{font-size:48px!important;line-height:1.1;color:#F5B400!important;letter-spacing:6px;margin:6px 0 2px}.je-card .ms-st span{color:#E9DFD2!important}'; document.head.appendChild(s); }
+function msHomeButtons(F) {
+  if (!MISSION_ON) return [];
+  const d = msLoad();
+  return [{ label: `미션 깨기 <small style="opacity:.85">· Lv.${d.lv}</small>`, onClick: () => msMap() }];
+}
+function msMap() {
+  const d = msLoad(), cur = d.lv, from = Math.max(1, cur - 5), to = from + 11;
+  let cells = '';
+  for (let n = from; n <= to; n++) {
+    const s = d.stars[n] | 0, lock = n > cur, now = n === cur;
+    cells += `<div class="ms-c${lock ? ' lk' : ''}${now ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${s ? '★'.repeat(s) + '☆'.repeat(3 - s) : (now ? '도전!' : '')}</i></div>`;
+  }
+  const g = msGoal(cur);
+  const css = `<style>.ms-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px}.ms-c{background:#F6EEE3;border-radius:14px;padding:8px 0 6px;cursor:pointer}.ms-c b{display:block;font-size:18px;font-weight:900;color:#4A3B33}.ms-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px;letter-spacing:-1px}.ms-c.now{background:#F27A9B}.ms-c.now b,.ms-c.now i{color:#fff}.ms-c.lk{opacity:.45;cursor:default}.ms-goal{background:#FFF6EA;border-radius:14px;padding:10px;margin-top:6px;font-size:15px;color:#4A3B33}</style>`;
+  const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="ms-g">${cells}</div><div class="ms-goal">Lv.${cur} · ${msText(g)}<br><small>떨어뜨리기 ${g.limit}번 안에</small></div>`, [
+    { label: `Lv.${cur} 시작`, onClick: () => msStart(cur) },
+    { label: '처음으로', cls: 'ghost', onClick: () => F.home() },
+  ]);
+  m.el.querySelectorAll('.ms-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); msStart(n); }; });
+}
+function msStart(n) {
+  MS.on = true; MS.lv = n; MS.goal = msGoal(n); MS.limit = MS.goal.limit; MS.bonus = 0; MS.adUsed = false; MS.done = false;
+  F.start();
+  K.pop(`Lv.${n}`, L.W / 2, L.by + L.bh * 0.32, { size: 40, life: 1.6 });
+  K.pop(`${msText(MS.goal, true)} · ${MS.limit}번 안에`, L.W / 2, L.by + L.bh * 0.32 + 44, { size: 22, life: 1.8, c1: '#fff', c2: '#F27A9B' });
+}
+function msBadges() {
+  const [a, b] = msProg(MS.goal), left = msLeft();
+  const pr = MS.goal.type === 'tier' ? (G.maxLv >= MS.goal.T ? '완료!' : `지금 ${TT[G.maxLv].n}`) : `${a.toLocaleString()}/${b.toLocaleString()}`;
+  return [{ t: `Lv.${MS.lv} ${msText(MS.goal, true)} · ${pr}`, fg: BC.pink }, { t: `남은 ${Math.max(0, left)}번`, fg: left <= 5 ? '#ff5d7a' : BC.soda }];
+}
+function msAfter() { // 떨어뜨리기·포크가 끝날 때마다
+  if (!MS.on || MS.done || !F.playing()) return false;
+  if (msMet(MS.goal)) { msClear(); return true; }
+  if (msLeft() <= 0) { msFail('떨어뜨리기를 다 썼어요'); return true; }
+  return false;
+}
+function msClear() {
+  MS.done = true; F.state = 'clear'; MS.clears++;
+  const stars = msStars(), d = msLoad(), n = MS.lv;
+  d.stars[n] = Math.max(d.stars[n] | 0, stars); if (n >= d.lv) d.lv = n + 1; msSave(d);
+  msCss(); JE.sfx.fanfare(); JE.haptic('success'); K.confetti(90);
+  const due = MS.clears % 2 === 0 && (Date.now() - K.ad.lastInter) / 1000 >= K.AD.MIN_GAP;
+  setTimeout(() => {
+    JE.ui.modal(`<h2>Lv.${n} 클리어!</h2><div class="ms-st">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div><p>남은 떨어뜨리기 ${Math.max(0, msLeft())}번 · ${Math.round(G.score).toLocaleString()}점</p>`, [
+      { label: due ? '다음 레벨 <small style="opacity:.7">(광고 후 시작)</small>' : '다음 레벨', onClick: async () => { if (due) await K.showInter(); msStart(n + 1); } },
+      { label: stars < 3 ? '다시 하기 (별 더 받기)' : '다시 하기', cls: 'ghost', onClick: () => msStart(n) },
+      { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; msMap(); } },
+    ]);
+  }, 900);
+}
+function msFail(title) {
+  MS.done = true; F.state = 'fail'; JE.haptic('error'); JE.sfx.over && JE.sfx.over();
+  const [a, b] = msProg(MS.goal), full = title.indexOf('꽉') >= 0;
+  const left = MS.goal.type === 'tier' ? `목표: ${TT[MS.goal.T].n} (지금 ${TT[G.maxLv].n})` : `${a.toLocaleString()} / ${b.toLocaleString()}`;
+  setTimeout(() => {
+    const btns = [];
+    if (full) btns.push({ label: '광고 보고 이어하기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('continue')) { MS.done = false; F.state = 'play'; JE.sfx.coin(); revive(); } else msFail(title); } });
+    else if (!MS.adUsed) btns.push({ label: '광고 보고 +5번', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('moves')) { MS.adUsed = true; MS.bonus += 5; MS.done = false; F.state = 'play'; JE.sfx.coin(); K.pop('+5번!', L.W / 2, L.by + L.bh * 0.4, { size: 34 }); } else msFail(title); } });
+    btns.push({ label: '다시 하기', onClick: () => msStart(MS.lv) });
+    btns.push({ label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; msMap(); } });
+    JE.ui.modal(`<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${left}</p>`, btns);
+  }, 700);
+}
+(function () { // 미션 중 '그만하기'는 기록 없이 지도로
+  const over0 = F.over;
+  F.over = function () { if (MS.on) { MS.on = false; F.state = 'home'; msMap(); return; } return over0.apply(this, arguments); };
+  const home0 = F.home;
+  F.home = function () { MS.on = false; return home0.apply(this, arguments); };
+})();
+
 /* ---------------- 입력 ---------------- */
+const FORK_AD_MAX = 2; /*FORKAD_V134*/
+function forkAd() {
+  if ((G.forkAds | 0) >= FORK_AD_MAX) { JE.ui.toast('콤보 5를 잇거나 더 높은 디저트를 만들면 포크가 생겨요'); return; }
+  if (G.busy) return; G.busy = true;
+  const done = () => { G.busy = false; };
+  JE.ui.modal(`<h2>포크가 없어요</h2><p>광고를 보면 포크 1개를 받아요.<br>이번 판 ${FORK_AD_MAX - (G.forkAds | 0)}번 남음</p>`, [
+    { label: '광고 보고 포크 받기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('fork')) { G.forkAds = (G.forkAds | 0) + 1; G.mallet = Math.min(FORK_MAX, G.mallet + 1); G.forkPulse = G.t + 3; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } done(); } },
+    { label: '닫기', cls: 'ghost', onClick: done },
+  ]);
+}
+
 let pr = { x: -99, y: -99, w: 0, h: 0 };
 const malletRect = () => ({ x: L.W / 2 - 70, y: L.toolY - 22, w: 140, h: 44 });
 let dragging = false;
@@ -2885,7 +2998,7 @@ JE.input.on({
   down(p) {
     if (F.state === 'play' && K.hit(pr, p)) { F.pause(); return; }
     if (!F.playing()) return;
-    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else JE.ui.toast('콤보 10을 만들면 포크가 생겨요'); return; }
+    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else forkAd(); return; } /*FORKAD_V134*/
     if (G.malletOn) {
       const c = Math.floor((p.x - L.bx) / L.cs), r = Math.floor((p.y - L.by) / L.cs);
       if (r >= 0 && r < ROWS && c >= 0 && c < COLS && G.g[r][c]) smash(r, c); else { G.malletOn = false; }
@@ -3019,11 +3132,11 @@ function render(c) {
       c.font = B.font(14, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = B.INK; c.fillText('막힐 땐 포크를 써 보세요!', m.x + m.w / 2, by + bh / 2 + 1); }
     c.font = B.font(15, 900); c.textAlign = 'center'; c.fillStyle = (G.mallet > 0 && !on) ? '#FFFFFF' : (on ? B.INK : '#B3A499');
     const hasM = JE.art && JE.art.draw(c, 'tteok_mallet', m.x + 24, m.y + m.h / 2 + (on ? 3 : 0), m.h * 0.95, m.h * 0.95, { rot: on ? Math.sin(G.t * 10) * 0.3 : -0.2 }); // 11-23
-    c.fillText(on ? '콕 찍을 디저트를 눌러요' : `포크 ${G.mallet}개`, m.x + m.w / 2 + (hasM ? 12 : 0), m.y + m.h / 2 + (on ? 3 : 0));
+    c.fillText(on ? '콕 찍을 디저트를 눌러요' : (G.mallet > 0 || (G.forkAds | 0) >= FORK_AD_MAX ? `포크 ${G.mallet}개` : '광고 보고 포크'), m.x + m.w / 2 + (hasM ? 12 : 0), m.y + m.h / 2 + (on ? 3 : 0));
   }
   if (F.state !== 'home') {
     pr = K.hud(c, G.shown, G.best || 0);
-    K.badges(c, [{ t: `최고 ${TT[G.maxLv].n}`, fg: colOf(G.maxLv) === 'rainbow' ? BC.pink : colOf(G.maxLv) }, { t: `합체 ${G.merges}`, fg: BC.soda }], K.rowY() + 24);
+    K.badges(c, MS.on ? msBadges() : [{ t: `최고 ${TT[G.maxLv].n}`, fg: colOf(G.maxLv) === 'rainbow' ? BC.pink : colOf(G.maxLv) }, { t: `합체 ${G.merges}`, fg: BC.soda }], K.rowY() + 24);
   }
 }
 
@@ -3053,5 +3166,5 @@ F.home();
 window.__G = G; window.__F = F; window.__L = L; window.__drop = drop;
 })();
 </script>
-</body>
+<style id="lbfont-v137">html body .je-ov *,html body .je-card *,html body .je-btn,html body .lb-fb,html body .je-toast,html body .je-rank *{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif!important}</style></body>
 </html>
