@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=133;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=134;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2764,7 +2764,7 @@ const F = K.flow({
 });
 function reset() {
   Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 1, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
-    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST });
+    combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST, forkAds: 0 });
   G.cur = rollLv(); G.next = rollLv();
 }
 function demo() {
@@ -2998,6 +2998,17 @@ async function smash(r, c) {
 }
 
 /* ---------------- 입력 ---------------- */
+const FORK_AD_MAX = 2; /*FORKAD_V134*/
+function forkAd() {
+  if ((G.forkAds | 0) >= FORK_AD_MAX) { JE.ui.toast('콤보 5를 잇거나 더 높은 디저트를 만들면 포크가 생겨요'); return; }
+  if (G.busy) return; G.busy = true;
+  const done = () => { G.busy = false; };
+  JE.ui.modal(`<h2>포크가 없어요</h2><p>광고를 보면 포크 1개를 받아요.<br>이번 판 ${FORK_AD_MAX - (G.forkAds | 0)}번 남음</p>`, [
+    { label: '광고 보고 포크 받기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('fork')) { G.forkAds = (G.forkAds | 0) + 1; G.mallet = Math.min(FORK_MAX, G.mallet + 1); G.forkPulse = G.t + 3; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } done(); } },
+    { label: '닫기', cls: 'ghost', onClick: done },
+  ]);
+}
+
 let pr = { x: -99, y: -99, w: 0, h: 0 };
 const malletRect = () => ({ x: L.W / 2 - 70, y: L.toolY - 22, w: 140, h: 44 });
 let dragging = false;
@@ -3005,7 +3016,7 @@ JE.input.on({
   down(p) {
     if (F.state === 'play' && K.hit(pr, p)) { F.pause(); return; }
     if (!F.playing()) return;
-    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else JE.ui.toast('콤보 5를 잇거나 더 높은 디저트를 만들면 포크가 생겨요'); return; }
+    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else forkAd(); return; } /*FORKAD_V134*/
     if (G.malletOn) {
       const c = Math.floor((p.x - L.bx) / L.cs), r = Math.floor((p.y - L.by) / L.cs);
       if (r >= 0 && r < ROWS && c >= 0 && c < COLS && G.g[r][c]) smash(r, c); else { G.malletOn = false; }
@@ -3139,7 +3150,7 @@ function render(c) {
       c.font = B.font(14, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = B.INK; c.fillText('막힐 땐 포크를 써 보세요!', m.x + m.w / 2, by + bh / 2 + 1); }
     c.font = B.font(15, 900); c.textAlign = 'center'; c.fillStyle = (G.mallet > 0 && !on) ? '#FFFFFF' : (on ? B.INK : '#B3A499');
     const hasM = JE.art && JE.art.draw(c, 'tteok_mallet', m.x + 24, m.y + m.h / 2 + (on ? 3 : 0), m.h * 0.95, m.h * 0.95, { rot: on ? Math.sin(G.t * 10) * 0.3 : -0.2 }); // 11-23
-    c.fillText(on ? '콕 찍을 디저트를 눌러요' : `포크 ${G.mallet}개`, m.x + m.w / 2 + (hasM ? 12 : 0), m.y + m.h / 2 + (on ? 3 : 0));
+    c.fillText(on ? '콕 찍을 디저트를 눌러요' : (G.mallet > 0 || (G.forkAds | 0) >= FORK_AD_MAX ? `포크 ${G.mallet}개` : '광고 보고 포크'), m.x + m.w / 2 + (hasM ? 12 : 0), m.y + m.h / 2 + (on ? 3 : 0));
   }
   if (F.state !== 'home') {
     pr = K.hud(c, G.shown, G.best || 0);
