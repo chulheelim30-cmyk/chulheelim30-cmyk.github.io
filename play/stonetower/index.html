@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=134;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=135;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2936,6 +2936,62 @@ function stability(floors) {
   return { worst, at };
 }
 
+
+/* ---------------- 아이템 (ITEMS_V135) ---------------- */
+const ITEM_MAX = 2;
+const ITEMS = [
+  { k: 'itS', name: '똑바로', ad: 'adS', col: '#3ec5ff' },
+  { k: 'itA', name: '꾹×3', ad: 'adA', col: '#ffb020' },
+];
+function itemRect(i) {
+  const s = JE.safe, w = Math.min(132, (L.W - 48) / 2), h = 40;
+  return { x: i === 0 ? 16 + s.left : L.W - 16 - s.right - w, y: L.trayY - h - 10, w, h };
+}
+function itemGive(i, why) {
+  const it = ITEMS[i]; if ((G[it.k] | 0) >= ITEM_MAX) return;
+  G[it.k] = (G[it.k] | 0) + 1; G.itPulse = G.itPulse || [0, 0]; G.itPulse[i] = G.t + 2.5;
+  const r = itemRect(i); fxPop(`${it.name} +1`, r.x + r.w / 2, r.y - 14, { size: 22, c1: '#fff', c2: it.col, life: 1 }); JE.sfx.coin();
+}
+function itemUse(i) {
+  const it = ITEMS[i];
+  if ((G[it.k] | 0) <= 0) {
+    if ((G[it.ad] | 0) >= 1) { JE.ui.toast('10단마다 아이템이 생겨요'); return; }
+    const prev = G.state; G.state = 'item-ad';
+    JE.ui.modal(`<h2>${it.name}</h2><p>${i === 0 ? '돌탑 전체를 가운데로 똑바로 세워요.' : '다음 돌 3개가 무조건 꾹! 들어가요.'}<br>광고를 보면 바로 써요. (이번 판 1번)</p>`, [
+      { label: `광고 보고 ${it.name}`, cls: 'ad', onClick: async () => { const ok = await JE.ads.rewarded(i === 0 ? 'straight' : 'perfect3'); G.state = prev; if (ok) { G[it.ad] = 1; G[it.k] = (G[it.k] | 0) + 1; itemUse(i); } } },
+      { label: '닫기', cls: 'ghost', onClick: () => { G.state = prev; } },
+    ]);
+    return;
+  }
+  G[it.k]--;
+  if (i === 0) {
+    G.floors.forEach((fl, j) => JE.tweens.to(fl, { x: 0 }, 0.6, 'outBack', j * 0.012));
+    G.sway.v = 0; G.sway.vel = 0;
+    JE.sfx.fanfare(); JE.haptic('heavy'); fxFlash(0.3, '255,240,170'); fxZoom(0.06);
+    fxPop('돌탑이 똑바로!', L.cx, L.H * 0.36, { big: 1, group: 'its' + G.t, size: 40, c1: '#e8fbff', c2: '#3ec5ff', life: 1.2 });
+  } else {
+    G.autoPerf = 3; JE.sfx.select(6); JE.haptic('success');
+    fxPop('다음 3개는 무조건 꾹!', L.cx, L.H * 0.36, { big: 1, group: 'ita' + G.t, size: 34, c1: '#fff6c8', c2: '#f0a500', life: 1.2 });
+  }
+}
+function drawItems(c) {
+  if (G.state !== 'play' && G.state !== 'item-ad') return;
+  for (let i = 0; i < 2; i++) {
+    const it = ITEMS[i], r = itemRect(i), n = G[it.k] | 0, adOk = n <= 0 && (G[it.ad] | 0) < 1;
+    const live = i === 1 && (G.autoPerf | 0) > 0;
+    if (n <= 0 && !live && G.floors.length < 5) continue; // 처음 5단은 광고 버튼 숨김
+    const pulse = G.itPulse && G.itPulse[i] > G.t ? 1 + Math.sin(G.t * 12) * 0.05 : 1;
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.scale(pulse, pulse);
+    c.globalAlpha = n > 0 || adOk || live ? 1 : 0.45;
+    c.fillStyle = n > 0 || live ? it.col : '#fffdf6'; JE.roundRect(c, -r.w / 2, -r.h / 2, r.w, r.h, r.h / 2); c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#2b2b2b'; JE.roundRect(c, -r.w / 2, -r.h / 2, r.w, r.h, r.h / 2); c.stroke();
+    c.fillStyle = n > 0 || live ? '#fff' : '#2b2b2b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 ${adOk ? 12 : 14}px ${JE.FONT}`;
+    c.fillText(live ? `꾹 ${G.autoPerf}번 남음` : adOk ? `광고 보고 ${it.name}` : `${it.name} ${n}`, 0, 1);
+    c.restore();
+  }
+}
+
 /* ---------------- 입력 ---------------- */
 function cardRect(i) {
   const s = JE.safe, gap = 12, w = (L.W - s.left - s.right - 32 - gap) / 2, h = 70;
@@ -2958,6 +3014,7 @@ JE.input.on({
       G.drag = { i, y0: p.y, y: p.y };
       return;
     }
+    for (let i = 0; i < 2; i++) if (inRect(p, itemRect(i)) && ((G[ITEMS[i].k] | 0) > 0 || G.floors.length >= 5)) { if (!G.falling) itemUse(i); return; } /*ITEMS_V135*/
     if (p.y < L.trayY) drop();
   },
   move(p) { if (G.drag) { G.drag.y = p.y; } },
@@ -2984,7 +3041,8 @@ function land(f) {
   // 꾹 판정 폭도 높이 올라갈수록 좁아짐 (처음 8단은 8%→5%로 넉넉하게, 그 뒤 5% → 30단 이후 3%) [11-24]
   const nF = G.floors.length;
   const perfectTol = Math.max(4, L.FW * (nF < 8 ? 0.08 - nF * 0.00375 : 0.05 - Math.min(0.02, nF * 0.0007)));
-  const perfect = Math.abs(dx) <= perfectTol;
+  const forced = (G.autoPerf | 0) > 0; if (forced) G.autoPerf--; /*ITEMS_V135*/
+  const perfect = forced || Math.abs(dx) <= perfectTol;
   if (perfect) dx = 0;
   const x = supX + dx;
   const ov = 1 - Math.abs(dx) / L.FW;
@@ -2997,7 +3055,7 @@ function land(f) {
 
   const st = stability(G.floors);
   if (st.worst > 1) { collapse(st.at); return; }
-  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); wishFx(); } /*WISH_V2*/
+  if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); wishFx(); itemGive(n % 2 === 1 ? 0 : 1); } /*WISH_V2*/ /*ITEMS_V135*/
 
   // 점수
   const same = below && isSame(below.type, f.type);
@@ -3094,7 +3152,7 @@ function collapse(at) {
 async function start(mode) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   G.mode = mode; G.rng = mode === 'daily' ? JE.rng(JE.todaySeed()) : Math.random;
-  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0) });
+  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0), itS: 0, itA: 0, adS: 0, adA: 0, autoPerf: 0, itPulse: [0, 0] });
   G.sway.v = 0; G.sway.vel = 0; G.trail = [];
   FX.parts = []; FX.pops = []; FX.rings = []; FX.flash = 0; FX.zoom = 0; FX.slow = 0; FX.hit = 0;
   spawnMover();
@@ -3497,7 +3555,7 @@ function render(c) {
     c.fillStyle = T.sub; c.font = `700 11px ${JE.FONT}`; c.fillText('3번이면 똑바로', x0 + lw + gap + dotsW + gap, y3);
   }
   // 하단 다음 젤리 고르기
-  JE.brand.tray(c, L.trayY, G.t, L.W, L.H);
+  JE.brand.tray(c, L.trayY, G.t, L.W, L.H); drawItems(c); /*ITEMS_V135*/
   c.font = `700 11px ${JE.FONT}`; c.textAlign = 'center'; c.fillStyle = T.sub;
   c.fillText('화면 톡 · 고른 카드 한 번 더 톡 · 카드 ↑ 밀기', L.cx, L.trayY + 16);
   for (let i = 0; i < G.cards.length; i++) {
