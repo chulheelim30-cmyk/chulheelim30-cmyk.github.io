@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=137;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=138;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2957,7 +2957,7 @@ function itemUse(i) {
   if ((G[it.k] | 0) <= 0) {
     if ((G[it.ad] | 0) >= 1) { JE.ui.toast('10단마다 아이템이 생겨요'); return; }
     const prev = G.state; G.state = 'item-ad';
-    JE.ui.modal(`<h2>${it.name}</h2><p>${i === 0 ? '돌탑 전체를 가운데로 똑바로 세워요.' : '다음 돌 3개가 무조건 꾹! 들어가요.'}<br>광고를 보면 바로 써요. (이번 판 1번)</p>`, [
+    JE.ui.modal(`<h2>${it.name}</h2><p>${i === 0 ? '돌탑 전체를 가운데로 똑바로 세워요.' : '돌 3개가 자동으로 툭·툭·툭, 전부 꾹!'}<br>광고를 보면 바로 써요. (이번 판 1번)</p>`, [
       { label: `광고 보고 ${it.name}`, cls: 'ad', onClick: async () => { const ok = await JE.ads.rewarded(i === 0 ? 'straight' : 'perfect3'); G.state = prev; if (ok) { G[it.ad] = 1; G[it.k] = (G[it.k] | 0) + 1; itemUse(i); } } },
       { label: '닫기', cls: 'ghost', onClick: () => { G.state = prev; } },
     ]);
@@ -2970,9 +2970,27 @@ function itemUse(i) {
     JE.sfx.fanfare(); JE.haptic('heavy'); fxFlash(0.3, '255,240,170'); fxZoom(0.06);
     fxPop('돌탑이 똑바로!', L.cx, L.H * 0.36, { big: 1, group: 'its' + G.t, size: 40, c1: '#e8fbff', c2: '#3ec5ff', life: 1.2 });
   } else {
-    G.autoPerf = 3; JE.sfx.select(6); JE.haptic('success');
-    fxPop('다음 3개는 무조건 꾹!', L.cx, L.H * 0.36, { big: 1, group: 'ita' + G.t, size: 34, c1: '#fff6c8', c2: '#f0a500', life: 1.2 });
+    G.autoPerf = 3; G.autoDrop = 3; JE.sfx.select(6); JE.haptic('success'); setTimeout(autoRun, 350);
+    fxPop('꾹×3!', L.cx, L.H * 0.36, { big: 1, group: 'ita' + G.t, size: 34, c1: '#fff6c8', c2: '#f0a500', life: 1.2 });
   }
+}
+
+function autoRun() { /*AUTO3_V138*/
+  if ((G.autoDrop | 0) <= 0) return;
+  if (G.state === 'pause' || G.state === 'resume' || G.state === 'item-ad') { setTimeout(autoRun, 200); return; }
+  if (G.state !== 'play') { G.autoDrop = 0; return; }
+  const m = G.mover;
+  if (!m || G.falling) { setTimeout(autoRun, 50); return; }
+  m.speed = 0; JE.tweens.to(m, { x: topX() }, 0.15, 'outCubic');
+  setTimeout(() => {
+    if (G.state === 'play' && G.mover === m && !G.falling) {
+      const k = 4 - (G.autoDrop | 0);
+      drop(); G.autoDrop--;
+      fxPop(k < 3 ? '툭!' : '툭!!', L.cx + (k - 2) * 46, L.H * 0.3, { size: 30 + k * 6, c1: '#fff6c8', c2: '#f0a500', life: 0.6 });
+      JE.audio.tone(392 * Math.pow(1.26, k - 1), 0.09, 'triangle', 0.14, 1);
+    }
+    setTimeout(autoRun, 110);
+  }, 170);
 }
 function drawItems(c) { /*ITEMUI_V136*/
   if (G.state !== 'play' && G.state !== 'item-ad') return;
@@ -3040,6 +3058,7 @@ JE.input.on({
     if (G.state !== 'play') return;
     const pr = pauseRect(), pad = 12;
     if (inRect(p, { x: pr.x - pad, y: pr.y - pad, w: pr.w + pad * 2, h: pr.h + pad * 2 })) return pause();
+    if ((G.autoDrop | 0) > 0) return; /*AUTO3_V138*/
     for (let i = 0; i < 2; i++) if (inRect(p, cardRect(i))) {
       // 이미 고른 카드를 한 번 더 누르면 바로 떨어뜨리기 (엄지 한 곳에서 고르기+떨어뜨리기)
       if (G.pick === i) { G.drag = null; drop(); return; }
@@ -3185,7 +3204,7 @@ function collapse(at) {
 async function start(mode) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   G.mode = mode; G.rng = mode === 'daily' ? JE.rng(JE.todaySeed()) : Math.random;
-  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0), itS: 0, itA: 0, adS: 0, adA: 0, autoPerf: 0, itPulse: [0, 0] });
+  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0), itS: 0, itA: 0, adS: 0, adA: 0, autoPerf: 0, autoDrop: 0, itPulse: [0, 0] });
   G.sway.v = 0; G.sway.vel = 0; G.trail = [];
   FX.parts = []; FX.pops = []; FX.rings = []; FX.flash = 0; FX.zoom = 0; FX.slow = 0; FX.hit = 0;
   spawnMover();
