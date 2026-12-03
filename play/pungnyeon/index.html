@@ -3020,7 +3020,9 @@ async function cbClaim() {
   if (r && r.code) { localStorage.setItem('pa2_cbcode', r.code); if (r.no) localStorage.setItem('pa2_cbno', r.no); }
   return r;
 }
+const COLORING_ON = false; // 12-03 보류(사용자). 도안 새로 만든 뒤 true
 function cbShow() {
+  if (!COLORING_ON) return;
   cbClaim().then(r => {
     if (!r || !r.code) return; const old = document.getElementById('cbov'); if (old) old.remove();
     const o = document.createElement('div'); o.className = 'ov'; o.id = 'cbov'; o.style.background = 'rgba(20,14,50,.55)'; o.style.zIndex = 9;
