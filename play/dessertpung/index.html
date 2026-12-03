@@ -3033,19 +3033,20 @@ function msHomeButtons(F) {
   return [{ label: `미션 깨기 <small style="opacity:.85">· Lv.${d.lv}</small>`, onClick: () => msMap() }];
 }
 function msMap() {
-  const d = msLoad(), cur = d.lv, from = Math.max(1, cur - 5), to = from + 11;
+  const d = msLoad(), cur = d.lv, from = 1, to = cur + 3; /*MSALL_V145*/
   let cells = '';
   for (let n = from; n <= to; n++) {
     const s = d.stars[n] | 0, lock = n > cur, now = n === cur;
     cells += `<div class="ms-c${lock ? ' lk' : ''}${now ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${s ? '★'.repeat(s) + '☆'.repeat(3 - s) : (now ? '도전!' : '')}</i></div>`;
   }
   const g = msGoal(cur);
-  const css = `<style>.ms-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px}.ms-c{background:#F6EEE3;border-radius:14px;padding:8px 0 6px;cursor:pointer}.ms-c b{display:block;font-size:18px;font-weight:900;color:#4A3B33}.ms-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px;letter-spacing:-1px}.ms-c.now{background:#F27A9B}.ms-c.now b,.ms-c.now i{color:#fff}.ms-c.lk{opacity:.45;cursor:default}.ms-goal{background:#FFF6EA;border-radius:14px;padding:10px;margin-top:6px;font-size:15px;color:#4A3B33}</style>`;
+  const css = `<style>.ms-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.ms-c{background:#F6EEE3;border-radius:14px;padding:8px 0 6px;cursor:pointer}.ms-c b{display:block;font-size:18px;font-weight:900;color:#4A3B33}.ms-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px;letter-spacing:-1px}.ms-c.now{background:#F27A9B}.ms-c.now b,.ms-c.now i{color:#fff}.ms-c.lk{opacity:.45;cursor:default}.ms-goal{background:#FFF6EA;border-radius:14px;padding:10px;margin-top:6px;font-size:15px;color:#4A3B33}</style>`;
   const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="ms-g">${cells}</div><div class="ms-goal">Lv.${cur} · ${msText(g)}<br><small>떨어뜨리기 ${g.limit}번 안에</small></div>`, [
     { label: `Lv.${cur} 시작`, onClick: () => msStart(cur) },
     { label: '처음으로', cls: 'ghost', onClick: () => F.home() },
   ]);
   m.el.querySelectorAll('.ms-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); msStart(n); }; });
+  const nowEl = m.el.querySelector('.ms-c.now'); if (nowEl && nowEl.scrollIntoView) setTimeout(() => nowEl.scrollIntoView({ block: 'center' }), 30);
 }
 function msStart(n) {
   MS.on = true; MS.lv = n; MS.goal = msGoal(n); MS.limit = MS.goal.limit; MS.bonus = 0; MS.adUsed = false; MS.done = false;
