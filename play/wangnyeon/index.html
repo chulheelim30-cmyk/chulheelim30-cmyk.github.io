@@ -15,45 +15,45 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#e6e2d6;overscroll-behavior:none}
 body{font-family:"Jua","Gamja Flower","Nanum Pen Script","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;color:#222;display:flex;justify-content:center}
-#app{position:relative;width:100%;max-width:430px;height:100dvh;background:#faf7ee;display:flex;flex-direction:column;overflow:hidden;border-left:3px solid #222;border-right:3px solid #222}
-#top{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f4efd9;border-bottom:3px solid #222}
+#app{position:relative;width:100%;max-width:430px;height:100dvh;background:#faf7ee;display:flex;flex-direction:column;overflow:hidden;border-left:1.8px solid #222;border-right:1.8px solid #222}
+#top{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f4efd9;border-bottom:1.8px solid #222}
 #top h1{font-size:16px;overflow:hidden;text-overflow:ellipsis;margin:0;flex:1;white-space:nowrap}
-.pill{border:2.5px solid #222;border-radius:999px;padding:3px 10px;font-size:13px;background:#fff;font-weight:700;white-space:nowrap}
+.pill{border:1.8px solid #222;border-radius:999px;padding:3px 10px;font-size:13px;background:#fff;font-weight:700;white-space:nowrap}
 .pill b{color:#d0342c}
-.btn{border:3px solid #222;border-radius:14px;background:#f7dc7a;font:inherit;font-weight:700;font-size:14px;padding:5px 10px;box-shadow:2px 3px 0 #222;cursor:pointer;color:#222}
+.btn{border:1.8px solid #222;border-radius:14px;background:#f7dc7a;font:inherit;font-weight:700;font-size:14px;padding:5px 10px;box-shadow:1px 2px 0 #222;cursor:pointer;color:#222}
 .btn:active{transform:translate(2px,3px);box-shadow:none}
-#pick{display:flex;gap:6px;padding:6px 10px;background:#fffdf4;border-bottom:2px dashed #222;align-items:center;font-size:13px}
-#pick .chip{border:2.5px solid #222;border-radius:12px;background:#fff;padding:3px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#222}
-#pick .chip.on{background:#b9e6c9;box-shadow:2px 2px 0 #222}
+#pick{display:flex;gap:6px;padding:6px 10px;background:#fffdf4;border-bottom:1.5px dashed #222;align-items:center;font-size:13px}
+#pick .chip{border:1.8px solid #222;border-radius:12px;background:#fff;padding:3px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#222}
+#pick .chip.on{background:#b9e6c9;box-shadow:1px 1px 0 #222}
 #pick .hint{margin-left:auto;font-size:12px;color:#555}
 #stage{position:relative;flex:1;min-height:0}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#bar{background:#f4efd9;border-top:3px solid #222;padding:8px 8px 4px}
+#bar{background:#f4efd9;border-top:1.8px solid #222;padding:8px 8px 4px}
 #emotes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.em{border:3px solid #222;border-radius:16px;background:#fff;padding:4px 0 3px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;box-shadow:2px 3px 0 #222;color:#222}
+.em{border:1.8px solid #222;border-radius:16px;background:#fff;padding:4px 0 3px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;box-shadow:1px 2px 0 #222;color:#222}
 .em:active{transform:translate(2px,3px);box-shadow:none}
 .em .ic{font-size:26px;line-height:1.15;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
 .em .lb{font-size:11px;font-weight:700}
 .age-note{font-size:10.5px;color:#666;text-align:center;margin:5px 0 0}
-#ritual{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);background:rgba(255,255,255,.88);border:3px solid #222;border-radius:16px;padding:6px 10px;font-size:12.5px;z-index:5;pointer-events:none;text-align:center;box-shadow:2px 3px 0 #222}
+#ritual{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:calc(100% - 70px);background:rgba(255,255,255,.82);border:1.8px solid #222;border-radius:12px;padding:3px 8px;font-size:11.5px;z-index:5;pointer-events:none;text-align:center;box-shadow:1px 2px 0 #222}
 #ritual .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #ritual b{color:#c4553d}
-#beads{height:9px;border:2px solid #222;border-radius:6px;background:#fff;margin-top:4px;overflow:hidden}
+#beads{height:6px;border:1.5px solid #222;border-radius:5px;background:#fff;margin-top:2px;overflow:hidden}
 #beads i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#e8a0a8 0 6px,#fff 6px 8px)}
-#wish{position:absolute;left:0;right:0;bottom:0;background:#fffdf4;border-top:3px solid #222;border-radius:20px 20px 0 0;z-index:25;padding:12px;display:none}
+#wish{position:absolute;left:0;right:0;bottom:0;background:#fffdf4;border-top:1.8px solid #222;border-radius:20px 20px 0 0;z-index:25;padding:12px;display:none}
 #wish.open{display:block}
 #wish h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
 #wishList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#wishList button{border:3px solid #222;border-radius:14px;background:#fff;font:inherit;font-size:14px;font-weight:700;padding:10px 6px;cursor:pointer;color:#222;box-shadow:2px 3px 0 #222}
+#wishList button{border:1.8px solid #222;border-radius:14px;background:#fff;font:inherit;font-size:14px;font-weight:700;padding:10px 6px;cursor:pointer;color:#222;box-shadow:1px 2px 0 #222}
 #wishList button:active{transform:translate(2px,3px);box-shadow:none}
 #toast{position:absolute;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;border-radius:14px;padding:9px 16px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;z-index:30}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #shop{position:absolute;inset:0;background:#fffdf4;z-index:20;display:none;flex-direction:column}
 #shop.open{display:flex}
-#shop header{display:flex;align-items:center;gap:8px;padding:10px;background:#f6d9e0;border-bottom:3px solid #222}
+#shop header{display:flex;align-items:center;gap:8px;padding:10px;background:#f6d9e0;border-bottom:1.8px solid #222}
 #shop header h2{margin:0;font-size:18px;flex:1}
 #items{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
-.item{display:flex;align-items:center;gap:10px;border:3px solid #222;border-radius:16px;background:#fff;padding:7px 9px;box-shadow:2px 3px 0 #222}
+.item{display:flex;align-items:center;gap:10px;border:1.8px solid #222;border-radius:16px;background:#fff;padding:7px 9px;box-shadow:1px 2px 0 #222}
 .item canvas{width:60px;height:60px;flex:none;border:2px dashed #999;border-radius:12px;background:#fffaf0}
 .item .info{flex:1;min-width:0}
 .item .nm{font-weight:700;font-size:15px}
@@ -66,15 +66,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #shop .foot{padding:8px 12px;border-top:2px dashed #222;font-size:11.5px;color:#555;text-align:center}
 
 /* ---- 출시용 추가 ---- */
-#pick .gear{margin-left:auto;font-size:12px;padding:3px 9px;box-shadow:2px 2px 0 #222;border-radius:12px}
+#pick .gear{margin-left:auto;font-size:12px;padding:3px 9px;box-shadow:1px 1px 0 #222;border-radius:12px}
 .sheet{position:absolute;inset:0;background:rgba(34,34,34,.45);z-index:40;display:none;align-items:center;justify-content:center;padding:14px}
 .sheet.open{display:flex}
-.card{width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:#fffdf4;border:3px solid #222;border-radius:20px;box-shadow:3px 4px 0 #222;padding:14px 14px 12px;font-size:14px;line-height:1.45}
+.card{width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:#fffdf4;border:1.8px solid #222;border-radius:20px;box-shadow:1px 2px 0 #222;padding:14px 14px 12px;font-size:14px;line-height:1.45}
 .card h2{margin:0 0 6px;font-size:18px}
 .card p{margin:6px 0}
 .card .small{font-size:12px;color:#555}
 .card a{color:#2a6fb8}
-.chk{display:flex;gap:9px;align-items:flex-start;border:2.5px solid #222;border-radius:14px;background:#fff;padding:9px 10px;margin:10px 0;cursor:pointer;font-size:13.5px}
+.chk{display:flex;gap:9px;align-items:flex-start;border:1.8px solid #222;border-radius:14px;background:#fff;padding:9px 10px;margin:10px 0;cursor:pointer;font-size:13.5px}
 .chk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#3a9a5a}
 .row2{display:flex;gap:8px;margin-top:8px}
 .row2 .btn{flex:1}
@@ -112,7 +112,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="stage"><canvas id="cv"></canvas>
     <div id="ritual">
       <div class="row"><span>오늘 <b id="todayN">0</b>명이 함께 쓰다듬었어요</span><span>간식 코인 <b id="coin">0</b></span></div>
-      <div class="row" style="margin-top:3px"><span>왕년이 쓰담쓰담 <b id="petN">0</b>/108</span><span style="font-size:11px;color:#666">왕년이를 톡톡 탭!</span></div>
+      <div class="row" style="margin-top:1px"><span>왕년이 쓰담쓰담 <b id="petN">0</b>/108</span><span style="font-size:10px;color:#666">왕년이를 톡톡 탭!</span></div>
       <div id="beads"><i id="beadFill"></i></div>
     </div>
   </div>
@@ -253,7 +253,9 @@ function rollDay(){
 
 /* ===================== 상태 ===================== */
 const cv=$('#cv'), ctx=cv.getContext('2d');
-const LW=360, MIN_LH=330; let LH=560, SC=1, DPR=1, OX=0;
+const CH=1.4, MINY=212; // CH: 캐릭터 확대 배율
+const LW=360, MIN_LH=330, PAD=44; // PAD: 좌우로 더 넓게 보여 주는 여백(캐릭터가 커진 만큼 걸어다닐 공간 확보)
+const minX=()=>30-OX, maxX=()=>LW+OX-30; let LH=560, SC=1, DPR=1, OX=0;
 const equip={hat:null, cloth:null, acc:null, house:null};
 const me={id:'me', name:'풍년이', breed:'pung', x:180, y:380, tx:180, ty:380, dir:1, hat:null, cloth:null, acc:null, emote:null};
 const npcs=[
@@ -263,7 +265,7 @@ const npcs=[
   {name:'몽이',  breed:'pung', hat:'h_straw',  cloth:'c_stripe',tint:'#9fb3c6'},
   {name:'초코',  breed:'pung', hat:'h_crown',  cloth:null,      tint:'#7f97b0'},
 ].map((n,i)=>Object.assign(n,{id:'npc'+i,x:rand(40,320),y:rand(330,520),tx:0,ty:0,dir:1,wait:rand(0,2),emote:null,nextEmote:rand(4,10)}));
-const mascot={id:'mascot',mascot:true,name:'왕년이',breed:'wang',x:275,y:315,tx:275,ty:315,dir:-1,hat:null,cloth:null,acc:null,scale:1.25,emote:null,shake:0};
+const mascot={id:'mascot',mascot:true,name:'왕년이',breed:'wang',x:275,y:315,tx:275,ty:315,dir:-1,hat:null,cloth:null,acc:null,scale:1.0,emote:null,shake:0};
 let petCount=0, coins=0, todayN=3284+Math.floor(Math.random()*400), serverToday=false;
 const lanterns=[], hearts=[];
 const remotes=new Map();  // Realtime 원격 플레이어 (연결됐을 때만 채워짐)
@@ -292,11 +294,11 @@ function fluffy(c,cx,cy,rx,ry,n,bump){ // 장모 느낌의 물결 윤곽
 
 /* 강아지: 발 아래 중심 (0,0), 오른쪽을 보는 기준. t=걷기 위상 */
 function drawDog(c,x,y,o){
-  const wang=o.breed==='wang', s=(o.scale||1)*(wang?1.12:1), t=o.t||0, moving=o.moving;
-  c.save();c.translate(x,y);c.scale(o.dir*s,s);ink(c,2.6);
+  const wang=o.breed==='wang', s=(o.scale||1)*(wang?1.12:1)*(o.raw?1:CH), t=o.t||0, moving=o.moving;
+  c.save();c.translate(x,y);c.scale(o.dir*s,s);ink(c,1.20);c.strokeStyle='#161616';
   const bob=moving?Math.abs(Math.sin(t*10))*-2:0;
   // 그림자
-  c.fillStyle='rgba(0,0,0,.13)';c.beginPath();c.ellipse(0,1,24,5,0,0,7);c.fill();
+  {const g=c.createRadialGradient(0,2,2,0,2,30);g.addColorStop(0,'rgba(40,30,10,.42)');g.addColorStop(.6,'rgba(40,30,10,.22)');g.addColorStop(1,'rgba(40,30,10,0)');c.save();c.translate(0,2);c.scale(1,.28);c.translate(0,-2);c.fillStyle=g;c.beginPath();c.arc(0,2,30,0,7);c.fill();c.restore();}
   const fur=wang?'#fffefb':(o.tint||'#8fa6bd');
   // 다리
   c.fillStyle=fur;
@@ -346,26 +348,26 @@ function drawDog(c,x,y,o){
   c.fillStyle=wang?'#ff8fb1':'#2b2f38';c.beginPath();c.ellipse(hx+14.5,hy+2.5,3.4,2.6,0,0,7);c.fill();c.stroke();
   // 눈
   const wow=o.emote==='wow';
-  if(o.emote==='sleep'){ink(c,2.2);c.beginPath();c.moveTo(hx+1,hy-2);c.quadraticCurveTo(hx+5,hy+2,hx+9,hy-2);c.stroke();ink(c,2.6);}
+  if(o.emote==='sleep'){ink(c,0.88);c.beginPath();c.moveTo(hx+1,hy-2);c.quadraticCurveTo(hx+5,hy+2,hx+9,hy-2);c.stroke();ink(c,1.20);c.strokeStyle='#161616';}
   else{
     c.fillStyle=wang?'#222':'#10b981';
     c.beginPath();c.ellipse(hx+5,hy-3,wow?3.6:3.1,wow?4.4:3.6,0,0,7);c.fill();c.stroke();
     c.fillStyle='#fff';c.beginPath();c.arc(hx+6,hy-4.4,1.1,0,7);c.fill();
     if(wang){ // 겁쟁이 눈썹
-      ink(c,1.8);c.beginPath();c.moveTo(hx+1,hy-9);c.lineTo(hx+8,hy-10.5);c.stroke();ink(c,2.6);
+      ink(c,0.72);c.beginPath();c.moveTo(hx+1,hy-9);c.lineTo(hx+8,hy-10.5);c.stroke();ink(c,1.20);c.strokeStyle='#161616';
     }
   }
   // 입
-  ink(c,1.8);c.beginPath();c.moveTo(hx+11,hy+6);c.quadraticCurveTo(hx+10,hy+10,hx+6,hy+9);c.stroke();ink(c,2.6);
+  ink(c,0.72);c.beginPath();c.moveTo(hx+11,hy+6);c.quadraticCurveTo(hx+10,hy+10,hx+6,hy+9);c.stroke();ink(c,1.20);c.strokeStyle='#161616';
   // 목도리
   if(o.cloth==='c_scarf'){
     c.fillStyle='#e0413a';c.beginPath();c.roundRect(hx-12,hy+9,18,7,3);c.fill();c.stroke();
     c.beginPath();c.roundRect(hx-12,hy+13,6,11,2);c.fill();c.stroke();
   }
   if(o.acc==='a_bell'){
-    ink(c,2);c.strokeStyle='#8a5a2b';c.beginPath();c.arc(hx-3,hy+8,10,.2,Math.PI-.2);c.stroke();ink(c,2.4);
+    ink(c,0.80);c.strokeStyle='#8a5a2b';c.beginPath();c.arc(hx-3,hy+8,10,.2,Math.PI-.2);c.stroke();ink(c,0.96);
     c.fillStyle='#ffd23f';c.beginPath();c.arc(hx-3,hy+19,4,0,7);c.fill();c.stroke();
-    ink(c,1.5);c.beginPath();c.moveTo(hx-5,hy+19);c.lineTo(hx-1,hy+19);c.stroke();
+    ink(c,0.60);c.beginPath();c.moveTo(hx-5,hy+19);c.lineTo(hx-1,hy+19);c.stroke();
   }
   // 모자
   drawHat(c,o.hat,hx,hy);
@@ -374,7 +376,7 @@ function drawDog(c,x,y,o){
 function drawHat(c,id,hx,hy){
   if(!id)return;
   const top=hy-12;
-  c.save();ink(c,2.4);
+  c.save();ink(c,0.96);
   if(id==='h_ribbon'){
     c.fillStyle='#ff7fb0';
     c.beginPath();c.moveTo(hx-2,top);c.lineTo(hx-11,top-7);c.lineTo(hx-11,top+5);c.closePath();c.fill();c.stroke();
@@ -395,46 +397,72 @@ function drawHat(c,id,hx,hy){
 
 /* 집 꾸미기: 마을 한쪽 강아지집 */
 function drawHouse(c,x,y,o,t){
-  c.save();c.translate(x,y);ink(c,3);
+  c.save();c.translate(x,y);ink(c,1.8);
   c.fillStyle='#f6d9a8';c.beginPath();c.roundRect(-30,-34,60,36,3);c.fill();c.stroke();
   c.fillStyle='#d7604a';c.beginPath();c.moveTo(-38,-33);c.lineTo(0,-62);c.lineTo(38,-33);c.closePath();c.fill();c.stroke();
   c.fillStyle='#4b3a2a';c.beginPath();c.moveTo(-10,2);c.lineTo(-10,-16);c.quadraticCurveTo(0,-28,10,-16);c.lineTo(10,2);c.closePath();c.fill();c.stroke();
   if(o==='o_cushion'){
     c.fillStyle='#f2a6b8';c.beginPath();c.ellipse(0,10,26,8,0,0,7);c.fill();c.stroke();
-    ink(c,1.6);c.beginPath();c.arc(0,10,2,0,7);c.stroke();ink(c,3);
+    ink(c,1.2);c.beginPath();c.arc(0,10,2,0,7);c.stroke();ink(c,1.8);
   }else if(o==='o_lamp'){
-    ink(c,1.8);c.beginPath();c.moveTo(-34,-33);c.quadraticCurveTo(0,-20,34,-33);c.stroke();
+    ink(c,1.2);c.beginPath();c.moveTo(-34,-33);c.quadraticCurveTo(0,-20,34,-33);c.stroke();
     for(let i=0;i<5;i++){const px=-28+i*14,py=-30+Math.sin(i*1.2)*0+(i%2?-3:0)+3;
       c.fillStyle=(Math.sin(t*3+i)>0)?'#ffe86b':'#fff3a8';star(c,px,py+3,5);}
   }
   c.restore();
 }
-function star(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}c.closePath();c.fill();ink(c,1.6);c.stroke();}
+function star(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}c.closePath();c.fill();ink(c,1.2);c.stroke();}
 
 /* 마을 광장 배경 (매 프레임 그리지만 가벼움) */
 function drawTree(c,x,y,sd){
-  ink(c,3);c.fillStyle='#b9825a';c.beginPath();c.roundRect(x-5,y-30,10,32,3);c.fill();c.stroke();
+  ink(c,1.8);c.fillStyle='#b9825a';c.beginPath();c.roundRect(x-5,y-30,10,32,3);c.fill();c.stroke();
   c.fillStyle='#8fd18f';
   [[0,-48,22],[-15,-38,15],[15,-38,15]].forEach(([dx,dy,r])=>{c.beginPath();c.arc(x+dx,y+dy,r,0,7);c.fill();c.stroke();});
 }
 let bgCache=null,bgKey='';
 function drawBgStatic(c){
-  c.fillStyle='#faf7ee';c.fillRect(-300,0,LW+600,LH);
+  c.fillStyle='#dcebc2';c.fillRect(-300,0,LW+600,LH);
   const sky=c.createLinearGradient(0,0,0,LH*.5);sky.addColorStop(0,'#e3ecf5');sky.addColorStop(1,'rgba(250,247,238,0)');c.fillStyle=sky;c.fillRect(-300,0,LW+600,LH*.5);
-  c.save();c.globalAlpha=.55;c.fillStyle='#d6ebc8';
+  c.save();c.globalAlpha=.85;c.fillStyle='#a9da8c';
   c.beginPath();c.ellipse(LW/2,LH*.52,LW*.52,LH*.46,0,0,7);c.fill();c.restore();
-  c.save();c.globalAlpha=.25;c.strokeStyle='#7cc67c';c.lineWidth=2;
+  c.save();c.globalAlpha=.5;c.strokeStyle='#4fa24f';c.lineWidth=2;
   const r=seeded(7);for(let i=0;i<70;i++){const x=r()*LW,y=r()*LH;c.beginPath();c.moveTo(x,y);c.lineTo(x+8+r()*6,y-5-r()*5);c.stroke();}
   c.restore();
-  c.fillStyle='#f1dcae';c.beginPath();c.ellipse(LW/2,LH*.6,120,60,0,0,7);c.fill();ink(c,2.5);c.setLineDash([6,6]);c.stroke();c.setLineDash([]);
+  c.fillStyle='#dcb871';c.beginPath();c.ellipse(LW/2,LH*.6,150,78,0,0,7);c.fill();ink(c,1.5);c.setLineDash([6,6]);c.stroke();c.setLineDash([]);
   const fx=LW/2,fy=LH*.6;
-  ink(c,3);c.fillStyle='#bfe6ff';c.beginPath();c.ellipse(fx,fy,42,20,0,0,7);c.fill();c.stroke();
+  ink(c,1.8);c.fillStyle='#bfe6ff';c.beginPath();c.ellipse(fx,fy,42,20,0,0,7);c.fill();c.stroke();
   c.fillStyle='#e8e8e8';c.beginPath();c.roundRect(fx-6,fy-28,12,26,3);c.fill();c.stroke();
-  ink(c,3);
+  ink(c,1.8);
   drawTree(c,40,250);drawTree(c,325,235);drawTree(c,320,LH-70);
-  ink(c,3);c.fillStyle='#fff';c.beginPath();c.roundRect(150,150,130,36,8);c.fill();c.stroke();
+  ink(c,1.8);c.fillStyle='#fff';c.beginPath();c.roundRect(150,150,130,36,8);c.fill();c.stroke();
   c.fillStyle='#222';c.font='bold 14px sans-serif';c.textAlign='center';c.fillText('왕년이 마을 광장',215,173);
   c.fillStyle='#b9825a';c.fillRect(213,186,4,16);
+  drawDecor(c);
+}
+/* 광장 장식: 꽃, 벤치, 작은 돌, 등불 줄 (정적) */
+function drawFlower(c,x,y,col){
+  ink(c,1.2);c.strokeStyle='#2f6b2f';c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke();
+  ink(c,1.2);c.fillStyle=col;
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;c.beginPath();c.arc(x+Math.cos(a)*4,y+Math.sin(a)*4,3.2,0,7);c.fill();c.stroke();}
+  c.fillStyle='#ffe14a';c.beginPath();c.arc(x,y,2.6,0,7);c.fill();c.stroke();
+}
+function drawBench(c,x,y){
+  ink(c,1.56);c.fillStyle='#c98f5a';c.beginPath();c.roundRect(x-22,y-16,44,9,3);c.fill();c.stroke();
+  c.beginPath();c.roundRect(x-22,y-5,44,9,3);c.fill();c.stroke();
+  c.fillStyle='#7a5230';c.fillRect(x-19,y+4,5,8);c.fillRect(x+14,y+4,5,8);
+}
+function drawStone(c,x,y,r){ink(c,1.32);c.fillStyle='#b7b7b0';c.beginPath();c.ellipse(x,y,r,r*.68,0,0,7);c.fill();c.stroke();c.fillStyle='#d6d6cf';c.beginPath();c.ellipse(x-r*.25,y-r*.2,r*.35,r*.2,0,0,7);c.fill();}
+function drawDecor(c){
+  const r=seeded(33),cols=['#ff8fb1','#ffd23f','#fff','#b79bf2','#ff9f6b'];
+  // 등불 줄 (나무와 나무 사이)
+  ink(c,1.2);c.beginPath();c.moveTo(40,222);c.quadraticCurveTo(180,262,325,208);c.stroke();
+  for(let i=0;i<7;i++){const u=(i+.5)/7,x=40+285*u,y=(1-u)*(1-u)*222+2*u*(1-u)*242+u*u*208+4;
+    c.fillStyle=['#ffb38a','#ffd86b','#a8dca8','#f5a7c0'][i%4];c.beginPath();c.roundRect(x-5,y,10,13,4);c.fill();c.stroke();}
+  // 꽃밭
+  [[28,300],[40,318],[22,330],[330,300],[316,320],[338,336],[58,LH-40],[300,LH-34],[26,LH-70],[340,LH-90],[100,290],[262,285]].forEach(([x,y],i)=>drawFlower(c,x,y,cols[i%5]));
+  // 벤치와 돌
+  drawBench(c,62,LH*.6+88);drawBench(c,300,LH*.6-70);
+  drawStone(c,110,LH*.6+95,9);drawStone(c,122,LH*.6+101,5);drawStone(c,248,LH*.6+92,8);drawStone(c,60,300,6);drawStone(c,200,LH-24,7);
 }
 /* 정적인 배경은 한 번만 그려 두고(크기가 바뀔 때만 다시), 분수 물줄기와 집만 매 프레임 그린다 */
 function drawBg(c,t){
@@ -445,28 +473,34 @@ function drawBg(c,t){
   }
   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(bgCache,0,0);c.restore();
   const fx=LW/2,fy=LH*.6;
-  ink(c,2);c.strokeStyle='#4aa8e8';
+  ink(c,1.2);c.strokeStyle='#4aa8e8';
   for(let i=0;i<3;i++){const a=t*2+i*2.1;c.beginPath();c.arc(fx+Math.cos(a)*14,fy-28,6+Math.sin(a)*2,Math.PI,0);c.stroke();}
   drawHouse(c,70,178,equip.house,t);
 }
 
 /* 이름표 + 이모티콘 말풍선 */
 function drawLabel(c,p){
-  c.save();c.font='bold 11px sans-serif';c.textAlign='center';
-  const w=c.measureText(p.name).width+10,y=p.y+13;
-  c.fillStyle='rgba(255,255,255,.9)';ink(c,2);
-  c.beginPath();c.roundRect(p.x-w/2,y-9,w,14,6);c.fill();c.stroke();
-  c.fillStyle='#222';c.fillText(p.name,p.x,y+2);c.restore();
+  const mine=p===me;
+  c.save();c.font=(mine?'bold 16.5px':'bold 16px')+' sans-serif';c.textAlign='center';
+  const w=c.measureText(p.name).width+14,y=p.y+17;
+  c.fillStyle=mine?'#ffe14a':'rgba(255,255,255,.95)';ink(c,mine?2:1.6);c.strokeStyle='#161616';
+  c.beginPath();c.roundRect(p.x-w/2,y-9,w,20,8);c.fill();c.stroke();
+  c.fillStyle='#161616';c.textBaseline='middle';c.fillText(p.name,p.x,y+1.5);c.restore();
+  if(mine){ // 내 캐릭터 머리 위 표시
+    const bob=Math.sin(clock*5)*2.5,yy=p.y-headTop(p)-8+bob;
+    c.save();ink(c,1.44);c.fillStyle='#ffd400';c.beginPath();c.moveTo(p.x-9,yy-12);c.lineTo(p.x+9,yy-12);c.lineTo(p.x,yy);c.closePath();c.fill();c.stroke();c.restore();
+  }
 }
-function drawBubble(c,p,b){
+function headTop(p){const s=(p.scale||1)*(p.breed==='wang'?1.12:1)*CH;return s*(54+(p.hat?14:0));}
+function drawBubble(c,p,b,stack){
   const e=EMOTES.find(e=>e.id===b.id);if(!e)return;
   const age=b.t, a=age>2.8?Math.max(0,1-(age-2.8)/.6):1, rise=Math.min(age*40,10);
-  const by=p.y-(p.breed==='wang'?72:66)-rise-(p.hat?12:0);
-  c.save();c.globalAlpha=a;ink(c,2.5);c.fillStyle='#fff';
-  c.beginPath();c.roundRect(p.x-19,by-19,38,34,12);c.fill();c.stroke();
-  c.beginPath();c.moveTo(p.x-5,by+14);c.lineTo(p.x,by+22);c.lineTo(p.x+5,by+14);c.closePath();c.fill();c.stroke();
-  c.fillStyle='#fff';c.fillRect(p.x-4,by+12,8,3);
-  c.font='22px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';
+  const by=p.y-headTop(p)-26-(p===me?16:0)-rise-(stack||0)*32;
+  c.save();c.globalAlpha=a;ink(c,1.32);c.fillStyle='#fff';c.strokeStyle='#161616';
+  c.beginPath();c.roundRect(p.x-15,by-15,30,27,10);c.fill();c.stroke();
+  c.beginPath();c.moveTo(p.x-4,by+11);c.lineTo(p.x,by+17);c.lineTo(p.x+4,by+11);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#fff';c.fillRect(p.x-3,by+9,6,3);
+  c.font='17px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(e.ic,p.x,by-1);c.restore();
 }
 
@@ -482,7 +516,22 @@ function showEmote(p,id){
   for(let i=bubbles.length-1;i>=0;i--)if(bubbles[i].who===p)bubbles.splice(i,1);
   bubbles.push({who:p,id,t:0});p.emote=id;
 }
-function clampPos(p){p.tx=Math.max(24,Math.min(LW-24,p.tx));p.ty=Math.max(215,Math.min(LH-24,p.ty));}
+function clampPos(p){p.tx=Math.max(minX(),Math.min(maxX(),p.tx));p.ty=Math.max(MINY,Math.min(LH-24,p.ty));}
+const MX=CH*52*1.2, MY=40; // 가로 최소 거리 = 캐릭터 몸 폭(42*CH)의 1.2배, 세로는 머리/몸이 겹치지 않을 만큼
+const ed=(dx,dy)=>Math.hypot(dx/MX,dy/MY); // 1 이상이면 겹치지 않음
+function spotGap(n,x,y){let m=1e9;for(const o of allPlayers()){if(o===n)continue;m=Math.min(m,ed(o.tx-x,o.ty-y),ed(o.x-x,o.y-y));}return m;}
+function pickSpot(n){ // 다른 캐릭터(위치+목표)와 최소 거리를 두는 목표 지점 고르기, 안 되면 가장 먼 곳
+  let best=null,bg=-1;
+  for(let k=0;k<120;k++){n.tx=rand(minX(),maxX());n.ty=rand(MINY,LH-30);clampPos(n);const g=spotGap(n,n.tx,n.ty);if(g>bg){bg=g;best=[n.tx,n.ty];}if(g>=1.05)break;}
+  n.tx=best[0];n.ty=best[1];
+}
+function separate(dt){ // 걸어다니는 동안 겹치면 NPC를 살짝 밀어냄
+  const L=allPlayers();
+  for(const n of npcs){if(rtLive)break;for(const o of L){if(o===n)continue;const dx=n.x-o.x,dy=n.y-o.y,d=ed(dx,dy);
+    if(d<.95){const h=Math.hypot(dx,dy)||1,f=(.95-d)*60*Math.min(1,dt*3);n.x+=dx/h*f;n.y+=dy/h*f*.7;n.x=Math.max(minX(),Math.min(maxX(),n.x));n.y=Math.max(MINY,Math.min(LH-24,n.y));}}}
+}
+for(const n of npcs){n.x=n.tx=180;n.y=n.ty=380;}
+for(const n of npcs){pickSpot(n);n.x=n.tx;n.y=n.ty;}
 let last=performance.now(),clock=0;
 let frameDt=1/60;
 function frame(now){
@@ -492,13 +541,14 @@ function frame(now){
   simTick(dt);
   if(!rtLive)for(const n of npcs){
     n.wait-=dt;
-    if(n.wait<=0&&!n.moving){for(let k=0;k<10;k++){n.tx=rand(30,330);n.ty=rand(225,LH-30);clampPos(n);if(allPlayers().every(o=>o===n||Math.hypot(o.tx-n.tx,o.ty-n.ty)>70))break;}n.wait=rand(3,8);}
+    if(n.wait<=0&&!n.moving){pickSpot(n);n.wait=rand(3,8);}
     step(n,dt,28);
     n.nextEmote-=dt;
     if(n.nextEmote<=0){showEmote(n,pick(EMOTE_IDS));n.nextEmote=rand(8,16);}
   }
   for(const r of remotes.values())step(r,dt,120);
   for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.t+=dt;if(b.t>3.4){b.who.emote=null;bubbles.splice(i,1);}}
+  separate(dt);
   render();
   requestAnimationFrame(frame);
 }
@@ -511,18 +561,21 @@ function render(){
     drawDog(ctx,p.x+(p.shake>0?Math.sin(clock*60)*2:0),p.y,{scale:p.scale,breed:p.breed,hat:p.hat,cloth:p.cloth,acc:p.acc,dir:p.dir,tint:p.tint,t:p.t,moving:p.moving,emote:p.emote});
     drawLabel(ctx,p);
   }
-  for(const b of bubbles)drawBubble(ctx,b.who,b);
+  bubbles.forEach((b,i)=>{ // 가까이 겹치는 말풍선은 위로 쌓기
+    let st=0;for(let j=0;j<i;j++){const o=bubbles[j].who;if(Math.abs(o.x-b.who.x)<40&&Math.abs(o.y-b.who.y)<90)st++;}
+    drawBubble(ctx,b.who,b,st);});
   drawHearts(ctx);drawAmbient(ctx);
   // 탭 목표 표시
-  if(me.moving){ink(ctx,2);ctx.strokeStyle='#d0342c';ctx.beginPath();ctx.arc(me.tx,me.ty,5+Math.sin(clock*8)*1.5,0,7);ctx.stroke();}
+  if(me.moving){ink(ctx,1.2);ctx.strokeStyle='#d0342c';ctx.beginPath();ctx.arc(me.tx,me.ty,5+Math.sin(clock*8)*1.5,0,7);ctx.stroke();}
 }
 function resize(){
   const r=cv.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);
-  SC=Math.min(r.width/LW,r.height/MIN_LH);LH=r.height/SC;
+  SC=Math.min(r.width/(LW+PAD),r.height/MIN_LH);LH=r.height/SC;
   OX=Math.max(0,(r.width/SC-LW)/2); // 가로로 아주 넓을 때(화면 회전) 가운데 정렬
   for(const p of [me,mascot,...npcs,...remotes.values()]){ // 화면이 바뀌어도 캐릭터가 밖으로 나가지 않게
-    for(const k of ['y','ty'])p[k]=Math.max(215,Math.min(LH-24,p[k]));
+    for(const k of ['y','ty'])p[k]=Math.max(MINY,Math.min(LH-24,p[k]));
+    for(const k of ['x','tx'])p[k]=Math.max(minX(),Math.min(maxX(),p[k]));
   }
 }
 window.addEventListener('resize',resize);
@@ -535,10 +588,10 @@ function cancelPress(){clearTimeout(pressT);pressT=0;}
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect();
   const lx=(e.clientX-r.left)/SC-OX, ly=(e.clientY-r.top)/SC;
-  if(Math.abs(lx-mascot.x)<44&&ly>mascot.y-85&&ly<mascot.y+12){petMascot();return;}
+  if(Math.abs(lx-mascot.x)<56&&ly>mascot.y-110&&ly<mascot.y+14){petMascot();return;}
   // 다른 사람 캐릭터를 길게 누르면 신고 확인창
   cancelPress();
-  const tgt=[...remotes.values()].find(o=>Math.abs(lx-o.x)<26&&ly>o.y-60&&ly<o.y+10);
+  const tgt=[...remotes.values()].find(o=>Math.abs(lx-o.x)<34&&ly>o.y-84&&ly<o.y+14);
   if(tgt)pressT=setTimeout(()=>{pressT=0;askReport(tgt);},650);
   me.tx=lx;me.ty=ly;clampPos(me);
   rtSendPos();
@@ -591,7 +644,7 @@ function buildShop(){
     row.appendChild(b);box.appendChild(row);
     const pc=pv.getContext('2d');pc.scale(2,2);
     if(it.slot==='house'){pc.scale(.62,.62);drawHouse(pc,48,78,it.id,1);}
-    else drawDog(pc,30,50,{breed:me.breed,dir:1,hat:it.slot==='hat'?it.id:null,cloth:it.slot==='cloth'?it.id:null,acc:it.slot==='acc'?it.id:null,scale:.78,tint:'#8fa6bd',emote:null});
+    else drawDog(pc,30,50,{breed:me.breed,dir:1,hat:it.slot==='hat'?it.id:null,cloth:it.slot==='cloth'?it.id:null,acc:it.slot==='acc'?it.id:null,scale:.78,raw:1,tint:'#8fa6bd',emote:null});
   });
 }
 function applyEquip(){me.hat=equip.hat;me.cloth=equip.cloth;me.acc=equip.acc;rtTrack();}
@@ -802,7 +855,7 @@ function simTick(dt){
   if(!mascot.emote&&Math.random()<dt*.04)showEmote(mascot,'sleep');
 }
 function drawHearts(c){
-  for(const h of hearts){c.save();c.globalAlpha=Math.max(0,1-h.t/1.6);c.fillStyle='#f27a95';ink(c,2);
+  for(const h of hearts){c.save();c.globalAlpha=Math.max(0,1-h.t/1.6);c.fillStyle='#f27a95';ink(c,1.2);
     const x=h.x,y=h.y-h.t*28;c.beginPath();c.moveTo(x,y+4);c.bezierCurveTo(x-9,y-4,x-5,y-10,x,y-4);c.bezierCurveTo(x+5,y-10,x+9,y-4,x,y+4);c.fill();c.stroke();c.restore();}
 }
 /* ===================== 소원 등불 ===================== */
@@ -820,9 +873,9 @@ function drawLanterns(c){
     c.save();
     const g=c.createRadialGradient(x,y,2,x,y,30);g.addColorStop(0,'rgba(255,230,150,.55)');g.addColorStop(1,'rgba(255,230,150,0)');
     c.fillStyle=g;c.beginPath();c.arc(x,y,30,0,7);c.fill();
-    ink(c,2.2);c.fillStyle=l.col;c.beginPath();c.roundRect(x-9,y-12,18,24,7);c.fill();c.stroke();
+    ink(c,1.32);c.fillStyle=l.col;c.beginPath();c.roundRect(x-9,y-12,18,24,7);c.fill();c.stroke();
     c.fillStyle='#d0b060';c.fillRect(x-5,y-15,10,3);c.fillRect(x-5,y+12,10,3);
-    ink(c,1.4);c.beginPath();c.moveTo(x-3,y-8);c.lineTo(x-3,y+8);c.moveTo(x+3,y-8);c.lineTo(x+3,y+8);c.stroke();
+    ink(c,1.2);c.beginPath();c.moveTo(x-3,y-8);c.lineTo(x-3,y+8);c.moveTo(x+3,y-8);c.lineTo(x+3,y+8);c.stroke();
     c.restore();
   }
 }
