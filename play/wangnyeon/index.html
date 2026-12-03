@@ -284,8 +284,9 @@ function ink(c,w=3){c.strokeStyle='#222';c.lineWidth=w;c.lineJoin='round';c.line
 
 function fluffy(c,cx,cy,rx,ry,n,bump){ // 장모 느낌의 물결 윤곽
   c.beginPath();
-  for(let i=0;i<=n*2;i++){
-    const a=i/(n*2)*Math.PI*2, k=(i%2?1:1+bump);
+  const N=n*14;
+  for(let i=0;i<=N;i++){
+    const a=i/N*Math.PI*2, k=1+bump*(0.5+0.5*Math.cos(a*n)); /*ROUND*/
     const x=cx+Math.cos(a)*rx*k, y=cy+Math.sin(a)*ry*k;
     i?c.lineTo(x,y):c.moveTo(x,y);
   }
@@ -337,7 +338,7 @@ function drawDog(c,x,y,o){
   if(wang){ // 늘어진 긴 귀
     c.beginPath();c.ellipse(hx-9,hy+2,6,13,.2,0,7);c.fill();c.stroke();
   }else{ // 접힌 삼각 귀
-    c.beginPath();c.moveTo(hx-12,hy-8);c.lineTo(hx-4,hy-19);c.lineTo(hx+1,hy-9);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(hx-12,hy-8);c.quadraticCurveTo(hx-10,hy-20,hx-3,hy-19);c.quadraticCurveTo(hx+3,hy-17,hx+1,hy-9);c.closePath();c.fill();c.stroke();
   }
   c.fillStyle=fur;
   if(wang)fluffy(c,hx,hy,14,13,8,.1);else{c.beginPath();c.arc(hx,hy,13.5,0,7);}
@@ -379,8 +380,8 @@ function drawHat(c,id,hx,hy){
   c.save();ink(c,0.96);
   if(id==='h_ribbon'){
     c.fillStyle='#ff7fb0';
-    c.beginPath();c.moveTo(hx-2,top);c.lineTo(hx-11,top-7);c.lineTo(hx-11,top+5);c.closePath();c.fill();c.stroke();
-    c.beginPath();c.moveTo(hx-2,top);c.lineTo(hx+7,top-7);c.lineTo(hx+7,top+5);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(hx-2,top);c.quadraticCurveTo(hx-8,top-9,hx-11,top-5);c.quadraticCurveTo(hx-13,top,hx-11,top+5);c.quadraticCurveTo(hx-7,top+4,hx-2,top);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(hx-2,top);c.quadraticCurveTo(hx+4,top-9,hx+7,top-5);c.quadraticCurveTo(hx+9,top,hx+7,top+5);c.quadraticCurveTo(hx+3,top+4,hx-2,top);c.closePath();c.fill();c.stroke();
     c.beginPath();c.arc(hx-2,top,3.2,0,7);c.fill();c.stroke();
   }else if(id==='h_straw'){
     c.fillStyle='#f3d078';
@@ -389,7 +390,7 @@ function drawHat(c,id,hx,hy){
     c.fillStyle='#e0413a';c.fillRect(hx-9,top-3,18,3.5);
   }else if(id==='h_crown'){
     c.fillStyle='#ffd23f';
-    c.beginPath();c.moveTo(hx-10,top+4);c.lineTo(hx-11,top-8);c.lineTo(hx-5,top-2);c.lineTo(hx,top-10);c.lineTo(hx+5,top-2);c.lineTo(hx+11,top-8);c.lineTo(hx+10,top+4);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(hx-10,top+4);c.quadraticCurveTo(hx-12,top-4,hx-11,top-8);c.quadraticCurveTo(hx-8,top-6,hx-5,top-2);c.quadraticCurveTo(hx-3,top-9,hx,top-10);c.quadraticCurveTo(hx+3,top-9,hx+5,top-2);c.quadraticCurveTo(hx+8,top-6,hx+11,top-8);c.quadraticCurveTo(hx+12,top-4,hx+10,top+4);c.closePath();c.fill();c.stroke();
     c.fillStyle='#e0413a';c.beginPath();c.arc(hx,top,2,0,7);c.fill();
   }
   c.restore();
