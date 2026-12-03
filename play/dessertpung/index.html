@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=132;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=133;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2699,7 +2699,7 @@ const canvas = document.getElementById('c');
 const COLS = 5, ROWS = 7, MAXLV = 12; // 12단계 (법률 검토 11-22: 11단계+마지막 큰 것 구조를 피함)
 const STONE = -1, WILD = -2; // 굳은 떡, 찰떡
 const FEVER_DROPS = 8, COMBO_GRACE = 1, FEVER_EVERY = 6;
-const FORK_COMBO = 10, FORK_MAX = 2, FORK_FIRST = 8; // v2: 포크는 콤보 10마다 1개, 최대 2개
+const FORK_COMBO = 8, FORK_MAX = 3, FORK_FIRST = 5; // FORK_V133: 시작 1개, 콤보 5 첫 포크 후 8마다, 새 단계 5·7·9·11 보너스, 최대 3개
 const TT = [null,
   // 12-02 대표: 시대별 유행 디저트 연대기(브랜드 이름 금지, 일반 이름만)
   { n: '대왕 카스테라', c: '#ffd23f' }, { n: '뚱카롱', c: '#ff7aa8' }, { n: '흑당 버블티', c: '#c89a6a' }, { n: '민트초코', c: '#5fd6c0' },
@@ -2760,10 +2760,10 @@ const F = K.flow({
   missionStats: () => ({ merges: G.merges, chain: G.maxChain, lv: G.maxLv, combo: G.maxCombo, cracks: G.cracks }),
   score: () => G.score,
   stats: () => [['최고 디저트', TT[G.maxLv].n], ['합체', G.merges], ['최대 연쇄', G.maxChain], ['최대 콤보', G.maxCombo]],
-  tip: () => G.maxChain < 2 ? '디저트가 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.' : G.maxCombo < 5 ? '떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 디저트 타임, 콤보 10에서 포크가 생겨요.' : '낮은 디저트는 구석에 모으고, 높은 디저트는 가운데 아래에 두면 편해요.',
+  tip: () => G.maxChain < 2 ? '디저트가 내려앉으며 또 붙게 만들면 연쇄 점수가 커져요.' : G.maxCombo < 5 ? '떨어뜨릴 때마다 합체를 이어 가면 콤보 6에서 디저트 타임, 콤보 5와 높은 디저트를 새로 만들 때 포크가 생겨요.' : '낮은 디저트는 구석에 모으고, 높은 디저트는 가운데 아래에 두면 편해요.',
 });
 function reset() {
-  Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 0, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
+  Object.assign(G, { g: emptyGrid(), score: 0, shown: 0, maxLv: 1, chains: 0, maxChain: 0, merges: 0, mallet: 1, malletOn: false, busy: false, aim: 2, best: JE.best.get('main'), seen: JE.store.get('seen', {}), anims: [],
     combo: 0, grace: COMBO_GRACE, maxCombo: 0, feverAt: FEVER_EVERY, fever: 0, drops: 0, stoneAt: 0, glow: 0, comboPop: 0, feast: false, cracks: 0, passedBest: false, forkNext: FORK_FIRST });
   G.cur = rollLv(); G.next = rollLv();
 }
@@ -2885,6 +2885,7 @@ async function resolve(chain, focus) {
     crackAround(grp);
     if (nl > G.maxLv) {
       G.maxLv = nl;
+      if (nl >= 5 && nl % 2 === 1 && G.mallet < FORK_MAX) { G.mallet++; G.forkPulse = G.t + 3; K.pop('포크 +1', L.W / 2, L.toolY - 40, { size: 24, c1: '#d7f6ff', c2: '#3ec5ff' }); JE.sfx.coin(); } /*FORK_V133*/
       if (nl >= 6) G.feast = true;
       if (!G.seen[nl]) { G.seen[nl] = 1; fxStamp('fx_halo', cxp(c), cyp(r) - L.cs * 0.35, L.cs * 2.4, 0.9, { rise: true }); /*FXSTAMP_V109*/ JE.store.set('seen', G.seen); K.pop(`새 디저트! ${TT[nl].n}`, L.W / 2, L.by + L.bh * 0.55, { size: 26, life: 1.5, c1: '#fff', c2: colOf(nl) === 'rainbow' ? '#ff9ad5' : colOf(nl) }); JE.sfx.fanfare(); }
     }
@@ -3004,7 +3005,7 @@ JE.input.on({
   down(p) {
     if (F.state === 'play' && K.hit(pr, p)) { F.pause(); return; }
     if (!F.playing()) return;
-    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else JE.ui.toast('콤보 10을 만들면 포크가 생겨요'); return; }
+    if (K.hit(malletRect(), p, 4)) { if (G.mallet > 0) { G.malletOn = !G.malletOn; JE.sfx.select(G.malletOn ? 4 : 0); } else JE.ui.toast('콤보 5를 잇거나 더 높은 디저트를 만들면 포크가 생겨요'); return; }
     if (G.malletOn) {
       const c = Math.floor((p.x - L.bx) / L.cs), r = Math.floor((p.y - L.by) / L.cs);
       if (r >= 0 && r < ROWS && c >= 0 && c < COLS && G.g[r][c]) smash(r, c); else { G.malletOn = false; }
