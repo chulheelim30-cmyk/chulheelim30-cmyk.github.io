@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=135;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=136;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -2944,7 +2944,7 @@ const ITEMS = [
   { k: 'itA', name: '꾹×3', ad: 'adA', col: '#ffb020' },
 ];
 function itemRect(i) {
-  const s = JE.safe, w = Math.min(132, (L.W - 48) / 2), h = 40;
+  const s = JE.safe, w = Math.min(138, (L.W - 48) / 2), h = 46;
   return { x: i === 0 ? 16 + s.left : L.W - 16 - s.right - w, y: L.trayY - h - 10, w, h };
 }
 function itemGive(i, why) {
@@ -2974,20 +2974,53 @@ function itemUse(i) {
     fxPop('다음 3개는 무조건 꾹!', L.cx, L.H * 0.36, { big: 1, group: 'ita' + G.t, size: 34, c1: '#fff6c8', c2: '#f0a500', life: 1.2 });
   }
 }
-function drawItems(c) {
+function drawItems(c) { /*ITEMUI_V136*/
   if (G.state !== 'play' && G.state !== 'item-ad') return;
+  const INK = '#4a3826', SUB = '#9a8566', PAPER = '#fffaf0', EDGE = '#e2cfa8';
   for (let i = 0; i < 2; i++) {
     const it = ITEMS[i], r = itemRect(i), n = G[it.k] | 0, adOk = n <= 0 && (G[it.ad] | 0) < 1;
     const live = i === 1 && (G.autoPerf | 0) > 0;
     if (n <= 0 && !live && G.floors.length < 5) continue; // 처음 5단은 광고 버튼 숨김
-    const pulse = G.itPulse && G.itPulse[i] > G.t ? 1 + Math.sin(G.t * 12) * 0.05 : 1;
+    const on = n > 0 || live, col = i === 0 ? '#5f93bf' : '#d4972a';
+    const pulse = G.itPulse && G.itPulse[i] > G.t ? 1 + Math.sin(G.t * 12) * 0.04 : 1;
     c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.scale(pulse, pulse);
-    c.globalAlpha = n > 0 || adOk || live ? 1 : 0.45;
-    c.fillStyle = n > 0 || live ? it.col : '#fffdf6'; JE.roundRect(c, -r.w / 2, -r.h / 2, r.w, r.h, r.h / 2); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = '#2b2b2b'; JE.roundRect(c, -r.w / 2, -r.h / 2, r.w, r.h, r.h / 2); c.stroke();
-    c.fillStyle = n > 0 || live ? '#fff' : '#2b2b2b'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 ${adOk ? 12 : 14}px ${JE.FONT}`;
-    c.fillText(live ? `꾹 ${G.autoPerf}번 남음` : adOk ? `광고 보고 ${it.name}` : `${it.name} ${n}`, 0, 1);
+    c.globalAlpha = on || adOk ? 1 : 0.5;
+    const x = -r.w / 2, y = -r.h / 2, w = r.w, h = r.h, rad = 16;
+    // 카드
+    c.shadowColor = 'rgba(90,60,20,.20)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
+    c.fillStyle = PAPER; JE.roundRect(c, x, y, w, h, rad); c.fill();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+    c.lineWidth = live ? 2.5 : 1.5; c.strokeStyle = live ? col : EDGE; JE.roundRect(c, x, y, w, h, rad); c.stroke();
+    // 아이콘
+    const ir = h * 0.34, ix = x + 10 + ir, iy = 0;
+    c.fillStyle = on ? col : '#efe4cf'; c.beginPath(); c.arc(ix, iy, ir, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = on ? '#fff' : SUB; c.fillStyle = on ? '#fff' : SUB; c.lineWidth = 1.8; c.lineCap = 'round';
+    if (i === 0) { // 가지런히 쌓인 돌 3개 + 가운데 선
+      [[-0.44, 0.34], [0, 0.5], [0.44, 0.66]].forEach(([dy, ww]) => { JE.roundRect(c, ix - ir * ww, iy + dy * ir - ir * 0.13, ir * ww * 2, ir * 0.26, ir * 0.13); c.fill(); });
+    } else { // 과녁
+      c.beginPath(); c.arc(ix, iy, ir * 0.62, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(ix, iy, ir * 0.22, 0, Math.PI * 2); c.fill();
+    }
+    // 글자
+    const tx = ix + ir + 9;
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = INK; c.font = `800 14px ${JE.FONT}`; c.fillText(it.name, tx, iy - 7);
+    if (live) {
+      for (let k = 0; k < 3; k++) { c.fillStyle = k < G.autoPerf ? col : '#eadfca'; c.beginPath(); c.arc(tx + 5 + k * 12, iy + 9, 4, 0, Math.PI * 2); c.fill(); }
+    } else if (adOk) {
+      c.fillStyle = '#2b2b2b'; JE.roundRect(c, tx, iy + 3, 20, 13, 4); c.fill();
+      c.fillStyle = '#fff'; c.font = `800 9px ${JE.FONT}`; c.fillText('AD', tx + 3.5, iy + 10);
+      c.fillStyle = SUB; c.font = `700 11px ${JE.FONT}`; c.fillText('광고로 받기', tx + 25, iy + 10);
+    } else {
+      c.fillStyle = SUB; c.font = `700 11px ${JE.FONT}`; c.fillText(n > 0 ? '눌러서 쓰기' : '10단마다 생겨요', tx, iy + 10);
+    }
+    // 개수 배지
+    if (n > 0) {
+      const bx = x + w - 6, by = y + 4;
+      c.fillStyle = col; c.beginPath(); c.arc(bx, by, 10, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 2; c.strokeStyle = PAPER; c.stroke();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `900 12px ${JE.FONT}`; c.fillText(String(n), bx, by + 0.5);
+    }
     c.restore();
   }
 }
