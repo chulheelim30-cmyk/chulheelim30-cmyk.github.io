@@ -99,7 +99,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="app">
   <div id="top">
     <h1>왕년이 마을</h1>
-    <span class="pill">접속 중 <b id="online">6</b>명</span>
+    <span class="pill"><span id="onlineLbl">마을 친구</span> <b id="online">6</b>명</span>
     <button class="btn" id="wishBtn">소원 등불</button>
     <button class="btn" id="shopBtn">꾸미기</button>
   </div>
@@ -111,8 +111,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
   <div id="stage"><canvas id="cv"></canvas>
     <div id="ritual">
-      <div class="row"><span>오늘 <b id="todayN">0</b>명이 함께 쓰다듬었어요</span><span>간식 코인 <b id="coin">0</b></span></div>
-      <div class="row" style="margin-top:1px"><span>왕년이 쓰담쓰담 <b id="petN">0</b>/108</span><span style="font-size:10px;color:#666">왕년이를 톡톡 탭!</span></div>
+      <div class="row"><span id="todayRow">오늘 내가 모은 하트 <b id="todayN">0</b>개</span><span>간식 코인 <b id="coin">0</b></span></div>
+      <div class="row" style="margin-top:1px"><span>왕년이 하트 모으기 <b id="petN">0</b>/20</span><span style="font-size:10px;color:#666">왕년이를 톡톡 탭!</span></div>
       <div id="beads"><i id="beadFill"></i></div>
     </div>
   </div>
@@ -131,8 +131,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="card">
       <h2>설정</h2>
       <div class="stat">
-        <span>오늘 쓰담쓰담</span><b id="stToday">0</b>
-        <span>누적 쓰담쓰담</span><b id="stTotal">0</b>
+        <span>오늘 모은 하트</span><b id="stToday">0</b>
+        <span>지금까지 모은 하트</span><b id="stTotal">0</b>
         <span>연속 방문</span><b id="stStreak">1일</b>
       </div>
       <p class="small">기록은 이 기기 안에만 저장돼요. 닉네임·사진·연락처는 받지 않아요. 마을에서는 캐릭터 종류, 착용 아이템, 위치, 이모티콘만 다른 사람에게 보여요. 소리는 없어요.</p>
@@ -147,7 +147,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="firstRun" class="sheet" role="dialog" aria-modal="true">
     <div class="card">
       <h2>왕년이 마을에 오신 걸 환영해요</h2>
-      <p>풍년이·왕년이와 함께 산책하고, 왕년이를 쓰담쓰담 하는 조용한 마을이에요.</p>
+      <p>풍년이·왕년이와 함께 산책하고, 왕년이에게 하트를 모아 주는 조용한 마을이에요.</p>
       <p class="small">닉네임·사진·연락처를 받지 않아요. 글자 채팅은 없고, 정해진 이모티콘만 보낼 수 있어요.</p>
       <label class="chk"><input type="checkbox" id="ageChk"><span>만 14세 이상이에요. <a href="https://chulheelim30-cmyk.github.io/pung/privacy/" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>을 확인했어요.</span></label>
       <button class="btn" id="startBtn" style="width:100%;font-size:16px;padding:9px" disabled>마을로 들어가기</button>
@@ -266,7 +266,7 @@ const npcs=[
   {name:'초코',  breed:'pung', hat:'h_crown',  cloth:null,      tint:'#7f97b0'},
 ].map((n,i)=>Object.assign(n,{id:'npc'+i,x:rand(40,320),y:rand(330,520),tx:0,ty:0,dir:1,wait:rand(0,2),emote:null,nextEmote:rand(4,10)}));
 const mascot={id:'mascot',mascot:true,name:'왕년이',breed:'wang',x:275,y:315,tx:275,ty:315,dir:-1,hat:null,cloth:null,acc:null,scale:1.0,emote:null,shake:0};
-let petCount=0, coins=0, todayN=3284+Math.floor(Math.random()*400), serverToday=false;
+let petCount=0, coins=0, todayN=0, serverToday=false;
 const lanterns=[], hearts=[];
 const remotes=new Map();  // Realtime 원격 플레이어 (연결됐을 때만 채워짐)
 let rtLive=false;         // true면 실제 접속자가 보이고 NPC 시뮬레이션은 숨김
@@ -621,7 +621,7 @@ function setBreed(b){
   document.querySelectorAll('#pick .chip').forEach(x=>x.classList.toggle('on',x.dataset.breed===me.breed));
   rtTrack();
 }
-function updateOnline(){$('#online').textContent=allPlayers().filter(p=>!p.mascot).length;}
+function updateOnline(){$('#online').textContent=allPlayers().filter(p=>!p.mascot).length;$('#onlineLbl').textContent=(typeof RT!=='undefined'&&RT.joined)?'접속 중':'마을 친구';}
 setInterval(updateOnline,1000);
 
 /* ===================== 상점 ===================== */
@@ -818,7 +818,7 @@ async function fetchToday(){
   if(typeof n==='number'&&Number.isFinite(n)&&n>=0){serverToday=true;todayN=Math.floor(n);updateRitual();}
 }
 let petSending=false;
-async function sendRounds(){ // 오늘 108번을 채운 횟수(이 기기, 한국시간 기준 누적)를 올린다. 못 올리면 다음에 다시.
+async function sendRounds(){ // 오늘 하트 20개를 채운 횟수(이 기기, 한국시간 기준 누적)를 올린다. 못 올리면 다음에 다시.
   if(petSending||save.roundsToday<=save.sentRounds)return;
   petSending=true;
   const want=save.roundsToday,day=save.day;
@@ -827,29 +827,29 @@ async function sendRounds(){ // 오늘 108번을 채운 횟수(이 기기, 한�
   if(j!==null&&save.day===day){save.sentRounds=Math.max(save.sentRounds,want);persist();fetchToday();}
 }
 
-/* ===================== 쓰담쓰담 108 (반복 의식 놀이) =====================
- * 왕년이를 탭할 때마다 +1. 108번이 되면 간식 코인 +1, '오늘 함께한 사람 수'가 +1.
+/* ===================== 하트 모으기 20 (함께하는 작은 놀이) =====================
+ * 왕년이를 탭할 때마다 +1. 20번이 되면 간식 코인 +1, '오늘 함께한 사람 수'가 +1.
  * 오프라인 시뮬레이션: todayN은 서버 없이 천천히 오른다(실서비스에서는 서버 집계로 교체).
  * 소리 없음(무음 기본). 이 시안은 오디오를 쓰지 않는다. */
 function petMascot(){
   petCount++;save.petTotal++;save.todayPets++;save.petCount=petCount;mascot.shake=.25;
   hearts.push({x:mascot.x+rand(-14,14),y:mascot.y-80,t:0});
-  if(petCount>=108){
+  if(petCount>=20){
     petCount=0;save.petCount=0;coins++;save.coins=coins;todayN++;save.roundsToday++;
-    toast('108번 완료! 간식 코인 +1');
+    toast('하트 20개 완성! 간식 코인 +1');
     showEmote(mascot,'heart');
     sendRounds();
   }
   persist();updateRitual();
 }
 function updateRitual(){
-  $('#petN').textContent=petCount;$('#coin').textContent=coins;$('#todayN').textContent=todayN.toLocaleString('ko-KR');
-  $('#beadFill').style.width=(petCount/108*100)+'%';
+  $('#petN').textContent=petCount;$('#coin').textContent=coins;$('#todayRow').innerHTML=serverToday?('오늘 <b id="todayN">'+todayN.toLocaleString('ko-KR')+'</b>명이 함께 하트를 모았어요'):('오늘 내가 모은 하트 <b id="todayN">'+(save.todayPets|0)+'</b>개');
+  $('#beadFill').style.width=(petCount/20*100)+'%';
 }
 let simAcc=0,lanternAcc=rand(8,16);
 function simTick(dt){
   simAcc+=dt;
-  while(simAcc>=3.5){simAcc-=3.5;if(!serverToday){todayN+=1;updateRitual();}}
+  while(simAcc>=3.5){simAcc-=3.5;}
   lanternAcc-=dt;
   if(lanternAcc<=0){lanternAcc=rand(14,28);if(!rtLive)releaseLantern(pick(WISH_IDS));}
   for(let i=hearts.length-1;i>=0;i--){hearts[i].t+=dt;if(hearts[i].t>1.6)hearts.splice(i,1);}
@@ -908,7 +908,7 @@ function openSettings(){
 }
 $('#setBtn').onclick=openSettings;
 $('#setClose').onclick=()=>$('#settings').classList.remove('open');
-$('#wipeBtn').onclick=()=>confirmBox('내 기록을 지울까요?','캐릭터, 아이템, 코인, 쓰담쓰담 기록이 모두 지워지고 처음부터 다시 시작해요. 되돌릴 수 없어요.',()=>{
+$('#wipeBtn').onclick=()=>confirmBox('내 기록을 지울까요?','캐릭터, 아이템, 코인, 하트 기록이 모두 지워지고 처음부터 다시 시작해요. 되돌릴 수 없어요.',()=>{
   RT.stopped=true;wiped=true;
   [SAVE_KEY,REPORT_KEY].forEach(lsDel);
   location.reload();
