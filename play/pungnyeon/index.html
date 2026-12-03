@@ -2042,7 +2042,7 @@ const petM = lv => fMul(lv) * 0.5;
 function petDesc(nk, lv) { const m = petM(lv), r = x => Math.round(x * 10) / 10; return `${PET_CD}초마다 ` + abilOf(nk)[1].map(([k, v]) => ({ snack: `간식 ${Math.max(1, Math.round(v * m))}묶음`, line: `간식 줄 ${Math.max(4, Math.round(v * m))}개`, clear: '앞길 장애물 치우기', guard: `${r(v * m)}초 보호막`, dash: `${r(v * m)}초 무적 대시`, heal: `배부름 +${Math.round(v * fMul(lv) * 0.3)}`, magnet: `${r(v * m * 1.7)}초 자석`, treasure: `보너스 +${Math.round(v * m)}점`, yarn: `털실공 ${r(v * m * 1.5)}초`, heart: '하트 1개(두 번에 한 번)', piece: '별 조각(네 번에 한 번)' }[k])).join(' + '); }
 function petJoin() { /* PETRUN_V102 */ G.pet = null; if (G.demo) return; const nk = frPicks()[0]; if (!nk) return; frHelped(nk); G.pet = { nk, lv: frLevel(nk), cd: 6, n: 0, ph: 0, x: PX() - 92, yb: PET_AIR.has(nk) ? GY - 108 : GY + 3, hist: [] }; const D = NEWF[nk] || BOSSES[nk] || { n: '친구' }; setTimeout(() => { try { if (G.state === 'play' && G.pet) pop(PX() - 40, GY - 150, `🐾 같이 모험: ${D.n}`, '#ffd0ea', 18); } catch (e) {} }, 900); }
 /* PETRUN_V102: 날개 달린 친구(+빙글이 로봇)만 둥실 날고, 나머지는 땅에서 달려요. 풍년이가 지나간 자리의 높이를 그대로 따라 뛰고, 왕년이가 오면 머리 위에 올라타요 */
-const PET_AIR = new Set(['crow', 'owl', 'robot', 'bat', 'gull', 'pigeon', 'hawk', 'woodpecker', 'magpie', 'kingfisher']);
+const PET_AIR = new Set(['crow', 'owl', 'robot', 'bat', 'gull', 'pigeon', 'hawk', 'woodpecker', 'magpie', 'kingfisher', 'crane', 'swan']);
 const petWangTop = () => { if (G.nap > 0) return 0; const on = G.wang > 0 || (G.wangOut > 0 && G.wangOut < 1.1); if (!on) return 0; const hide = G.boss && G.boss.hp > 0 && !G.braveB;
   if (G.wangOut > 0) return GY + 4 - 92 + 14; if (hide) return GY + 4 - (G.boss.kind === 'owl' ? 92 : 70) + 8; if (!PL.ground) return Math.min(GY + 4, PL.y + 26) - 98 + 16; return GY + 4 - 82 + 12; };
 function stepPet(dt) { const P = G.pet; if (!P || G.state !== 'play') return; P.ph += dt * 4; P.air = PET_AIR.has(P.nk); P.x = PX() - (P.air ? 92 : 58);
@@ -2086,7 +2086,7 @@ function fMove(nk, tt, run) { /* oy: 위로 뜬 px(음수), rot, sx, sy, pv: 회
 }
 function drawPet(front) {
   const P = G.pet; if (!P || G.demo || (front ? P.air : !P.air)) return; /* PETRUN_V102: 나는 친구는 풍년이 뒤, 땅 친구는 풍년이 앞에서 나란히 */ const [fk, ff] = fImg(P.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
-  const h = 58, w = im.naturalWidth * h / im.naturalHeight, x = (P.air || P.dx == null ? P.x : P.dx) - G.cam, run = !P.air && !P.ride && P.yb >= GY - 2, M = fMove(P.nk, P.ph * 2.4, run || P.air), yb = P.air ? P.yb + Math.sin(P.ph * 1.5) * 6 + (isFlier(P.nk) ? 0 : M.oy * 0.3) : P.yb + (run ? M.oy : 0);
+  const h = 72, w = im.naturalWidth * h / im.naturalHeight, x = (P.air || P.dx == null ? P.x : P.dx) - G.cam, run = !P.air && !P.ride && P.yb >= GY - 2, M = fMove(P.nk, P.ph * 2.4, run || P.air), yb = P.air ? P.yb + Math.sin(P.ph * 1.5) * 6 + (isFlier(P.nk) ? 0 : M.oy * 0.3) : P.yb + (run ? M.oy : 0);
   ctx.fillStyle = 'rgba(30,20,50,.22)'; ctx.beginPath(); ctx.ellipse(x, GY + 3, w * 0.22, 4, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, yb - h * M.pv); ctx.rotate(P.air && !isFlier(P.nk) ? 0 : M.rot); ctx.scale(M.sx, M.sy); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w / 2, -h * (1 - M.pv), w, h); ctx.restore();
   const k = 1 - Math.max(0, P.cd) / PET_CD, cy = yb - h - 12; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x, cy, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ff8fc8'; ctx.beginPath(); ctx.arc(x, cy, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
