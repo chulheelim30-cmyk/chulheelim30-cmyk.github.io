@@ -989,9 +989,10 @@ const lvOf = i => Math.floor((((i % TOT) + TOT) % TOT) / 10);
 /* SEASON_V72: 레벨마다 계절 — 1 봄 · 2 여름 · 3 가을 · 4 겨울 · 5 다시 봄. 동네(보스)는 그대로, 배경·날씨만 계절에 맞게 */
 const SEA_N = ['봄', '여름', '가을', '겨울'];
 const seaOf = () => [0, 1, 2, 3, 0][lvOf(bIdx())] | 0;
-const SEA_BG = [{ sunset: 'spring', snow: 'spring', ginkgo: 'spring', spring: 'cloud' }, { snow: 'rain', ginkgo: 'forest', night: 'firefly', sunset: 'sunflower', spring: 'cloud', hill: 'beach' }, { snow: 'ginkgo', spring: 'hill', sunset: 'rice', night: 'funfair' }, { spring: 'snow', ginkgo: 'snow', rain: 'snow', sunset: 'xmas' }];
+const SEA_BG = [{ sunset: 'spring', snow: 'sunset', ginkgo: 'forest', spring: 'cloud' }, { sunset: 'sunflower', night: 'firefly', snow: 'funfair', ginkgo: 'forest', hill: 'beach', spring: 'cloud' }, { sunset: 'rice', night: 'funfair', snow: 'ginkgo', spring: 'firefly' }, { sunset: 'xmas', rain: 'snow', ginkgo: 'snow', hill: 'sunset', spring: 'cloud' }, { sunset: 'spring', night: 'firefly', snow: 'funfair', ginkgo: 'forest', hill: 'beach', spring: 'cloud' }]; /* BGROT_V143: 레벨(1~5)마다 동네별 배경을 돌려 가며 */
 const zBg = (z, se) => (SEA_BG[se] || {})[z.bg] || z.bg;
-const zName = (i, se) => { const n = ZONES[i].n; if (i === 3 && se === 1) return '반딧불 숲'; if (i === 3 && se === 2) return '놀이공원 밤'; if (i === 0 && se === 3) return '크리스마스 거리'; if (i === 6 && se === 1) return '숲속 개울'; if (i === 0 && se === 1) return '해바라기 들판'; if (i === 0 && se === 2) return '황금 논길'; if (i === 7 && se === 1) return '바닷가'; if (i === 9 && (se === 0 || se === 1)) return '구름 위 하늘길'; if (i === 8 && se !== 3) return '놀이터'; if (i === 6 && se !== 2) return '숲길'; if (i === 5 && se === 3) return '눈 쌓인 골목'; return n; };
+const BGN = { sunflower: '해바라기 들판', cloud: '구름 위 하늘길', rice: '황금 논길', beach: '바닷가', forest: '숲속 개울', firefly: '반딧불 숲', funfair: '놀이공원 밤', xmas: '크리스마스 거리' };
+const zName = (i, lv) => { const se = [0, 1, 2, 3, 0][lv | 0], b = zBg(ZONES[i], lv | 0); if (BGN[b]) return BGN[b]; const n = ZONES[i].n; if (i === 8 && se !== 3) return '놀이터'; if (i === 6 && se !== 2) return '숲길'; if (i === 5 && se === 3) return '눈 쌓인 골목'; return n; };
 // 장 표지: 있는 그림(ch1 봄 발자국·ch2 반딧불·ch3 눈 오는 밤)은 1·4·9장, 나머지는 새 그림(cv2…cv10)이 오면 그걸, 없으면 배경 그림
 const COVER = ['ch1', 'cv2', 'cv3', 'ch2', 'cv5', 'cv6', 'cv7', 'cv8', 'ch3', 'cv10'], COVER0 = ['ch1', 'bg_market', 'bg_roof', 'ch2', 'bg_bridge', 'bg_night', 'bg_sunset', 'bg_sunset', 'ch3', 'bg_night'];
 const imOk = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth;
@@ -1132,7 +1133,7 @@ function update(dt) {
   const fv = G.fever > 0;
   G.restK = (G.restK == null ? 1 : G.restK) + ((G.rest > 0 ? 0.6 : 1) - (G.restK == null ? 1 : G.restK)) * Math.min(1, dt * 2);
   // 11-24 난이도 곡선: 예전엔 35초 만에 최고 속도 → 처음 2분에 걸쳐 340→600으로 천천히, 보스를 깰 때마다 최고 속도 +30 (최대 660)
-  G.speed = Math.min(630 + prD() * 90 + Math.min(60, (G.bossWin || 0) * 15) + Math.min(120, G.dist / 1500), 405 + prD() * 140 + G.dist * 0.006) * (fv ? 1.5 : 1) * G.restK;
+  G.speed = Math.min(630 + prD() * 90 + Math.min(60, (G.bossWin || 0) * 15) + Math.min(120, G.dist / 1500), 405 + prD() * 140 + G.dist * 0.006) * (G.fsp = (G.fsp || 1) + ((fv ? 1.9 : 1) - (G.fsp || 1)) * Math.min(1, dt * (fv ? 5 : 3))) * G.restK;
   if (G.rest > 0) { G.rest -= dt; if (Math.random() < dt * 3) parts.push({ x: G.cam + rnd(0, LW), y: rnd(GY - 220, GY - 60), vx: rnd(-20, 20), vy: -14, life: 1.6, max: 1.6, kind: 'spark', col: '#fff3b0', size: 0.45, rot: 0, vr: 1, g: 0 }); if (G.rest <= 0) endRest(); }
   G.dist += G.speed * dt; G.cam = G.dist - SX(); gen();
   PL.slide = slideHeld && PL.ground && G.state === 'play';
@@ -1251,7 +1252,7 @@ const OUTF = 'drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 
 function runLines() { // 풍년이 뒤 속도선
   if (G.state !== 'play' || G.nap > 0 || !(G.speed > 0)) return; const k = Math.min(1, (G.speed - 300) / 400) * (G.rest > 0 ? 0.4 : 1); if (k <= 0) return;
   const cx = SX(), cy = PL.y - 40; ctx.save(); ctx.lineCap = 'round';
-  for (let i = 0; i < 4; i++) { const ph = (G.t * 3.2 + i * 0.27) % 1, y = cy - 26 + i * 16 + Math.sin(i * 7) * 4, x0 = cx - 54 - ph * 70, l = 26 + (i % 2) * 16; ctx.strokeStyle = `rgba(255,255,255,${(0.75 * (1 - ph)) * k})`; ctx.lineWidth = 3 - i * 0.4; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 - l, y); ctx.stroke(); }
+  for (let i = 0, nl = G.fever > 0 ? 9 : 4; i < nl; i++) { const ph = (G.t * 3.2 + i * 0.27) % 1, y = (i < 4 ? cy - 26 + i * 16 : cy - 62 + (i - 4) * 21) + Math.sin(i * 7) * 4, x0 = cx - 54 - ph * 70, l = 26 + (i % 2) * 16; ctx.strokeStyle = `rgba(255,255,255,${(0.75 * (1 - ph)) * k})`; ctx.lineWidth = Math.max(1.4, 3 - i * 0.4); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 - (G.fever > 0 ? l * 1.8 : l), y); ctx.stroke(); }
   ctx.restore();
 }
 function draw() {
@@ -1462,7 +1463,7 @@ document.addEventListener('fullscreenchange', fsLabel); document.addEventListene
 document.getElementById('fsbtn').addEventListener('click', e => { e.stopPropagation();
   if (!FS.can()) { alert('이 기기에선 브라우저 전체화면이 안 돼요.\n공유 버튼 → "홈 화면에 추가"로 앱처럼 꽉 찬 화면으로 즐겨 주세요!'); return; }
   if (FS.on()) { FS.off(); localStorage.setItem('pa2_fs', '0'); } else { FS.go(); localStorage.setItem('pa2_fs', '1'); } });
-function start() { if (localStorage.getItem('pa2_fs') === '1' && FS.can() && !FS.on()) FS.go(); if ((CHQ || SQ) && BQ) setTimeout(() => { if (G.state === 'play' && !G.boss) startBoss(); }, 1800); try { PungRank.start(); } catch (e) {} $('home').hidden = true; $('over').hidden = true; reset(false); G.state = 'play'; { const P = G.p0 | 0, c = Math.floor(P / 5); G.banner = 2.4; G.bannerTxt = `${P + 1}단계 · ${zName(P % 10, [0, 1, 2, 3, 0][Math.floor(P / 10) % 5])}`; G.bannerSub = `레벨 ${Math.floor(P / 10) + 1} · ${(NEWF[bossAt(P)] || BOSSES[bossAt(P)]).n}`; } if (permL('dash')) { G.dashT = 1 + permL('dash') * 2; G.bannerTxt = '출발 대시!'; G.bannerSub = G.dashT + '초 무적'; G.banner = 1.6; } try { useItems(); } catch (e) {} try { petJoin(); } catch (e) {} document.body.classList.add('playing'); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }
+function start() { if (localStorage.getItem('pa2_fs') === '1' && FS.can() && !FS.on()) FS.go(); if ((CHQ || SQ) && BQ) setTimeout(() => { if (G.state === 'play' && !G.boss) startBoss(); }, 1800); try { PungRank.start(); } catch (e) {} $('home').hidden = true; $('over').hidden = true; reset(false); G.state = 'play'; { const P = G.p0 | 0, c = Math.floor(P / 5); G.banner = 2.4; G.bannerTxt = `${P + 1}단계 · ${zName(P % 10, Math.floor(P / 10) % 5)}`; G.bannerSub = `레벨 ${Math.floor(P / 10) + 1} · ${(NEWF[bossAt(P)] || BOSSES[bossAt(P)]).n}`; } if (permL('dash')) { G.dashT = 1 + permL('dash') * 2; G.bannerTxt = '출발 대시!'; G.bannerSub = G.dashT + '초 무적'; G.banner = 1.6; } try { useItems(); } catch (e) {} try { petJoin(); } catch (e) {} document.body.classList.add('playing'); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }
 function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>달린 거리 <b>${Math.floor(G.dist / 10)}m</b></span><span>간식 <b>${G.snacks}</b></span><span>별 <b>${(G.stage - 1) * 6 + G.pieces}</b></span><span>꿀잠 <b>${G.naps}번</b></span><span>상점 간식 <b>+${G.coinRun | 0}</b></span>`; $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
 function ovX2() { // ADS_V1 보상형 광고: 이번 판에 번 상점 간식을 한 번 더 (앱에서만 보임)
   const b = $('ov-x2'); if (!b) return; const n = Math.max(10, G.coinRun | 0); // 평소엔 상점 간식을 거의 못 먹으니 최소 10개
@@ -1892,7 +1893,7 @@ function imgArt(key, w, h, ax, ay, flip, sy) {
 const SEASON = ['sunset', 'night', 'spring', 'snow', 'market', 'roof', 'bridge', 'rain', 'ginkgo', 'hill', 'sunflower', 'cloud', 'rice', 'beach', 'forest', 'firefly', 'funfair', 'xmas']; /* BG_V142: +숲속 개울·반딧불·놀이공원·크리스마스 */ /* BG_V141: +해바라기·구름·논·해변 */
 const SB = { cur: 0, prev: 0, mix: 1 };
 function seasonBg() {
-  const zb = G.state !== 'home' && !G.demo && zBg(ZONES[zoneI()], seaOf()), zw = zb && bgLayer(zb) ? SEASON.indexOf(zb) : -1;
+  const zb = G.state !== 'home' && !G.demo && zBg(ZONES[zoneI()], lvOf(bIdx())), zw = zb && bgLayer(zb) ? SEASON.indexOf(zb) : -1;
   const zbase = G.state !== 'home' && !G.demo ? ZONES[zoneI()].base : undefined, want = G.state === 'home' ? 0 : zw >= 0 ? zw : zbase != null ? zbase : (G.stage - 1) % 4;
   if (want !== SB.cur) { SB.prev = SB.cur; SB.cur = want; SB.mix = 0; }
   SB.mix = Math.min(1, SB.mix + G.dt * 0.6); TH.cur = SB.cur; TH.mix = SB.mix;
@@ -2723,7 +2724,7 @@ function startRest(st, title) {
   genX = sg.x1; G.restEnd = sg.x1; nextPiece = sg.x1 + 900;
   for (let x = PX() + 420; x < sg.x1 - 200; x += 380) { if (Math.random() < 0.5) snackArc(x, 160, 70); else snackLine(x, 5, GY - 30); }
   objs.push({ t: 'sign', x: PX() + LW * 0.75, wp: ['w_sleep', 'w_groom', 'w_churu', 'w_bread', 'w_lick', 'w_lie'][Math.floor(Math.random() * 6)] });
-  G.banner = 2.8; G.bannerTxt = title || `다음 동네: ${zName(zoneI(), seaOf())}`; G.bannerSub = '잠깐 쉬어 가요';
+  G.banner = 2.8; G.bannerTxt = title || `다음 동네: ${zName(zoneI(), lvOf(bIdx()))}`; G.bannerSub = '잠깐 쉬어 가요';
   if (afterBoss) { try { if (window.PA_ADS && PA_ADS.interstitial) PA_ADS.interstitial(); } catch (e) {} }
 }
 function endRest() {
@@ -2964,7 +2965,7 @@ function seasonScenes(e) { // SEASON_V71: 10·20·30·40단계 = 봄 → 여름 
 function storyEvent(e) { markSeen('e' + e); // STAGE_V68: 10단계마다 이벤트(1~4), 옛 장 끝 장면을 둘씩 묶음 → 다음 레벨 표지
   const Z = ZONES[(e * 10) % 10];
   G.state = 'story'; slideHeld = false;
-  opOpen(false, seasonScenes(e), 'chap', () => { G.state = 'play'; PL.hurt = 1.5; startRest(G.stage - 1, ''); G.banner = 2.6; G.bannerTxt = `레벨 ${e + 1} · ${e * 10 + 1}단계`; G.bannerSub = zName(0, [0, 1, 2, 3, 0][e]); });
+  opOpen(false, seasonScenes(e), 'chap', () => { G.state = 'play'; PL.hurt = 1.5; startRest(G.stage - 1, ''); G.banner = 2.6; G.bannerTxt = `레벨 ${e + 1} · ${e * 10 + 1}단계`; G.bannerSub = zName(0, e); });
 }
 function storyChapter(ch) {
   G.state = 'story'; slideHeld = false;
