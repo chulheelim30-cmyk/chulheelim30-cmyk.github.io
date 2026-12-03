@@ -1409,7 +1409,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
   const URL = 'https://guwnuaeainixryxdxids.supabase.co/rest/v1/rpc/';
   const KEY = 'sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
   const NAMES = { jellystack: '젤리풍', blockpung: '블락풍', hapchyeoten: '텐풍', dessertpung: '디저트풍', dotpung: '도트풍', bangulpung: '방울풍',
-    taengtaengpung: '탱탱풍', jumppung: '점프풍', miklpung: '미끌풍', omokpung: '오목풍', pungadventure: '풍년이의 모험' };
+    taengtaengpung: '탱탱풍', stonetower: '소원 돌탑', jumppung: '점프풍', miklpung: '미끌풍', omokpung: '오목풍', pungadventure: '풍년이의 모험' };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('pungrank:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { if (v == null) localStorage.removeItem('pungrank:' + k); else localStorage.setItem('pungrank:' + k, JSON.stringify(v)); } catch (e) {} },
@@ -1479,6 +1479,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     const m = me(); if (!m) return;
     const p = LS.get('pend', {});
     for (const g of Object.keys(p)) await send(g, p[g].s, p[g].dur, p[g].run);
+    await applyInvite();
   }
 
   const PR = {
@@ -1512,6 +1513,41 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     homeCTA() { if (me()) return ''; try { ensureCSS(); } catch (e) {} return '<button class="pr-homecta" type="button">🏆 <b>닉네임 등록</b>하고 랭킹 참여하기</button>'; },
   };
   global.PungRank = PR;
+
+  /* FRIEND_V145: 친구 초대 · 친구 랭킹 (게임 안은 친구끼리만, 전체 랭킹은 홈페이지) */
+  const WEBBASE = 'https://chulheelim30-cmyk.github.io/play/';
+  const GPATH = { pungadventure: 'pungnyeon' };
+  const curGame = () => { try { const seg = location.pathname.split('/').filter(Boolean).pop() || ''; for (const k in GPATH) if (GPATH[k] === seg) return k; return (global.JE && JE.gameId) || (!seg || /\.html?$/.test(seg) ? 'pungadventure' : seg); } catch (e) { return ''; } };
+  async function myCode() {
+    const m = me(); if (!m) return null; const c0 = LS.get('code', null); if (c0) return c0;
+    const r = await rpc('pung_my_code', { p_id: m.id, p_secret: m.secret }); const c = r && r.code; if (c) LS.set('code', c); return c || null;
+  }
+  const inviteURL = (game, code) => WEBBASE + (GPATH[game] || game) + '/?inv=' + code;
+  async function copyText(t) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
+    try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
+  }
+  async function shareInvite(game) {
+    const m = me(); if (!m) return;
+    let code; try { code = await myCode(); } catch (e) {}
+    if (!code) { toast('초대 링크를 만들지 못했어요. 잠시 후 다시 해 주세요'); return; }
+    const url = inviteURL(game, code), name = NAMES[game] || '풍년게임즈', text = `${m.nick}님이 ${name}에서 같이 순위 겨루자고 해요! 🏆 링크를 누르면 친구 랭킹에 바로 들어와요.`;
+    try { if (navigator.share) { await navigator.share({ title: name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (await copyText(text + '\n' + url)) toast('초대 링크를 복사했어요! 친구에게 붙여넣어 보내요'); else toast(url, 6000);
+  }
+  try { const q = new URLSearchParams(location.search).get('inv'); if (q && /^[A-Za-z0-9]{6,12}$/.test(q)) { LS.set('inv:code', q.toUpperCase()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } } catch (e) {}
+  async function applyInvite() {
+    const m = me(), c = LS.get('inv:code', null); if (!m || !c) return null;
+    try {
+      const r = await rpc('pung_add_friend', { p_id: m.id, p_secret: m.secret, p_code: c });
+      if (r && (r.ok || r.error)) LS.set('inv:code', null);
+      if (r && r.ok) { toast(`${r.nick}님과 친구가 됐어요! 🎉`); return r; }
+      if (r && r.error) toast(r.error);
+    } catch (e) {}
+    return null;
+  }
+  // 초대 링크로 들어왔는데 닉네임이 없으면 잠시 뒤 참여 카드를 한 번 띄움
+  setTimeout(() => { try { if (LS.get('inv:code', null) && !me() && !inviting) { inviting = true; ensureCSS(); openUI(curGame(), { invite: { score: 0 }, friendInv: true }).then(() => { inviting = false; }); } else if (me()) applyInvite(); } catch (e) {} }, 2200);
 
   /* ---------------- 화면 ---------------- */
   const CSS = `
@@ -1590,7 +1626,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
       const close = () => { if (closed) return; closed = true; ov.classList.remove('on'); ov.style.pointerEvents = 'none'; setTimeout(() => ov.remove(), 200); resolve(); };
       ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
       ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(t => card.addEventListener(t, e => e.stopPropagation()));
-      const title = NAMES[game] || '랭킹';
+      const title = (NAMES[game] || '') + ' 친구 랭킹';
 
       function localList() {
         const L = (global.JE && JE.best && JE.best.local) ? JE.best.local('main') : [];
@@ -1600,7 +1636,8 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
       function boardList() {
         if (!data) return '<li class="msg">불러오는 중…</li>';
         if (data.err) { const pd = LS.get('pend', {})[game]; return `<li class="msg">지금은 인터넷이 안 돼서 친구 순위를 못 불러왔어요.<br>게임은 그대로 할 수 있어요!${pd ? `<br>올릴 기록 <b>${fmt(pd.s)}점</b>은 저장해 뒀다가<br>연결되면 자동으로 올려요.` : ''}<br>내 기록은 '내 기록' 탭에서 볼 수 있어요.</li>`; }
-        if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 랭킹이 비어 있어요.<br>첫 번째 주인공이 되어 보세요!</li>`;
+        if (data.nome) return '<li class="msg">닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요!</li>';
+        if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 친구 랭킹이 비어 있어요.<br>${data.count ? '한 판 해서 1등이 되어 보세요!' : '아래 <b>친구 초대하기</b>로 친구를 불러 보세요!'}</li>`;
         const m = me();
         return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
       }
@@ -1609,8 +1646,8 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
         let h = `<span class="pr-tag">랭킹</span><div class="pr-h">${esc(title)}</div>`;
         if (view === 'invite') {
           const img = (global.JE && JE.art && JE.art.tag && JE.art.tag('pungi_cheer', 'pr-pungi')) || opts.img || '';
-          card.innerHTML = `${img}<div class="pr-h pr-inv-h">닉네임 등록하고<br>랭킹 참여하기</div>
-            <p class="pr-inv-p">${opts.invite && opts.invite.score > 0 ? `방금 <b>${fmt(opts.invite.score)}점</b>! ` : ''}친구들과 이번 주 순위를 겨뤄 봐요.<br>지금까지 세운 최고 기록도 같이 올라가요.</p>
+          card.innerHTML = `${img}<div class="pr-h pr-inv-h">${opts.friendInv ? '친구가 초대했어요!<br>친구 랭킹 참여하기' : '닉네임 등록하고<br>친구 랭킹 참여하기'}</div>
+            <p class="pr-inv-p">${opts.invite && opts.invite.score > 0 ? `방금 <b>${fmt(opts.invite.score)}점</b>! ` : ''}친구들끼리만 순위를 겨뤄요.<br>지금까지 세운 최고 기록도 같이 올라가요.</p>
             <div class="pr-join"><input id="pr-in" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="off" autocapitalize="off" spellcheck="false">${PINHTML}
             ${AGEHTML}<div class="pr-err" id="pr-err"></div>
             <button class="pr-btn" id="pr-ok">랭킹 참여하기</button>${RECLINK}
@@ -1655,12 +1692,13 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
             <div class="pr-err" id="pr-err"></div>
             <button class="pr-btn" id="pr-repok">신고하기</button><button class="pr-btn g" id="pr-back">취소</button></div>`;
         } else {
-          h += `<div class="pr-tabs"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">전체</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
+          h += `<div class="pr-tabs"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">역대</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
           h += `<ul class="pr-list">${tab === 'mine' ? localList() : boardList()}</ul>`;
           if (tab !== 'mine') {
             if (m && data && data.me) h += `<div class="pr-mine">내 순위 <b>${fmt(data.me.rank)}위</b> / ${fmt(data.me.total)}명 · ${fmt(data.me.score)}점</div>`;
             else if (m && data && !data.err) h += `<div class="pr-mine">${tab === 'week' ? '이번 주' : '아직'} 내 기록이 없어요. 한 판 해 보세요!</div>`;
           }
+          if (m) h += `<div class="pr-mine">친구 <b>${data && data.count != null ? data.count : '…'}명</b> 연결됨</div><button class="pr-btn" id="pr-invite">👥 친구 초대하기</button>`;
           if (m) h += `<div class="pr-me">닉네임 <b>${esc(m.nick)}</b><button class="pr-link" id="pr-set">설정</button></div>`;
           if (m && !LS.get('pin')) h += `<div class="pr-pinwarn">⚠ 복구 비밀번호가 없어요. <button class="pr-link" id="pr-pinset2" type="button">지금 정하기</button><br>정해 두면 폰을 바꾸거나 새로 접속해도 내 닉네임을 쓸 수 있어요.</div>`;
           h += `<div class="pr-acts">${m ? '' : '<button class="pr-btn" id="pr-join">닉네임 정하고 랭킹 참가</button>'}<button class="pr-btn g" id="pr-close">닫기</button></div>`;
@@ -1675,7 +1713,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
         if (navigator.onLine === false) { data = { err: true, top: [] }; return render(); }
         try { await flush();
           const m = me();
-          const r = await rpc('pung_board', { p_game: game, p_period: want, p_me: m ? m.id : null, p_limit: 50 });
+          const r = m ? await rpc('pung_friend_board', { p_game: game, p_period: want, p_id: m.id, p_secret: m.secret, p_limit: 50 }) : { top: [], nome: true };
           if (want !== tab || closed) return; data = r || { top: [] }; data.top = data.top || [];
         } catch (e) { if (want !== tab) return; data = { err: true, top: [] }; }
         if (view === 'board') render();
@@ -1685,6 +1723,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
         card.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { tap(); card._rep = { pid: b.dataset.rep, nick: b.dataset.nick }; view = 'rep'; render(); });
         const on = (id, f) => { const el = $(id); if (el) el.onclick = () => { tap(); f(el); }; };
         on('pr-close', close);
+        on('pr-invite', () => { shareInvite(game); });
         on('pr-join', () => { view = 'join'; render(); setTimeout(() => { const i = $('pr-in'); if (i) i.focus(); }, 50); });
         on('pr-set', () => { view = 'set'; render(); });
         on('pr-ren', () => { view = 'nick'; render(); });
@@ -1738,7 +1777,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
         });
         on('pr-delok', async el => {
           if (busy) return; busy = true; el.disabled = true;
-          try { const m = me(); if (m) await rpc('pung_delete_me', { p_id: m.id, p_secret: m.secret }); LS.set('me', null); LS.set('pend', null); LS.set('pin', null); view = 'board'; load(); }
+          try { const m = me(); if (m) await rpc('pung_delete_me', { p_id: m.id, p_secret: m.secret }); LS.set('me', null); LS.set('pend', null); LS.set('code', null); LS.set('pin', null); view = 'board'; load(); }
           catch (e) { err('연결이 안 돼요. 잠시 후 다시 해 주세요.'); }
           finally { busy = false; }
         });
@@ -1760,7 +1799,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
       load();
     });
   }
-  function toast(t) { try { if (global.JE && JE.ui) JE.ui.toast(t); } catch (e) {} }
+  function toast(t, ms) { try { if (global.JE && JE.ui && JE.ui.toast) { JE.ui.toast(t, ms || 2400); return; } } catch (e) {} try { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);max-width:86vw;background:rgba(43,43,43,.92);color:#fff;font:700 15px/1.4 sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;text-align:center;word-break:break-all'; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2400); } catch (e) {} }
 
   // 홈 화면 참여 버튼(.pr-homecta) 누르면 참여 화면
   try {
