@@ -2065,26 +2065,45 @@ function petFx(P) {
   }
   pop(P.x, P.yb - 96, an + '!', '#ffd0ea', 15); burst(P.x, P.yb - 40, 14, 'spark', ['#ff9ad0', '#fff', '#ffd27a'], 200); sfx('snack');
 }
+const FMT = {}; /* FRIENDMOVE_V129: 친구 50종 동물 종류별 동행 동작 */
+[['hop', 'frog rabbit arcticrabbit squirrel hamster mouseknight'], ['waddle', 'penguin bear polarbear seal alpaca peacock'], ['gallop', 'deer roedeer reindeer wolf dog fox snowleopard weasel goat boar raccoon redpanda badger skunk mole'], ['crawl', 'snail turtle newt gecko crab beaver'], ['roll', 'hedgehog armadillo'], ['flap', 'bat gull pigeon hawk magpie kingfisher woodpecker crane swan crow owl'], ['strut', 'rooster goose ogre robot']].forEach(([t, L]) => L.split(' ').forEach(k => FMT[k] = t));
+const fType = nk => FMT[nk] || 'trot', isFlier = nk => FMT[nk] === 'flap';
+function fMove(nk, tt, run) { /* oy: 위로 뜬 px(음수), rot, sx, sy, pv: 회전축 높이 비율 */
+  const T = fType(nk); let oy = 0, rot = 0, sx = 1, sy = 1, pv = 0;
+  if (T === 'hop') { const s = Math.sin(tt * 0.9), h = Math.max(0, s); oy = -h * 17; sy = 1 + 0.13 * Math.sin(tt * 0.9 + 1.3); sx = 1 / sy; rot = -0.12 * s; }
+  else if (T === 'waddle') { const s = Math.sin(tt * 0.8); rot = s * 0.17; oy = -Math.abs(s) * 4; sx = 1 + 0.04 * Math.cos(tt * 1.6); }
+  else if (T === 'gallop') { oy = -Math.abs(Math.sin(tt * 1.1)) * 10; rot = 0.05 + Math.sin(tt * 1.1 - 1) * 0.08; sx = 1 + 0.06 * Math.sin(tt * 2.2); sy = 1 - 0.04 * Math.sin(tt * 2.2); }
+  else if (T === 'crawl') { const s = Math.sin(tt * 0.55); sx = 1 + 0.08 * s; sy = 1 - 0.06 * s; rot = Math.sin(tt * 0.3) * 0.03; }
+  else if (T === 'roll') { rot = tt * 0.55; oy = -Math.abs(Math.sin(tt * 0.55)) * 3; pv = 0.45; }
+  else if (T === 'flap') { const f = Math.sin(tt * 2.2); oy = Math.sin(tt * 0.9) * 5; sy = 1 + 0.13 * f; sx = 1 - 0.07 * f; rot = Math.cos(tt * 0.9) * 0.1; }
+  else if (T === 'strut') { const s = Math.sin(tt * 0.9); oy = -Math.abs(s) * 4; rot = s * 0.07; sx = 1 + 0.05 * Math.sin(tt * 1.8); }
+  else { oy = -Math.abs(Math.sin(tt)) * 6; rot = Math.sin(tt) * 0.05; }
+  if (!run) { oy *= 0.3; rot *= 0.3; if (T === 'roll') rot = tt * 0.15; }
+  return { oy, rot, sx, sy, pv };
+}
 function drawPet(front) {
   const P = G.pet; if (!P || G.demo || (front ? P.air : !P.air)) return; /* PETRUN_V102: 나는 친구는 풍년이 뒤, 땅 친구는 풍년이 앞에서 나란히 */ const [fk, ff] = fImg(P.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
-  const h = 58, w = im.naturalWidth * h / im.naturalHeight, x = (P.air || P.dx == null ? P.x : P.dx) - G.cam, run = !P.air && !P.ride && P.yb >= GY - 2, yb = P.air ? P.yb + Math.sin(P.ph * 1.5) * 6 : P.yb - (run ? Math.abs(Math.sin(P.ph * 2.4)) * 5 : 0);
+  const h = 58, w = im.naturalWidth * h / im.naturalHeight, x = (P.air || P.dx == null ? P.x : P.dx) - G.cam, run = !P.air && !P.ride && P.yb >= GY - 2, M = fMove(P.nk, P.ph * 2.4, run || P.air), yb = P.air ? P.yb + Math.sin(P.ph * 1.5) * 6 + (isFlier(P.nk) ? 0 : M.oy * 0.3) : P.yb + (run ? M.oy : 0);
   ctx.fillStyle = 'rgba(30,20,50,.22)'; ctx.beginPath(); ctx.ellipse(x, GY + 3, w * 0.22, 4, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(x, yb); if (run) ctx.rotate(Math.sin(P.ph * 2.4) * 0.05); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+  ctx.save(); ctx.translate(x, yb - h * M.pv); ctx.rotate(P.air && !isFlier(P.nk) ? 0 : M.rot); ctx.scale(M.sx, M.sy); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.drawImage(im, -w / 2, -h * (1 - M.pv), w, h); ctx.restore();
   const k = 1 - Math.max(0, P.cd) / PET_CD, cy = yb - h - 12; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x, cy, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ff8fc8'; ctx.beginPath(); ctx.arc(x, cy, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
 }
 function drawHelper() {
   const H = G.helper; if (!H) return; const [fk, ff] = fImg(H.nk), im = IMG[fk]; if (!im || !im.complete || !im.naturalWidth) return;
   const e = 1 - H.t / H.T, a = Math.min(1, H.t * 3), h = H.kind === 'push' ? 92 : 78, w = im.naturalWidth * h / im.naturalHeight; let x, y;
-  if (H.kind === 'push') { x = SX() + 30 + e * 520; y = GY + 4; } else if (H.kind === 'fly') { x = SX() + 40 + e * 260; y = PL.y - 120 + Math.sin(G.t * 8) * 8; } else { x = SX() + 24; y = PL.y - 104 + Math.sin(G.t * 5) * 6; }
+  const gnd = H.kind !== 'push' && !isFlier(H.nk); /* 날 수 없는 친구는 땅에서 같이 달려요 */
+  if (H.kind === 'push') { x = SX() + 30 + e * 520; y = GY + 4; } else if (gnd) { x = SX() + (H.kind === 'fly' ? 80 + e * 260 : 78 + Math.sin(G.t * 2) * 6); y = GY + 4; } else if (H.kind === 'fly') { x = SX() + 40 + e * 260; y = PL.y - 120 + Math.sin(G.t * 8) * 8; } else { x = SX() + 24; y = PL.y - 104 + Math.sin(G.t * 5) * 6; }
   if (H.kind === 'guard') { ctx.save(); ctx.strokeStyle = `rgba(160,220,255,${0.5 + 0.3 * Math.sin(G.t * 10)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(SX(), PL.y - 40, 62, 0, 7); ctx.stroke(); ctx.restore(); }
   const hs = (H.nk.length * 1.7) % 6, ht = G.t + hs, age = H.T - H.t, pop = age < 0.3 ? 0.6 + 0.4 * (age / 0.3) + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, out = H.t < 0.5 ? 0.6 + H.t * 0.8 : 1;
-  let mrot = 0, msx = 1, msy = 1, moy = 0;
-  if (H.kind === 'push') { const st = Math.abs(Math.sin(ht * 15)); moy = -st * 7; msy = 1 + (1 - st) * 0.05; msx = 1 - (1 - st) * 0.04; mrot = 0.16 + Math.sin(ht * 15) * 0.04; }
+  let mrot = 0, msx = 1, msy = 1, moy = 0, mpv = 0;
+  const FMv = fMove(H.nk, ht * 12, true);
+  if (gnd) { mpv = FMv.pv; moy = FMv.oy; mrot = FMv.rot; msx = FMv.sx; msy = FMv.sy; if (H.kind === 'fly' && Math.random() < 0.3) burst(x - 26, GY, 1, 'puff', ['#fff'], 70); }
+  else if (H.kind === 'push') { const st = Math.abs(Math.sin(ht * 15)); moy = -st * 7; msy = 1 + (1 - st) * 0.05; msx = 1 - (1 - st) * 0.04; mrot = 0.16 + Math.sin(ht * 15) * 0.04; }
   else if (H.kind === 'fly') { const fl = Math.sin(ht * 20); msy = 1 + fl * 0.09; msx = 1 - fl * 0.05; mrot = Math.cos(ht * 8) * 0.14 - 0.05; moy = Math.sin(ht * 10) * 3; if (Math.random() < 0.4) burst(x - 28, y + 6, 1, 'spark', ['#fff', '#ffe27a', '#ffb3dc'], 90); }
   else if (H.kind === 'guard') { const br = Math.sin(ht * 6); msy = 1 + br * 0.05; msx = 1 - br * 0.03; mrot = Math.sin(ht * 4) * 0.05; }
   else { const bo = Math.sin(ht * 7); mrot = Math.sin(ht * 5) * 0.1; msy = 1 + bo * 0.06; msx = 1 - bo * 0.04; moy = Math.sin(ht * 3.4) * 4; }
   if (H.kind !== 'push') { ctx.save(); ctx.globalAlpha = 0.18 * a; ctx.fillStyle = '#2a1a40'; ctx.beginPath(); ctx.ellipse(x, GY + 5, 26 * out, 5, 0, 0, 7); ctx.fill(); ctx.restore(); }
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y + moy); ctx.rotate(mrot); ctx.scale(pop * out * msx, pop * out * msy); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; if (H.kind === 'push') { ctx.drawImage(im, -w / 2, -h, w, h); ctx.drawImage(im, -w / 2, -h, w, h); } else { ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.drawImage(im, -w / 2, -h / 2, w, h); } ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y + moy - h * mpv); ctx.rotate(mrot); ctx.scale(pop * out * msx, pop * out * msy); if (!BFL.has(fk)) ctx.scale(-1, 1); if (ff) ctx.filter = ff; ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 9; if (H.kind === 'push' || gnd) { ctx.drawImage(im, -w / 2, -h * (1 - mpv), w, h); ctx.drawImage(im, -w / 2, -h * (1 - mpv), w, h); } else { ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.drawImage(im, -w / 2, -h / 2, w, h); } ctx.restore();
   if (H.kind === 'push' && Math.random() < 0.5) burst(x - 40, GY - 4, 1, 'puff', ['#fff'], 80);
 }
 function getYarn(o) {
