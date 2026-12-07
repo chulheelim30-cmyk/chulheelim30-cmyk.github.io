@@ -1549,6 +1549,19 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
     } }];
   };
   PR.bonusCount().catch(() => {}); // 서버 준비 여부를 미리 확인
+  PR.inviteUrl = function (game) { const c = LS.get('code', null); return me() && c ? inviteURL(game, c) : null; }; /*CHALLENGE_V160*/
+  PR.friendLine = async function (game, score) { // 결과 화면 한 줄: 친구 중 몇 등, 다음 친구까지 몇 점
+    const m = me(); if (!m) return '';
+    try {
+      const r = await rpc('pung_friend_board', { p_game: game, p_period: 'week', p_id: m.id, p_secret: m.secret, p_limit: 50 }, 5000);
+      const top = (r && r.top) || []; if (top.length < 2) return '👥 아직 혼자예요. 친구를 초대해서 순위를 겨뤄 봐요!';
+      const mi = top.findIndex(x => x.me); if (mi < 0) return '';
+      if (mi === 0) return '👑 이번 주 친구 중 1등! 자랑하러 가요';
+      const up = top[mi - 1], gap = Math.max(1, (up.score | 0) - (top[mi].score | 0) + 1);
+      return '🔥 친구 ' + top.length + '명 중 ' + top[mi].rank + '등 · ' + up.nick + '님까지 ' + fmt(gap) + '점!';
+    } catch (e) { return ''; }
+  };
+  if (me()) PR.ensureCode = myCode().catch(() => {});
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -2121,9 +2134,11 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
   };
   M.resultExtra = function (r) {
     M.css();
+    setTimeout(async () => { try { const el = document.getElementById('pk-fr'); if (el && window.PungRank && PungRank.friendLine) el.textContent = await PungRank.friendLine(JE.gameId, M.lastScore || 0); } catch (e) {} }, 1500);
     const isNew = m => r && r.newly.includes(m);
     return `<ul class="pk-mis">${M.d.list.map(m => misLI(m, { isNew: isNew(m) })).join('')}</ul>
       ${r && r.stamp ? `<p class="pg-tip">오늘의 미션 3개 완료! 도장 쾅 · 연속 ${M.d.streak}일</p>` : ''}
+      <p class="pk-fr" id="pk-fr" style="text-align:center;font-weight:800;font-size:15px;margin:10px 0 0;min-height:1.2em"></p>
       <button class="pk-brag" data-pk="share">📣 친구한테 자랑하기!</button>
       <div class="pk-row"><button data-pk="games">더보기 <b>${M.stampCount()}/10</b></button></div>`;
   };
@@ -2183,6 +2198,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
   const gameName = id => (K.GAMES.find(g => g.id === id) || { name: '풍년게임즈' }).name;
   M.storeUrl = id => 'https://play.google.com/store/apps/details?id=kr.pungnyeon.' + id;
   M.shareUrl = function () {
+    try { const iu = window.PungRank && PungRank.inviteUrl && PungRank.inviteUrl(JE.gameId); if (iu) return iu; } catch (e) {} /*CHALLENGE_V160 도전장 링크에 내 초대 코드*/
     if (AITx() && AITx().share) return M.storeUrl(JE.gameId);
     try { const u = new URL(location.href); u.search = ''; u.hash = ''; return u.toString(); } catch (e) { return M.storeUrl(JE.gameId); }
   };
