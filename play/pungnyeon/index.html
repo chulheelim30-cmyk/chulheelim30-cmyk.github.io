@@ -64,6 +64,7 @@ body.playing .pad{display:flex}
 .title{font-size:54px;line-height:1;margin:0;background:linear-gradient(#fff6b0,#ffd23f 50%,#ff9a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a2a6a) drop-shadow(0 6px 10px rgba(20,10,50,.5))}
 .en{font-size:15px;letter-spacing:.5px;margin:6px 0 14px;text-shadow:0 2px 3px #3a2560}
 .desc{font-size:14px;line-height:1.5;opacity:.95;text-shadow:0 1px 3px #2a1850;font-family:"Noto Sans KR",sans-serif;margin-bottom:14px}
+.btn#rv-yes{font-size:32px;padding:20px 38px;border-radius:24px;animation:rvPulse 1s ease-in-out infinite} /*GOBIG_V154*/ @keyframes rvPulse{50%{transform:scale(1.05)}}
 .btn{display:inline-block;border:0;border-radius:16px;padding:12px 30px;font:inherit;font-size:22px;cursor:pointer;background:linear-gradient(#ffe27a,#ffb02e);color:#5a2a00;box-shadow:0 5px 0 #c26a10,0 8px 16px rgba(20,10,50,.4);margin-right:8px}
 .btn.ghost{background:rgba(255,255,255,.85);color:#3a2560;box-shadow:0 5px 0 #b9a8d8;font-size:17px;padding:11px 18px}
 .card{background:rgba(255,252,246,.96);color:#3a2560;border-radius:22px;padding:18px 26px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);min-width:300px}
@@ -126,7 +127,7 @@ body.playing .pad{display:flex}
 </div></div>
 <div class="ov" id="revive" hidden style="background:rgba(20,14,50,.5)"><div class="card">
  <div id="rv-ask"><h2>풍년이가 조금 지쳤어요</h2><div class="sub">광고를 보면 배부름을 채우고 이어 달릴 수 있어요<br><b id="rv-left"></b></div>
- <div id="rv-cdw" style="position:relative;width:76px;height:76px;margin:6px auto 10px"><svg viewBox="0 0 76 76" width="76" height="76" style="position:absolute;left:0;top:0;transform:rotate(-90deg)"><circle cx="38" cy="38" r="33" fill="none" stroke="rgba(90,58,120,.15)" stroke-width="7"/><circle id="rv-ring" cx="38" cy="38" r="33" fill="none" stroke="#ffb02e" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><div id="rv-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#4a2f63">5</div></div>
+ <div id="rv-cdw" style="position:relative;width:104px;height:104px;margin:6px auto 12px"><svg viewBox="0 0 76 76" width="104" height="104" style="position:absolute;left:0;top:0;transform:rotate(-90deg)"><circle cx="38" cy="38" r="33" fill="none" stroke="rgba(90,58,120,.15)" stroke-width="7"/><circle id="rv-ring" cx="38" cy="38" r="33" fill="none" stroke="#ffb02e" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><div id="rv-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#4a2f63">5</div></div>
  <button class="btn" id="rv-yes">▶ 광고 보고 이어 달리기</button><br><button class="btn ghost" id="rv-no" style="margin-top:12px">괜찮아요, 쉴게요</button></div>
  <div id="rv-ad" hidden><h2>광고 자리</h2><div class="sub">출시 버전에서는 여기에 짧은 광고가 나와요</div><div class="big" id="rv-n">3</div></div>
 </div></div>
