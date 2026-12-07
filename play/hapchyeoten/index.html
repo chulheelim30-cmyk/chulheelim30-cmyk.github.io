@@ -473,10 +473,10 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
         row.appendChild(el);
       });
       if (buttons.length) card.appendChild(row);
-      if (opts.countdown && row.children[opts.countdown.idx]) { /*CD5_V151*/
-        const cb = row.children[opts.countdown.idx]; let left = opts.countdown.sec; /*GOBIG_V154*/
+      if (opts.countdown && row.children[opts.countdown.idx < 0 ? row.children.length - 1 : opts.countdown.idx]) { /*CD5_V151*/
+        const cb = row.children[opts.countdown.idx < 0 ? row.children.length - 1 : opts.countdown.idx]; let left = opts.countdown.sec; /*GOBIG_V154*/
         const cdw = document.createElement('div'); cdw.className = 'je-cd'; cdw.innerHTML = '<b>' + left + '</b><span>초 뒤 결과 화면으로</span>'; card.insertBefore(cdw, row);
-        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cdw.firstChild.textContent = left; }, 1000);
+        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } if (window.__cdHold) return; left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cdw.firstChild.textContent = left; }, 1000);
       }
       ov.appendChild(card);
       if (opts.dismiss) ov.addEventListener('pointerdown', e => { if (e.target === ov) { close(); opts.dismiss(); } });
@@ -1524,6 +1524,23 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     homeCTA() { if (me()) return ''; try { ensureCSS(); } catch (e) {} return '<button class="pr-homecta" type="button">🏆 <b>닉네임 등록</b>하고 랭킹 참여하기</button>'; },
   };
   global.PungRank = PR;
+  PR.bonusCount = async function () { const m = me(); if (!m) return 0; try { const r = await rpc('pung_bonus_count', { p_id: m.id, p_secret: m.secret }, 4000); if (r && typeof r.n === 'number') { LS.set('bonus:ok', 1); return r.n; } } catch (e) {} return 0; }; /*BONUSCONT_V159*/
+  PR.bonusClaim = async function () { const m = me(); if (!m) return false; try { const r = await rpc('pung_bonus_claim', { p_id: m.id, p_secret: m.secret }, 5000); return !!(r && r.ok); } catch (e) { return false; } };
+  PR.shareInvite = shareInvite;
+  PR.friendContBtns = function (go) { // 이어하기 창에 넣는 '친구 초대' 버튼(서버가 준비됐고 닉네임이 있을 때만)
+    if (!me() || !LS.get('bonus:ok', 0)) return [];
+    return [{ label: '👥 친구 초대하고 무료 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
+      window.__cdHold = true;
+      try {
+        const n = await PR.bonusCount();
+        if (n > 0) { if (await PR.bonusClaim()) { window.__cdHold = false; close(); go(); return; } }
+        toast('친구가 초대 링크로 들어와 닉네임을 만들면 무료 이어하기가 생겨요!', 4500);
+        await shareInvite(JE.gameId);
+      } catch (e) {}
+      window.__cdHold = false;
+    } }];
+  };
+  PR.bonusCount().catch(() => {}); // 서버 준비 여부를 미리 확인
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -1960,8 +1977,9 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
         if ((F.continued | 0) < K.CONT_MAX && o.onRevive) {
           JE.ui.modal(`<h2>${title}</h2><div class="je-big">${Math.round(o.score()).toLocaleString()}</div><p>${o.continueDesc || '광고를 보면 이어서 할 수 있어요.'}<br>${K.contLeft(F.continued)}</p>`, [
             { label: '광고 보고 이어하기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('continue')) { F.continued = (F.continued | 0) + 1; F.state = 'play'; JE.sfx.coin(); o.onRevive(); } else F.over(); } },
+            ...(window.PungRank && PungRank.friendContBtns ? PungRank.friendContBtns(() => { F.continued = (F.continued | 0) + 1; F.state = 'play'; JE.sfx.coin(); o.onRevive(); }) : []),
             { label: '결과 보기', cls: 'ghost', onClick: () => F.over() },
-          ], { countdown: { sec: 5, idx: 1 } });
+          ], { countdown: { sec: 5, idx: -1 } });
         } else F.over();
       }, delay * 1000);
     };
