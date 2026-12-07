@@ -1562,6 +1562,19 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
     } catch (e) { return ''; }
   };
   if (me()) PR.ensureCode = myCode().catch(() => {});
+  PR.badge = function (n) { n = n | 0; return n >= 5 ? ' 👑' : n >= 3 ? ' ⭐' : n >= 1 ? ' 🐾' : ''; }; /*GIFT_V165*/
+  PR.inviteGifts = async function () { // 모험: 친구를 초대한 수만큼 도감에 새 친구가 열려요
+    const m = me(); if (!m) return;
+    try {
+      const r = await rpc('pung_invite_stats', { p_id: m.id, p_secret: m.secret }, 4000); const n = r && typeof r.n === 'number' ? r.n : 0; if (!n) return;
+      const T = [[1, 'alpaca', '알파카'], [3, 'reindeer', '순록'], [5, 'snowleopard', '눈표범']];
+      let st = []; try { st = JSON.parse(localStorage.getItem('pa2_fr')) || []; } catch (e) {}
+      const got = T.filter(t => n >= t[0] && st.indexOf(t[1]) < 0); if (!got.length) return;
+      got.forEach(t => st.push(t[1])); localStorage.setItem('pa2_fr', JSON.stringify(st));
+      toast('🎁 초대 선물! 새 친구가 도감에 열렸어요 (' + got.map(t => t[2]).join(', ') + ')');
+    } catch (e) {}
+  };
+  if (/pungadventure|pungnyeon/.test(location.href + (window.JE && JE.gameId || '')) || document.getElementById('fdex')) setTimeout(() => { try { PR.inviteGifts(); } catch (e) {} }, 5000);
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -1701,7 +1714,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
         if (data.nome && scope !== 'all') return '<li class="msg">닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요!</li>';
         if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 친구 랭킹이 비어 있어요.<br>${data.count ? '한 판 해서 1등이 되어 보세요!' : '아래 <b>친구 초대하기</b>로 친구를 불러 보세요!'}</li>`;
         const m = me();
-        return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
+        return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}${PR.badge(r.inv)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
       }
       function render() {
         const m = me();
