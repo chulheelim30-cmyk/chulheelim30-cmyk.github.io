@@ -475,7 +475,7 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
       if (buttons.length) card.appendChild(row);
       if (opts.countdown && row.children[opts.countdown.idx < 0 ? row.children.length - 1 : opts.countdown.idx]) { /*CD5_V151*/
         const cb = row.children[opts.countdown.idx < 0 ? row.children.length - 1 : opts.countdown.idx]; let left = opts.countdown.sec; /*GOBIG_V154*/
-        const cdw = document.createElement('div'); cdw.className = 'je-cd'; cdw.innerHTML = '<b>' + left + '</b><span>초 뒤 결과 화면으로</span>'; card.insertBefore(cdw, row);
+        window.__cdHold = false; const cdw = document.createElement('div'); cdw.className = 'je-cd'; cdw.innerHTML = '<b>' + left + '</b><span>초 뒤 결과 화면으로</span>'; card.insertBefore(cdw, row);
         const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } if (window.__cdHold) return; left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cdw.firstChild.textContent = left; }, 1000);
       }
       ov.appendChild(card);
@@ -1544,10 +1544,8 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
       try {
         const n = await PR.bonusCount();
         if (n > 0) { if (await PR.bonusClaim()) { window.__cdHold = false; close(); go(); return; } }
-        toast('친구가 초대 링크로 들어와 닉네임을 만들면 무료 이어하기가 생겨요!', 4500);
-        await shareInvite(JE.gameId);
-      } catch (e) {}
-      window.__cdHold = false;
+        await shareInvite(JE.gameId); setTimeout(() => toast('친구가 링크로 들어와 닉네임을 만들면 무료 이어하기가 생겨요!', 4500), 2600);
+      } catch (e) {} /* 친구 초대를 누르면 카운트다운은 멈춘 채로 둠(고르는 건 사용자) */
     } }];
   };
   PR.bonusCount().catch(() => {}); // 서버 준비 여부를 미리 확인
