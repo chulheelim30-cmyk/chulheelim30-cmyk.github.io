@@ -1629,7 +1629,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
     return new Promise(resolve => {
       const ov = document.createElement('div'); ov.className = 'pr-ov';
       const card = document.createElement('div'); card.className = 'pr-card'; ov.appendChild(card);
-      let tab = opts.tab || (navigator.onLine === false ? 'mine' : 'week'), view = 'board', closed = false, data = null, busy = false;
+      let tab = opts.tab || (navigator.onLine === false ? 'mine' : 'week'), scope = 'friend' /*RANKSCOPE_V152*/, view = 'board', closed = false, data = null, busy = false;
       const close = () => { if (closed) return; closed = true; ov.classList.remove('on'); ov.style.pointerEvents = 'none'; setTimeout(() => ov.remove(), 200); resolve(); };
       ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
       ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(t => card.addEventListener(t, e => e.stopPropagation()));
@@ -1643,7 +1643,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
       function boardList() {
         if (!data) return '<li class="msg">불러오는 중…</li>';
         if (data.err) { const pd = LS.get('pend', {})[game]; return `<li class="msg">지금은 인터넷이 안 돼서 친구 순위를 못 불러왔어요.<br>게임은 그대로 할 수 있어요!${pd ? `<br>올릴 기록 <b>${fmt(pd.s)}점</b>은 저장해 뒀다가<br>연결되면 자동으로 올려요.` : ''}<br>내 기록은 '내 기록' 탭에서 볼 수 있어요.</li>`; }
-        if (data.nome) return '<li class="msg">닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요!</li>';
+        if (data.nome && scope !== 'all') return '<li class="msg">닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요!</li>';
         if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 친구 랭킹이 비어 있어요.<br>${data.count ? '한 판 해서 1등이 되어 보세요!' : '아래 <b>친구 초대하기</b>로 친구를 불러 보세요!'}</li>`;
         const m = me();
         return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
@@ -1699,13 +1699,13 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
             <div class="pr-err" id="pr-err"></div>
             <button class="pr-btn" id="pr-repok">신고하기</button><button class="pr-btn g" id="pr-back">취소</button></div>`;
         } else {
-          h += `<div class="pr-tabs"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">역대</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
+          h += `<div class="pr-tabs"><button data-scope="friend" class="${scope === 'friend' ? 'on' : ''}">👥 친구</button><button data-scope="all" class="${scope === 'all' ? 'on' : ''}">🌏 전체</button></div><div class="pr-tabs"><button data-tab="week" class="${tab === 'week' ? 'on' : ''}">이번 주</button><button data-tab="all" class="${tab === 'all' ? 'on' : ''}">역대</button><button data-tab="mine" class="${tab === 'mine' ? 'on' : ''}">내 기록</button></div>`;
           h += `<ul class="pr-list">${tab === 'mine' ? localList() : boardList()}</ul>`;
           if (tab !== 'mine') {
             if (m && data && data.me) h += `<div class="pr-mine">내 순위 <b>${fmt(data.me.rank)}위</b> / ${fmt(data.me.total)}명 · ${fmt(data.me.score)}점</div>`;
             else if (m && data && !data.err) h += `<div class="pr-mine">${tab === 'week' ? '이번 주' : '아직'} 내 기록이 없어요. 한 판 해 보세요!</div>`;
           }
-          if (m) h += `<div class="pr-mine">친구 <b>${data && data.count != null ? data.count : '…'}명</b> 연결됨</div><button class="pr-btn" id="pr-invite">👥 친구 초대하기</button>`;
+          if (m) h += `<div class="pr-mine">친구 <b>${data && data.count != null ? data.count : (scope === 'all' ? '-' : '…')}명</b> 연결됨</div><button class="pr-btn" id="pr-invite">👥 친구 초대하기</button>`;
           if (m) h += `<div class="pr-me">닉네임 <b>${esc(m.nick)}</b><button class="pr-link" id="pr-set">설정</button></div>`;
           if (m && !LS.get('pin')) h += `<div class="pr-pinwarn">⚠ 복구 비밀번호가 없어요. <button class="pr-link" id="pr-pinset2" type="button">지금 정하기</button><br>정해 두면 폰을 바꾸거나 새로 접속해도 내 닉네임을 쓸 수 있어요.</div>`;
           h += `<div class="pr-acts">${m ? '' : '<button class="pr-btn" id="pr-join">닉네임 정하고 랭킹 참가</button>'}<button class="pr-btn g" id="pr-close">닫기</button></div>`;
@@ -1720,12 +1720,13 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
         if (navigator.onLine === false) { data = { err: true, top: [] }; return render(); }
         try { await flush();
           const m = me();
-          const r = m ? await rpc('pung_friend_board', { p_game: game, p_period: want, p_id: m.id, p_secret: m.secret, p_limit: 50 }) : { top: [], nome: true };
+          const r = scope === 'all' ? await rpc('pung_board', { p_game: game, p_period: want, p_me: m ? m.id : null, p_limit: 100 }) : m ? await rpc('pung_friend_board', { p_game: game, p_period: want, p_id: m.id, p_secret: m.secret, p_limit: 50 }) : { top: [], nome: true };
           if (want !== tab || closed) return; data = r || { top: [] }; data.top = data.top || [];
         } catch (e) { if (want !== tab) return; data = { err: true, top: [] }; }
         if (view === 'board') render();
       }
       function bind() {
+        card.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { tap(); scope = b.dataset.scope; if (tab === 'mine') tab = 'week'; load(); });
         card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tap(); tab = b.dataset.tab; load(); });
         card.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { tap(); card._rep = { pid: b.dataset.rep, nick: b.dataset.nick }; view = 'rep'; render(); });
         const on = (id, f) => { const el = $(id); if (el) el.onclick = () => { tap(); f(el); }; };
