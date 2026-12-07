@@ -118,7 +118,7 @@ body.playing .pad{display:flex}
  <div id="pr-hb-slot"></div>
  <div id="mis"></div>
  <div style="white-space:nowrap"><button class="btn ghost" id="restart" hidden style="font-size:13px;padding:7px 12px">처음부터</button><button class="btn" id="go">모험 시작</button></div>
-</div><a id="lic" href="../licenses.html" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">오픈소스 라이선스</a><a id="priv" href="https://chulheelim30-cmyk.github.io/pung/privacy/" target="_blank" rel="noopener" style="position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 96px));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">개인정보처리방침</a><div class="hrow"><button class="btn ghost" id="album-btn">추억 앨범</button><button class="btn ghost" id="diary-btn" style="display:none">그림일기</button><button class="btn ghost" id="shop-btn">🐟 간식 상점</button><button class="btn ghost" id="deco-btn">꾸미기</button><button class="btn ghost" id="op-btn">🎬 이야기</button><button class="btn ghost" id="rank-btn">랭킹</button></div></div>
+</div><a id="lic" href="../licenses.html" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">오픈소스 라이선스</a><a id="priv" href="https://pungnyeon.kr/privacy/" target="_blank" rel="noopener" style="position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 96px));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">개인정보처리방침</a><div class="hrow"><button class="btn ghost" id="album-btn">추억 앨범</button><button class="btn ghost" id="diary-btn" style="display:none">그림일기</button><button class="btn ghost" id="shop-btn">🐟 간식 상점</button><button class="btn ghost" id="deco-btn">꾸미기</button><button class="btn ghost" id="op-btn">🎬 이야기</button><button class="btn ghost" id="rank-btn">랭킹</button></div></div>
 <div class="ov" id="over" hidden style="background:rgba(20,14,50,.45)"><div class="card">
  <img id="ov-cat" alt="" style="height:70px;float:left;margin:-6px 6px 0 -6px"><h2>풍년이가 낮잠 자러 갔어요</h2><div class="big" id="ov-score">0</div>
  <div>최고 기록 <b id="ov-best">0</b></div><div class="stats" id="ov-stats"></div>
@@ -235,7 +235,7 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
     if (p.length < 4 || p.length > 12) return '복구 비밀번호는 4~12자로 해 주세요';
     return null;
   }
-  const PRIVACY_URL = 'https://chulheelim30-cmyk.github.io/pung/privacy/';
+  const PRIVACY_URL = 'https://pungnyeon.kr/privacy/';
   const AGEHTML = `<label class="pr-small" style="display:flex;gap:6px;align-items:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="pr-age" style="width:auto;margin-top:2px"><span>만 14세 이상이에요. <a href="${PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">개인정보처리방침</a>을 확인했어요.</span></label>`;
   const PINHTML = `<input id="pr-pin" class="pr-pin" maxlength="12" placeholder="복구 비밀번호 (4~12자)" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="pr-small pr-pinhelp">다른 폰·브라우저에서 내 닉네임을 되찾을 때 써요. <b>꼭 기억해 두세요!</b></p>`;
   const RECLINK = `<button class="pr-link" id="pr-rec" type="button">이미 닉네임이 있어요 → 불러오기</button>`;
