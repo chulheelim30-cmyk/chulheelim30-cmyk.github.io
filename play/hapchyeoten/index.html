@@ -2562,7 +2562,7 @@ window.LABEL_NAME='텐풍';window.LABEL_ACCENT='#F59A3C';window.LABEL_PAPER='#FF
       const here = location.pathname.split('/').filter(Boolean).slice(-1)[0];
       const list = L3.filter(g => g.id !== here && g.id !== JE.gameId);
       const card = g => `<a href="../${g.id}/" target="_blank" rel="noopener" data-g="${g.id}" class="lb-game"><img src="../${g.id}/icon.png" alt=""><span><b>${g.name}</b><small>${g.d}</small></span></a>`;
-      const m = JE.ui.modal(`<h2>다른 게임</h2><div class="lb-games">${list.map(card).join('')}</div><p class="lb-soon">새 게임 7종 출시 예정</p>`, [{ label: '닫기', cls: 'ghost' }]);
+      const m = JE.ui.modal(`<h2>다른 게임</h2><div class="lb-games">${list.map(card).join('')}</div>`, [{ label: '닫기', cls: 'ghost' }]);
       m.el && m.el.querySelectorAll('[data-g]').forEach(el => el.addEventListener('click', e => {
         JE.sfx.tap(); const AIT = window.__AIT__, g = L3.find(x => x.id === el.dataset.g);
         if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.id, g.name); } catch (er) {} }
