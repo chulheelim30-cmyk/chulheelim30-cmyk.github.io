@@ -461,6 +461,7 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
     /** buttons: [{label, cls, onClick, disabled}] */
     modal(html, buttons = [], opts = {}) {
       this._init();
+      if (!document.getElementById('gobig-css')) { const st = document.createElement('style'); st.id = 'gobig-css'; const B = '.je-card' + '.je-btn'.repeat(7); /*GOBIG_V154*/ st.textContent = '.je-card ' + '.je-btn'.repeat(7) + '.ad{font-size:27px!important;padding:26px 12px!important;border-radius:24px!important;animation:jeAdPulse 1s ease-in-out infinite}@keyframes jeAdPulse{50%{transform:scale(1.04)}}.je-cd{text-align:center;margin:8px 0 0}.je-cd b{display:block;width:78px;height:78px;margin:0 auto;border-radius:50%;background:#ff5a5f;color:#fff;border:4px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.25);font:900 50px/72px ' + JE.FONT + '}.je-cd span{display:block;margin-top:6px;font:700 13px ' + JE.FONT + ';opacity:.75}.pk-brag{display:block;width:100%;margin:12px 0 4px;border:3px solid #b3123a;border-radius:24px;padding:22px 8px;background:linear-gradient(#ff8fb1,#ff3d7f);color:#fff;font:900 23px ' + JE.FONT + ';white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 5px 0 #b3123a;animation:jeAdPulse 1.1s ease-in-out infinite;cursor:pointer}.pk-brag:active{transform:translateY(4px);box-shadow:0 1px 0 #b3123a}'; document.head.appendChild(st); }
       const ov = document.createElement('div'); ov.className = 'je-ov';
       const card = document.createElement('div'); card.className = 'je-card'; card.innerHTML = html;
       // 닫히는 중엔 바로 손이 게임에 닿게(pointer-events 끔) + 두 번 눌림 막기 (11-22)
@@ -474,8 +475,9 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
       });
       if (buttons.length) card.appendChild(row);
       if (opts.countdown && row.children[opts.countdown.idx]) { /*CD5_V151*/
-        const cb = row.children[opts.countdown.idx], base = cb.innerHTML; let left = opts.countdown.sec; cb.innerHTML = base + ' <small>(' + left + ')</small>';
-        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cb.innerHTML = base + ' <small>(' + left + ')</small>'; }, 1000);
+        const cb = row.children[opts.countdown.idx]; let left = opts.countdown.sec; /*GOBIG_V154*/
+        const cdw = document.createElement('div'); cdw.className = 'je-cd'; cdw.innerHTML = '<b>' + left + '</b><span>초 뒤 결과 화면으로</span>'; card.insertBefore(cdw, row);
+        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cdw.firstChild.textContent = left; }, 1000);
       }
       ov.appendChild(card);
       if (opts.dismiss) ov.addEventListener('pointerdown', e => { if (e.target === ov) { close(); opts.dismiss(); } });
@@ -2106,7 +2108,8 @@ JE.art.add('slab_yellow','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAABh
     const isNew = m => r && r.newly.includes(m);
     return `<ul class="pk-mis">${M.d.list.map(m => misLI(m, { isNew: isNew(m) })).join('')}</ul>
       ${r && r.stamp ? `<p class="pg-tip">오늘의 미션 3개 완료! 도장 쾅 · 연속 ${M.d.streak}일</p>` : ''}
-      <div class="pk-row"><button data-pk="share">친구에게 도전장</button><button data-pk="games">더보기 <b>${M.stampCount()}/10</b></button></div>`;
+      <button class="pk-brag" data-pk="share">📣 친구한테 자랑하기!</button>
+      <div class="pk-row"><button data-pk="games">더보기 <b>${M.stampCount()}/10</b></button></div>`;
   };
   M.stampsHTML = function () {
     const t = M.d.day, set = new Set(M.d.stamps || []), names = ['일', '월', '화', '수', '목', '금', '토'];
