@@ -473,6 +473,10 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
         row.appendChild(el);
       });
       if (buttons.length) card.appendChild(row);
+      if (opts.countdown && row.children[opts.countdown.idx]) { /*CD5_V151*/
+        const cb = row.children[opts.countdown.idx], base = cb.innerHTML; let left = opts.countdown.sec; cb.innerHTML = base + ' <small>(' + left + ')</small>';
+        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cb.innerHTML = base + ' <small>(' + left + ')</small>'; }, 1000);
+      }
       ov.appendChild(card);
       if (opts.dismiss) ov.addEventListener('pointerdown', e => { if (e.target === ov) { close(); opts.dismiss(); } });
       document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
@@ -1519,7 +1523,7 @@ JE.art.add('slab_yellow','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAABh
     maybeInvite(game, score, opts = {}) {
       if (me() || !(score > 0) || inviting) return false;
       const n = (LS.get('inv:n', 0) || 0) + 1; LS.set('inv:n', n);
-      if (!(n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0))) return false; /*INVITE_V104*/
+      if (!(n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0)) && !LS.get('inv:code', null)) return false; /*INVITE_V104*/ /*INVFRIEND_V151: 초대 링크로 온 사람은 닉네임 등록할 때까지 매 판 끝에 참여 카드*/
       inviting = true;
       setTimeout(() => { ensureCSS(); openUI(game, Object.assign({}, opts, { invite: { score } })).then(() => { inviting = false; }); }, opts.delay != null ? opts.delay : 1300);
       return true;
@@ -2945,7 +2949,7 @@ function spawnMover() {
   newCards();
   const n = G.floors.length;
   // 난이도: 쌓일수록 빨라짐. 11-24 재조정: 처음 10단은 천천히(1.3→1.9), 그 뒤 꾸준히 올라 30단 4.2배(3배 규칙 유지)
-  const speed = L.FW * (n < 10 ? 1.45 + n * 0.045 : Math.min(4.2, 1.9 + (n - 10) * 0.115)) * (G.feverT > 0 ? 0.6 : 1);
+  const speed = L.FW * (n < 10 ? 1.45 + n * 0.045 : Math.min(3.3, 1.9 + (n - 10) * 0.07)) * (G.feverT > 0 ? 0.6 : 1);
   if (n > 0 && n % 10 === 0) {
     fxPop('속도 UP!', L.cx, L.H * 0.42, { big: 1, group: 'spd' + n, size: 40, c1: '#ffe1c2', c2: '#ff7a3d', life: 1.1 });
     JE.audio.tone(440, 0.12, 'sawtooth', 0.08, 2); JE.audio.tone(880, 0.16, 'square', 0.06, 1.5, 0.1); JE.sfx.whoosh && JE.sfx.whoosh();
@@ -2976,6 +2980,7 @@ function stability(floors) {
 }
 
 
+/*TOL_V151*/ const tolOf = n => Math.max(1, 1.3 - Math.max(0, n - 8) * 0.01); // 무너짐 기준: 위쪽 돌들의 무게중심이 아래 돌 폭 안이어야 함(초반 1.3배 여유)
 /* ---------------- 아이템 (ITEMS_V135) ---------------- */
 const ITEM_MAX = 2;
 const ITEMS = [
@@ -3004,7 +3009,7 @@ function itemUse(i) {
   }
   G[it.k]--;
   if (i === 0) {
-    G.floors.forEach((fl, j) => JE.tweens.to(fl, { x: 0 }, 0.6, 'outBack', j * 0.012));
+    G.floors.forEach((fl, j) => { fl.lit = 3; JE.tweens.to(fl, { x: 0 }, 0.6, 'outBack', j * 0.012); }); G.itLock = G.t + 0.8; /*STRAIGHT_V151*/
     G.sway.v = 0; G.sway.vel = 0;
     JE.sfx.fanfare(); JE.haptic('heavy'); fxFlash(0.3, '255,240,170'); fxZoom(0.06);
     fxPop('돌탑이 똑바로!', L.cx, L.H * 0.36, { big: 1, group: 'its' + G.t, size: 40, c1: '#e8fbff', c2: '#3ec5ff', life: 1.2 });
@@ -3118,7 +3123,7 @@ JE.input.on({
 
 /* ---------------- 떨어뜨리기·착지 ---------------- */
 function drop() {
-  const m = G.mover; if (!m || G.falling) return;
+  const m = G.mover; if (!m || G.falling || G.t < (G.itLock || 0)) return;
   const type = G.cards[G.pick].type;
   G.falling = { x: m.x, y: m.yWorld, vy: 0, type, gold: m.gold, art: G.cards[G.pick].art };
   G.mover = null;
@@ -3135,8 +3140,10 @@ function land(f) {
   const forced = (G.autoPerf | 0) > 0; if (forced) G.autoPerf--; /*ITEMS_V135*/
   const perfect = forced || Math.abs(dx) <= perfectTol;
   if (perfect) dx = 0;
-  const x = supX + dx;
-  const ov = 1 - Math.abs(dx) / L.FW;
+  let x = supX + dx;
+  if (forced) { /*AUTO3_SAFE_V151*/ const w = xx => stability(G.floors.concat([{ x: xx }])).worst, lim = 0.9 * tolOf(G.floors.length + 1); if (w(x) > lim) { let bx = x, bw = w(x); for (let k = 1; k <= 14 && bw > lim; k++) for (const sg of [-1, 1]) { const xx = supX + sg * k * L.FW * 0.04, ww = w(xx); if (ww < bw) { bw = ww; bx = xx; } } x = bx; } }
+  dx = x - supX;
+  const supW = below ? dimsOf(below)[0] : L.BW, ov = 1 - Math.abs(dx) / Math.max(L.FW * 0.4, supW); /*OVSUP_V151*/
   const lit = perfect || ov >= 0.9 ? 3 : ov >= 0.75 ? 2 : ov >= 0.6 ? 1 : 0;
   const floor = { x, type: f.type, art: f.art, lit, sq: { v: 0.62, vel: 0 }, light: 0, idx: G.floors.length, born: G.t };
   G.snapshot = G.floors.map(o => ({ ...o, sq: { v: 1, vel: 0 } }));
@@ -3145,13 +3152,13 @@ function land(f) {
   JE.tweens.to(floor, { light: 1 }, 0.5, 'outCubic', 0.1);
 
   const st = stability(G.floors);
-  if (st.worst > 1) { collapse(st.at); return; }
+  if (st.worst > tolOf(G.floors.length)) { collapse(st.at); return; }
   if (G.floors.length % 10 === 0) { const n = G.floors.length / 10; fxPop(`소원 빌기! ${'★'.repeat(Math.min(n, 5))}`, L.cx, L.H * 0.58, { big: 1, group: 'wish' + G.t, size: 40, c1: '#fff6c8', c2: '#f0a500', life: 1.5 }); fxPop(WISHES[(n - 1) % WISHES.length], L.cx, L.H * 0.58 + 46, { big: 1, group: 'wish' + G.t, size: 26, life: 1.5 }); JE.sfx.coin(); wishFx(); itemGive(n % 2 === 1 ? 0 : 1); } /*WISH_V2*/ /*ITEMS_V135*/
 
   // 점수
   const same = below && isSame(below.type, f.type);
   G.chain = same ? G.chain + 1 : 1;
-  G.streak = perfect ? G.streak + 1 : 0;
+  G.streak = perfect ? G.streak + 1 : 0; G.maxStreak = Math.max(G.maxStreak | 0, G.streak); if (f.gold) G.golds = (G.golds | 0) + 1;
   let pts = 10 + lit * 10;
   if (same) pts = Math.round(pts * 1.5);
   if (perfect) pts += 10 * Math.min(G.streak, 5);
@@ -3210,6 +3217,7 @@ function land(f) {
 }
 
 function startFever() {
+  G.fevers = (G.fevers | 0) + 1;
   G.feverT = FEVER_SEC; SND.fever(); JE.haptic('heavy'); JE.shake.add(12);
   fxSlow(0.7, 0.25); fxFlash(0.6, '255,154,213'); fxZoom(0.12); fxConfetti(90);
   if (JE.sketch && JE.sketch.peek) JE.sketch.dash('피버다냥!', { force: true });
@@ -3243,7 +3251,7 @@ function collapse(at) {
 async function start(mode) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   G.mode = mode; G.rng = mode === 'daily' ? JE.rng(JE.todaySeed()) : Math.random;
-  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0), itS: 0, itA: 0, adS: 0, adA: 0, autoPerf: 0, autoDrop: 0, itPulse: [0, 0] });
+  Object.assign(G, { state: 'play', lanterns: [], goldEdge: 0, nearBest: false, topple: null, floors: [], debris: [], falling: null, score: 0, scoreShown: 0, streak: 0, chain: 0, perfects: 0, pairs: 0, cam: 0, camT: 0, continued: 0, snapshot: null, drag: null, feverT: 0, nextGold: 0, passedBest: false, bestH: JE.store.get('bestH', 0), itS: 0, itA: 0, adS: 0, adA: 0, autoPerf: 0, autoDrop: 0, itPulse: [0, 0], maxStreak: 0, golds: 0, fevers: 0, itLock: 0 });
   G.sway.v = 0; G.sway.vel = 0; G.trail = [];
   FX.parts = []; FX.pops = []; FX.rings = []; FX.flash = 0; FX.zoom = 0; FX.slow = 0; FX.hit = 0;
   spawnMover();
@@ -3270,12 +3278,12 @@ function accuracy() {
 function afterCollapse() {
   G.state = 'over-wait'; JE.sfx.over();
   if ((G.continued | 0) < JE.kit.CONT_MAX && G.snapshot && G.snapshot.length >= 0) {
-    JE.ui.modal(`<h2>돌탑이 무너졌어요!</h2><div class="je-big">${G.floors.length}단</div><p>광고를 보면 무너지기 전으로 되돌리고<br>돌탑을 똑바로 세워 드려요. ${JE.kit.contLeft(G.continued)}</p>`, [
+    JE.ui.modal(`<h2>돌탑이 무너졌어요!</h2><div class="je-big">${G.floors.length}단</div><p>광고를 보면 무너지기 전으로 되돌리고<br>돌탑을 똑바로 세워 드려요. ${JE.kit.contLeft(G.continued)}<br><small>위쪽 돌들의 무게중심이 아래 돌 폭 밖으로 나가면 무너져요</small></p>`, [
       { label: '광고 보고 이어하기', cls: 'ad', onClick: async () => {
         if (await JE.ads.rewarded('continue')) revive(); else gameOver();
       } },
       { label: '결과 보기', cls: 'ghost', onClick: () => gameOver() },
-    ]);
+    ], { countdown: { sec: 5, idx: 1 } });
   } else gameOver();
 }
 function revive() {
@@ -3290,6 +3298,10 @@ JE.kit.meta.setup({ scoreGoals: [300, 900, 2000], missions: [
   { k: 'height', t: '한 판에 {n}단 쌓기', goals: [10, 20, 30] },
   { k: 'perfects', t: '오늘 꾹 {n}번', goals: [10, 25, 50], mode: 'day' },
   { k: 'pairs', t: '한 판에 같은 색 {n}번', goals: [3, 6, 10] },
+  { k: 'streak', t: '꾹 {n}연속 맞추기', goals: [3, 5, 8] },
+  { k: 'golds', t: '황금 소원돌 {n}개 쌓기', goals: [1, 2, 3] },
+  { k: 'fevers', t: '소원 피버 {n}번', goals: [1, 2, 3] },
+  { k: 'acc', t: '10단 이상 정확도 {n}%', goals: [70, 80, 90] },
 ] });
 function gameOver() {
   G.state = 'over';
@@ -3301,7 +3313,7 @@ function gameOver() {
   // 5단 미만은 정확도가 높아도 B까지만 (한두 단 쌓고 그만둬서 S가 뜨는 것 방지)
   let gr = gradeOf(acc); if (G.floors.length < 5 && GRADES.indexOf(gr) < GRADES.findIndex(x => x.g === 'B')) gr = GRADES.find(x => x.g === 'B');
   if (G.floors.length > JE.store.get('bestH', 0)) JE.store.set('bestH', G.floors.length);
-  const md = JE.kit.meta.endRun({ height: G.floors.length, perfects: G.perfects, pairs: G.pairs }, G.score);
+  const md = JE.kit.meta.endRun({ height: G.floors.length, perfects: G.perfects, pairs: G.pairs, streak: G.maxStreak | 0, golds: G.golds | 0, fevers: G.fevers | 0, acc: G.floors.length >= 10 ? Math.round(acc * 100) : 0 }, G.score);
   banner(true);
   const rm = JE.ui.modal(JE.brand.resultHTML({ title: G.mode === 'daily' ? '오늘의 돌탑 결과' : '결과', isNew, grade: gr, score: G.score, best: prevBest, tip: gr.tip,
     stats: [['높이', `${G.floors.length}단`], ['소원', `★ ${Math.floor(G.floors.length / 10)}`], ['정확도', `${Math.round(acc * 100)}%`], ['꾹', G.perfects], ['같은 색', G.pairs]] }) + JE.kit.meta.resultExtra(md), [
@@ -3350,7 +3362,7 @@ function update(rdt) {
   G.floors.forEach(f => JE.spring(f.sq, 1, dt, 260, 9));
   G.cards.forEach(c => { c.pop = Math.max(0, c.pop - dt * 4); });
   const st = G.floors.length ? stability(G.floors) : { worst: 0 };
-  G.warn = clamp((st.worst - 0.6) / 0.4, 0, 1); /*WOBBLE_V123*/
+  G.warn = clamp((st.worst / tolOf(G.floors.length) - 0.6) / 0.4, 0, 1); /*WOBBLE_V123*/
   if (G.floors.length > 1 && st.at >= 0) { const sup = st.at > 0 ? G.floors[st.at - 1].x : 0, topx = G.floors[G.floors.length - 1].x; G.leanDir = Math.sign(topx - sup) || G.leanDir || 1; }
   if (G.state === 'play' && G.warn > 0.35) { G.creakT = (G.creakT || 0) - dt; if (G.creakT <= 0) { G.creakT = 0.75 - G.warn * 0.3; try { JE.audio.tone(70 + Math.random() * 30, 0.22, 'sawtooth', 0.035 + G.warn * 0.04, 1.6); JE.audio.noise(0.12, 0.05 + G.warn * 0.06, 260); } catch (e) {} } }
   if (G.state === 'play') JE.kit.danger(G.warn, false); // 11-26 기울면 심장 쿵쿵 (테두리는 원래 것)

@@ -467,6 +467,10 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
         row.appendChild(el);
       });
       if (buttons.length) card.appendChild(row);
+      if (opts.countdown && row.children[opts.countdown.idx]) { /*CD5_V151*/
+        const cb = row.children[opts.countdown.idx], base = cb.innerHTML; let left = opts.countdown.sec; cb.innerHTML = base + ' <small>(' + left + ')</small>';
+        const iv = setInterval(() => { if (closed) { clearInterval(iv); return; } left--; if (left <= 0) { clearInterval(iv); cb.click(); } else cb.innerHTML = base + ' <small>(' + left + ')</small>'; }, 1000);
+      }
       ov.appendChild(card);
       if (opts.dismiss) ov.addEventListener('pointerdown', e => { if (e.target === ov) { close(); opts.dismiss(); } });
       document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
@@ -1514,7 +1518,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
     maybeInvite(game, score, opts = {}) {
       if (me() || !(score > 0) || inviting) return false;
       const n = (LS.get('inv:n', 0) || 0) + 1; LS.set('inv:n', n);
-      if (!(n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0))) return false; /*INVITE_V104*/
+      if (!(n === 3 || n === 6 || (n > 6 && (n - 6) % 8 === 0)) && !LS.get('inv:code', null)) return false; /*INVITE_V104*/ /*INVFRIEND_V151: 초대 링크로 온 사람은 닉네임 등록할 때까지 매 판 끝에 참여 카드*/
       inviting = true;
       setTimeout(() => { ensureCSS(); openUI(game, Object.assign({}, opts, { invite: { score } })).then(() => { inviting = false; }); }, opts.delay != null ? opts.delay : 1300);
       return true;
@@ -1946,7 +1950,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
           JE.ui.modal(`<h2>${title}</h2><div class="je-big">${Math.round(o.score()).toLocaleString()}</div><p>${o.continueDesc || '광고를 보면 이어서 할 수 있어요.'}<br>${K.contLeft(F.continued)}</p>`, [
             { label: '광고 보고 이어하기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('continue')) { F.continued = (F.continued | 0) + 1; F.state = 'play'; JE.sfx.coin(); o.onRevive(); } else F.over(); } },
             { label: '결과 보기', cls: 'ghost', onClick: () => F.over() },
-          ]);
+          ], { countdown: { sec: 5, idx: 1 } });
         } else F.over();
       }, delay * 1000);
     };
@@ -3043,14 +3047,14 @@ async function smash(r, c) {
 /* ---------------- 미션 깨기 모드 (MISSION_V139) ---------------- */
 var MISSION_ON = true;
 var MS = { on: false, lv: 1, goal: null, limit: 0, bonus: 0, adUsed: false, clears: 0, done: false };
-var MS_BASE = { 4: 12, 5: 22, 6: 36, 7: 60, 8: 105, 9: 160, 10: 230 };
+var MS_BASE = { 4: 12, 5: 22, 6: 36, 7: 60, 8: 100, 9: 140, 10: 280 }; /*MSTUNE_V151*/
 function msLoad() { const d = JE.store.get('msn', null); return d && d.lv ? d : { lv: 1, stars: {} }; }
 function msSave(d) { JE.store.set('msn', d); }
 function msGoal(n) { /*MSTUNE_V140*/
-  const k = (n - 1) % 3, i = Math.floor((n - 1) / 3), f = Math.max(0.8, 1.3 - 0.05 * (n - 1));
+  const k = (n - 1) % 3, i = Math.floor((n - 1) / 3), f = Math.max(0.95, 1.3 - 0.03 * (n - 1));
   if (k === 0) { const T = Math.min(10, 4 + Math.floor((i + 1) / 2)); return { type: 'tier', T, limit: Math.ceil(MS_BASE[T] * f) }; }
-  if (k === 1) { const M = 8 + i * 5; return { type: 'merge', M, limit: Math.ceil(M / 0.75 * f) }; }
-  const D = 15 + i * 6; return { type: 'score', S: Math.round(8 * D * D / 100) * 100, limit: Math.ceil(D * f) };
+  if (k === 1) { const M = 8 + i * 4; return { type: 'merge', M, limit: Math.ceil(M * 1.4 * f) }; }
+  const D = 15 + i * 6; return { type: 'score', S: Math.round(5 * D * D / 100) * 100, limit: Math.ceil(D * f) };
 }
 function msText(g, short) {
   if (g.type === 'tier') return short ? `${TT[g.T].n} 만들기` : `<b>${TT[g.T].n}</b> 만들기`;
@@ -3128,7 +3132,7 @@ function msFail(title) {
     else btns.push({ label: '광고 보고 +5번', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('moves')) { MS.adUsed = true; MS.bonus += 5; MS.done = false; F.state = 'play'; JE.sfx.coin(); K.pop('+5번!', L.W / 2, L.by + L.bh * 0.4, { size: 34 }); } else msFail(title); } });
     btns.push({ label: '다시 하기', onClick: () => msStart(MS.lv) });
     btns.push({ label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; msMap(); } });
-    JE.ui.modal(`<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${left}</p>`, btns);
+    JE.ui.modal(`<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${left}</p>`, btns, { countdown: { sec: 5, idx: btns.length - 1 } });
   }, 700);
 }
 (function () { // 미션 중 '그만하기'는 기록 없이 지도로
