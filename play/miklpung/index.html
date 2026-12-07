@@ -1506,6 +1506,19 @@ JE.art.add('pungi_run7','data:image/webp;base64,UklGRsQSAABXRUJQVlA4WAoAAAAQAAAA
     homeCTA() { if (me()) return ''; try { ensureCSS(); } catch (e) {} return '<button class="pr-homecta" type="button">🏆 <b>닉네임 등록</b>하고 랭킹 참여하기</button>'; },
   };
   global.PungRank = PR;
+  PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
+    try {
+      const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
+      setTimeout(() => {
+        if (document.getElementById('pr-nudge')) return;
+        const b = document.createElement('button'); b.id = 'pr-nudge'; b.type = 'button'; b.textContent = '👥 친구랑 겨루기';
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:70;border:2.5px solid #2b2b2b;border-radius:18px;background:#ffd65a;color:#2b2b2b;font:800 17px var(--pr-font,sans-serif);padding:12px 22px;box-shadow:3px 4px 0 #2b2b2b;cursor:pointer';
+        const rm = () => { try { b.remove(); } catch (e) {} };
+        b.onclick = () => { rm(); shareInvite(game); };
+        document.body.appendChild(b); setTimeout(rm, 9000);
+      }, 1600);
+    } catch (e) {}
+  };
 
   /* FRIEND_V145: 친구 초대 · 친구 랭킹 (게임 안은 친구끼리만, 전체 랭킹은 홈페이지) */
   const WEBBASE = 'https://chulheelim30-cmyk.github.io/play/';
@@ -1821,7 +1834,7 @@ JE.art.add('pungi_run7','data:image/webp;base64,UklGRsQSAABXRUJQVlA4WAoAAAAQAAAA
           if (r && r.ok && r.week) setTimeout(() => toast('이번 주 랭킹에 올랐어요!'), 900);
         });
       }
-      if (mode === 'main' && JE.gameId && !me()) PR.maybeInvite(JE.gameId, score);
+      if (mode === 'main' && JE.gameId && !me()) PR.maybeInvite(JE.gameId, score); else if (mode === 'main' && JE.gameId && me()) PR.friendNudge(JE.gameId); /*FRIENDNUDGE_V153*/
       return isNew;
     };
     // 홈 화면에 참여 버튼 (등록 전까지)
