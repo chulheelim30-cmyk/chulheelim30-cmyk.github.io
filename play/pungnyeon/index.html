@@ -65,7 +65,7 @@ body.playing .pad{display:flex}
 .en{font-size:15px;letter-spacing:.5px;margin:6px 0 14px;text-shadow:0 2px 3px #3a2560}
 .desc{font-size:14px;line-height:1.5;opacity:.95;text-shadow:0 1px 3px #2a1850;font-family:"Noto Sans KR",sans-serif;margin-bottom:14px}
 .btn#rv-yes{font-size:32px;padding:20px 38px;border-radius:24px;animation:rvPulse 1s ease-in-out infinite} /*GOBIG_V154*/ @keyframes rvPulse{50%{transform:scale(1.05)}}
-.btn[hidden],button[hidden]{display:none!important} /*HIDDENFIX_V156: hidden 이어도 .btn display 때문에 빈 주황 알약이 보이던 것*/
+.btn[hidden],button[hidden]{display:none!important} #fd-close,#alb-close,#shop-close,#deco-close,#th-close,#dy-close{display:none!important} /*DUPCLOSE_V158: 오른쪽 위 ✕ 가 있는 창의 아래 '닫기'는 중복이라 숨김(뒤로가기는 click() 이라 그대로 동작)*/ /*HIDDENFIX_V156: hidden 이어도 .btn display 때문에 빈 주황 알약이 보이던 것*/
 .btn{display:inline-block;border:0;border-radius:16px;padding:12px 30px;font:inherit;font-size:22px;cursor:pointer;background:linear-gradient(#ffe27a,#ffb02e);color:#5a2a00;box-shadow:0 5px 0 #c26a10,0 8px 16px rgba(20,10,50,.4);margin-right:8px}
 .btn.ghost{background:rgba(255,255,255,.85);color:#3a2560;box-shadow:0 5px 0 #b9a8d8;font-size:17px;padding:11px 18px}
 .card{background:rgba(255,252,246,.96);color:#3a2560;border-radius:22px;padding:18px 26px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);min-width:300px}
@@ -1539,7 +1539,7 @@ try { if (!PungRank.me()) { const rb = $('rank-btn'); rb.textContent = '🏆 랭
 try { if (!PungRank.me()) { const ob = $('ov-rank'); ob.textContent = '🏆 닉네임 등록하고 랭킹에 올리기'; ob.style.cssText += ';background:#fff3c4;border:2px dashed #c26a10;color:#7a3a00'; } } catch (e) {}
 try { PungRank.legacy('pungadventure', +localStorage.getItem('pa2_best') || 0); setTimeout(() => PungRank.flush(), 1500); } catch (e) {}
 try { const s = $('pr-hb-slot'); if (s) s.innerHTML = PungRank.homeBoardHTML('pungadventure', true); } catch (e) {}
-try { PungRank.entryInvite('pungadventure', { host: wrap, onlyIf: () => !$('home').hidden && $('op').hidden, done: () => { if (PungRank.me()) { const rb = $('rank-btn'); rb.textContent = '랭킹'; rb.style.cssText = ''; const ob = $('ov-rank'); ob.textContent = '랭킹'; ob.style.cssText = 'margin-left:6px'; } } }); } catch (e) {}
+try { if (0) /*NOENTRY_V157: 홈에서 자동으로 뜨던 닉네임 창은 첫 판 뒤로 미룸*/ PungRank.entryInvite('pungadventure', { host: wrap, onlyIf: () => !$('home').hidden && $('op').hidden, done: () => { if (PungRank.me()) { const rb = $('rank-btn'); rb.textContent = '랭킹'; rb.style.cssText = ''; const ob = $('ov-rank'); ob.textContent = '랭킹'; ob.style.cssText = 'margin-left:6px'; } } }); } catch (e) {}
 $('go').addEventListener('click', start);
 /* MIDSAVE_V78 */ { let pTok = null, pSc = 0;
   const live = () => !G.demo && ['play', 'ask', 'story', 'pick'].includes(G.state);
@@ -2954,7 +2954,7 @@ function opEnd() {
   if (!OP.on && $('op').hidden) return; OP.on = false; cancelAnimationFrame(OP.raf);
   if (OP.music) { try { OP.music.gain.setTargetAtTime(0.0001, AC.currentTime, 0.15); const m = OP.music; setTimeout(() => { try { m.disconnect(); } catch (e) {} }, 600); } catch (e) {} OP.music = null; }
   $('op').hidden = true; const done = OP.done; OP.done = null;
-  if (OP.kind === 'op') { localStorage.setItem('pa2_op', '1'); setTimeout(() => { try { PungRank.entryInvite('pungadventure', { host: wrap, onlyIf: () => !$('home').hidden && $('op').hidden }); } catch (e) {} }, 400); }
+  if (OP.kind === 'op') { localStorage.setItem('pa2_op', '1'); setTimeout(() => { try { if (0) /*NOENTRY_V157: 홈에서 자동으로 뜨던 닉네임 창은 첫 판 뒤로 미룸*/ PungRank.entryInvite('pungadventure', { host: wrap, onlyIf: () => !$('home').hidden && $('op').hidden }); } catch (e) {} }, 400); }
   if (done) try { done(); } catch (e) {}
 }
 function opOpen(autoTap, sc, kind, done) { // 첫 실행: '눌러서 시작' 카드 (소리를 켜려면 한 번 눌러야 해서)
