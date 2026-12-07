@@ -3399,7 +3399,7 @@ function render(c) {
 
 function drawCombo(c) {
   const x = L.bx - 4, y = L.dropY - L.cs * 0.95, hgt = 28;
-  if (!G.fever && !G.combo) return; // 이어지는 중일 때만
+  if (!G.fever) return; /*NOSTREAK_V167 왼쪽 위 STREAK 표시는 가려지고 의미가 없어 뺌(떡방아 타임 표시만 유지)*/
   const label = G.fever ? `DESSERT TIME ${G.fever}` : `STREAK ${G.combo}`;
   const m = comboMult(), ms = m > 1 ? ` ×${m.toFixed(1)}` : '';
   c.font = B.font(14, 900); const tw = c.measureText(label + ms).width;
