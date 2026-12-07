@@ -319,7 +319,8 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
       if (document.getElementById('pk-evt')) return;
       const adv = /pungadventure|pungnyeon/.test(location.href) || !!document.getElementById('fdex');
       const d = document.createElement('div'); d.id = 'pk-evt';
-      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(40,20,70,.62);display:flex;align-items:center;justify-content:center;padding:12px;font-family:inherit';
+      const hostW = adv && document.getElementById('wrap'); /*ADV2_V171 모험은 가로 화면 틀 안에 띄워서 세로 폰에서도 같이 돌아가게*/
+      d.style.cssText = 'position:' + (hostW ? 'absolute' : 'fixed') + ';inset:0;z-index:99999;background:rgba(40,20,70,.62);display:flex;align-items:center;justify-content:center;padding:12px;font-family:inherit';
       const gifts = adv ? '<li>1명 🐾 배지 + 알파카 친구 해금</li><li>3명 ⭐ 배지 + 순록 친구 해금</li><li>5명 👑 배지 + 눈표범 친구 해금</li>' : '<li>1명 🐾 배지</li><li>3명 ⭐ 배지</li><li>5명 👑 배지</li>';
       const can = me();
       d.innerHTML = '<div style="background:#fffaf0;border:4px solid #f2a65a;border-radius:22px;max-width:360px;width:100%;max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:' + (adv ? '12px 18px' : '20px 18px') + ';text-align:center;color:#3a2560;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
@@ -331,13 +332,14 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
         + (can ? '<button id="pk-evt-go" style="border:0;border-radius:16px;padding:14px;font-size:18px;font-weight:900;background:#ff8a5c;color:#fff;font-family:inherit">👥 친구 초대하러 가기</button>' : '')
         + '<button id="pk-evt-x" style="border:0;border-radius:16px;padding:' + (can ? 10 : 14) + 'px;font-size:' + (can ? 15 : 18) + 'px;font-weight:800;background:' + (can ? '#eadff7;color:#3a2560' : '#ff8a5c;color:#fff') + ';font-family:inherit">' + (can ? '나중에' : '알겠어요, 시작!') + '</button></div>'
         + (can ? '' : '<p style="margin:8px 0 0;font-size:12px;color:#8a78a8">첫 판을 하고 닉네임을 만들면 초대할 수 있어요</p>') + '</div>';
-      document.body.appendChild(d);
+      (hostW || document.body).appendChild(d);
       const x = () => d.remove();
       d.querySelector('#pk-evt-x').onclick = x; d.onclick = e => { if (e.target === d) x(); };
       const g = d.querySelector('#pk-evt-go'); if (g) g.onclick = () => { x(); try { (PR.shareInvite || shareInvite)(adv ? 'pungadventure' : JE.gameId); } catch (e) {} };
     } catch (e) {}
   };
-  setTimeout(() => PR.eventPopup(), 1800);
+  if (/pungadventure|pungnyeon/.test(location.href) || document.getElementById('fdex')) { let n = 0; const iv = setInterval(() => { n++; const h = document.getElementById('home'); const op = document.getElementById('op'); if (h && !h.hidden && getComputedStyle(h).display !== 'none' && (!op || op.hidden || getComputedStyle(op).display === 'none')) { /*ADV3_V172 소개 장면이 끝난 뒤*/ clearInterval(iv); setTimeout(() => PR.eventPopup(), 700); } else if (n > 120) clearInterval(iv); }, 700); } // 모험은 첫 소개 장면이 끝나고 홈이 보일 때 띄움
+  else setTimeout(() => PR.eventPopup(), 1800);
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -1561,7 +1563,7 @@ document.getElementById('fsbtn').addEventListener('click', e => { e.stopPropagat
   if (!FS.can()) { alert('이 기기에선 브라우저 전체화면이 안 돼요.\n공유 버튼 → "홈 화면에 추가"로 앱처럼 꽉 찬 화면으로 즐겨 주세요!'); return; }
   if (FS.on()) { FS.off(); localStorage.setItem('pa2_fs', '0'); } else { FS.go(); localStorage.setItem('pa2_fs', '1'); } });
 function start() { if (localStorage.getItem('pa2_fs') === '1' && FS.can() && !FS.on()) FS.go(); if ((CHQ || SQ) && BQ) setTimeout(() => { if (G.state === 'play' && !G.boss) startBoss(); }, 1800); try { PungRank.start(); } catch (e) {} $('home').hidden = true; $('over').hidden = true; reset(false); G.state = 'play'; { const P = G.p0 | 0, c = Math.floor(P / 5); G.banner = 2.4; G.bannerTxt = `${P + 1}단계 · ${zName(P % 10, Math.floor(P / 10) % 5)}`; G.bannerSub = `레벨 ${Math.floor(P / 10) + 1} · ${(NEWF[bossAt(P)] || BOSSES[bossAt(P)]).n}`; } if (permL('dash')) { G.dashT = 1 + permL('dash') * 2; G.bannerTxt = '출발 대시!'; G.bannerSub = G.dashT + '초 무적'; G.banner = 1.6; } try { useItems(); } catch (e) {} try { petJoin(); } catch (e) {} document.body.classList.add('playing'); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }
-function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>달린 거리 <b>${Math.floor(G.dist / 10)}m</b></span><span>간식 <b>${G.snacks}</b></span><span>별 <b>${(G.stage - 1) * 6 + G.pieces}</b></span><span>꿀잠 <b>${G.naps}번</b></span><span>상점 간식 <b>+${G.coinRun | 0}</b></span>`; $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
+function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>🏃 <b>${Math.floor(G.dist / 10)}m</b></span>`; /*ADV2_V171 점수 중심으로 간결하게*/ $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
 function ovX2() { try { const b0 = $('ov-x2'); if (b0) b0.hidden = true; } catch (e) {} return; /*NOSHOP_V151*/
  // ADS_V1 보상형 광고: 이번 판에 번 상점 간식을 한 번 더 (앱에서만 보임)
   const b = $('ov-x2'); if (!b) return; const n = Math.max(10, G.coinRun | 0); // 평소엔 상점 간식을 거의 못 먹으니 최소 10개
