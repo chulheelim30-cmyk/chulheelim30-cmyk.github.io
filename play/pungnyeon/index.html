@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=140;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<!DOCTYPE html><html lang="ko"><head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=174;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -129,7 +129,7 @@ body.playing .pad{display:flex}
 <div class="ov" id="revive" hidden style="background:rgba(20,14,50,.5)"><div class="card">
  <div id="rv-ask"><h2>풍년이가 조금 지쳤어요</h2><div class="sub">광고를 보면 이어 달릴 수 있어요<b id="rv-left"></b></div>
  <div id="rv-cdw" style="position:relative;width:104px;height:104px;margin:6px auto 12px"><svg viewBox="0 0 76 76" width="104" height="104" style="position:absolute;left:0;top:0;transform:rotate(-90deg)"><circle cx="38" cy="38" r="33" fill="none" stroke="rgba(90,58,120,.15)" stroke-width="7"/><circle id="rv-ring" cx="38" cy="38" r="33" fill="none" stroke="#ffb02e" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><div id="rv-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#4a2f63">5</div></div>
- <button class="btn" id="rv-yes">▶ 광고 보고 이어 달리기</button><br><button class="btn ghost" id="rv-inv" hidden style="margin-top:10px">👥 친구 초대하면 광고 없이 이어하기</button><br><button class="btn ghost" id="rv-no" style="margin-top:12px">괜찮아요, 쉴게요</button></div>
+ <button class="btn" id="rv-yes">▶ 광고 보고 이어 달리기</button><br><button class="btn ghost" id="rv-inv" hidden style="margin-top:10px">👥 친구 초대하면 이어하기</button><br><button class="btn ghost" id="rv-no" style="margin-top:12px">괜찮아요, 쉴게요</button></div>
  <div id="rv-ad" hidden><h2>광고 자리</h2><div class="sub">출시 버전에서는 여기에 짧은 광고가 나와요</div><div class="big" id="rv-n">3</div></div>
 </div></div>
 <div class="ov" id="album" hidden style="background:rgba(20,14,50,.6)"><div class="card alb">
@@ -326,7 +326,7 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
       d.innerHTML = '<div style="background:#fffaf0;border:4px solid #f2a65a;border-radius:22px;max-width:360px;width:100%;max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:' + (adv ? '12px 18px' : '20px 18px') + ';text-align:center;color:#3a2560;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
         + '<div style="font-size:' + (adv ? 22 : 26) + 'px;font-weight:900">🎁 친구 초대 이벤트!</div>'
         + '<p style="margin:8px 0 4px;font-size:15px;font-weight:800">친구가 링크로 들어와 닉네임을 만들면</p>'
-        + '<div style="background:#ffe7a8;border-radius:14px;padding:8px;font-size:17px;font-weight:900;margin:6px 0">⏩ 광고 없이 바로 이어하기!</div>'
+        + '<div style="background:#ffe7a8;border-radius:14px;padding:8px;font-size:17px;font-weight:900;margin:6px 0">⏩ 바로 이어하기!</div>'
         + '<ul style="list-style:none;margin:6px 0;padding:0;font-size:14px;font-weight:700;line-height:1.7">' + gifts + '</ul>'
         + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'
         + (can ? '<button id="pk-evt-go" style="border:0;border-radius:16px;padding:14px;font-size:18px;font-weight:900;background:#ff8a5c;color:#fff;font-family:inherit">👥 친구 초대하러 가기</button>' : '')
@@ -1777,8 +1777,8 @@ function perf(raw) {
 
 $('album-btn').addEventListener('click', openAlbum); $('alb-close').addEventListener('click', () => { $('album').hidden = true; });
 $('rv-yes').addEventListener('click', reviveAd); $('revive').addEventListener('click', e => { if (e.target.id === 'revive' && !$('rv-ask').hidden) declineRevive(); }); /* 바깥 톡 = 바로 결과 */ $('rv-no').addEventListener('click', declineRevive);
-$('rv-inv').addEventListener('click', async () => { // 친구가 가입해 받은 '광고 없이 이어하기'를 쓰거나, 없으면 초대 링크를 보냄
-  rvStop(); try { const n = await PungRank.bonusCount(); if (n > 0 && await PungRank.bonusClaim()) { $('rv-ask').hidden = true; doRevive(); return; } await PungRank.shareInvite('pungadventure'); setTimeout(() => { try { PungRank.toast('친구가 링크로 들어와 닉네임을 만들면 광고 없이 이어하기가 생겨요!'); } catch (e) {} }, 2600); } catch (e) {}
+$('rv-inv').addEventListener('click', async () => { // 친구가 가입해 받은 '이어하기'를 쓰거나, 없으면 초대 링크를 보냄
+  rvStop(); try { const n = await PungRank.bonusCount(); if (n > 0 && await PungRank.bonusClaim()) { $('rv-ask').hidden = true; doRevive(); return; } await PungRank.shareInvite('pungadventure'); setTimeout(() => { try { PungRank.toast('친구가 링크로 들어와 닉네임을 만들면 이어하기가 생겨요!'); } catch (e) {} }, 2600); } catch (e) {}
 });
 $('ov-inv').addEventListener('click', () => { try { PungRank.shareInvite('pungadventure'); } catch (e) {} });
 renderMis();
