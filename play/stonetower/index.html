@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=174;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
+<head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=175;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v1 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
   앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '출시 예정' + 알림 안내. */
 (function () {
   try {
@@ -1547,9 +1547,7 @@ JE.art.add('slab_yellow','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAABh
     return [{ label: '👥 친구 초대하면 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
       window.__cdHold = true;
       try {
-        const n = await PR.bonusCount();
-        if (n > 0) { if (await PR.bonusClaim()) { window.__cdHold = false; close(); go(); return; } }
-        await shareInvite(JE.gameId); setTimeout(() => toast('친구가 링크로 들어와 닉네임을 만들면 이어하기가 생겨요!', 4500), 2600);
+        if (await PR.inviteCont(JE.gameId)) { window.__cdHold = false; close(); go(); return; } /*INVCONT_V175*/
       } catch (e) {} /* 친구 초대를 누르면 카운트다운은 멈춘 채로 둠(고르는 건 사용자) */
     } }];
   };
@@ -1636,11 +1634,23 @@ JE.art.add('slab_yellow','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAABh
   async function shareInvite(game) {
     const m = me(); if (!m) return;
     let code; try { code = await myCode(); } catch (e) {}
-    if (!code) { toast('초대 링크를 만들지 못했어요. 잠시 후 다시 해 주세요'); return; }
+    if (!code) { toast('초대 링크를 만들지 못했어요. 잠시 후 다시 해 주세요'); return false; }
     const url = inviteURL(game, code), name = NAMES[game] || '풍년게임즈', text = `${m.nick}님이 ${name}에서 같이 순위 겨루자고 해요! 🏆 링크를 누르면 친구 랭킹에 바로 들어와요.`;
-    try { if (navigator.share) { await navigator.share({ title: name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    if (await copyText(text + '\n' + url)) toast('초대 링크를 복사했어요! 친구에게 붙여넣어 보내요'); else toast(url, 6000);
+    try { if (navigator.share) { await navigator.share({ title: name, text, url }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+    if (await copyText(text + '\n' + url)) { toast('초대 링크를 복사했어요! 친구에게 붙여넣어 보내요'); return true; } toast(url, 6000); return false;
   }
+  /*INVCONT_V175 초대 링크만 보내도 이어하기, 하루 3번*/
+  const INVCONT_MAX = 3;
+  function invContKey() { const d = new Date(Date.now() + 9 * 3600e3); return 'invc:' + d.toISOString().slice(0, 10); }
+  PR.inviteContLeft = function () { return Math.max(0, INVCONT_MAX - (LS.get(invContKey(), 0) || 0)); };
+  PR.inviteCont = async function (game) { // 보너스(친구 가입) 먼저, 없으면 링크를 보내면 바로 이어하기. true면 이어하기
+    try { const n = await PR.bonusCount(); if (n > 0 && await PR.bonusClaim()) return true; } catch (e) {}
+    const left = PR.inviteContLeft();
+    const ok = await shareInvite(game);
+    if (!ok) return false;
+    if (left <= 0) { setTimeout(() => toast('오늘 친구 초대 이어하기는 다 썼어요. 내일 다시 할 수 있어요!', 4500), 1200); return false; }
+    LS.set(invContKey(), INVCONT_MAX - left + 1); return true;
+  };
   try { const q = new URLSearchParams(location.search).get('inv'); if (q && /^[A-Za-z0-9]{6,12}$/.test(q)) { LS.set('inv:code', q.toUpperCase()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } } catch (e) {}
   async function applyInvite() {
     const m = me(), c = LS.get('inv:code', null); if (!m || !c) return null;
