@@ -2801,7 +2801,7 @@ window.LABEL_NAME='디저트풍';window.LABEL_ACCENT='#F27A9B';window.LABEL_PAPE
   };
 
   const baseHome = M.homeExtra;
-  if (typeof baseHome === 'function') M.homeExtra = function () { putCss(); return baseHome.apply(this, arguments) + '<button class="lb-fb" data-fb="1">의견 보내기</button>'; };
+  if (typeof baseHome === 'function') M.homeExtra = function () { putCss(); return baseHome.apply(this, arguments) + '<button class="lb-fb" data-fb="1">의견 보내기</button><a class="lb-fb" href="https://pungnyeon.kr/privacy/" target="_blank" rel="noopener" style="margin-top:6px;text-decoration:underline;display:block;text-align:center">개인정보처리방침</a>'; }; /*PRIVHOME_V173*/
   const baseBind = M.bind;
   M.bind = function (modal) {
     if (typeof baseBind === 'function') baseBind.apply(this, arguments);

@@ -124,12 +124,12 @@ body.playing .pad{display:flex}
 <div class="ov" id="over" hidden style="background:rgba(20,14,50,.45)"><div class="card">
  <img id="ov-cat" alt="" style="height:70px;float:left;margin:-6px 6px 0 -6px"><h2>풍년이가 낮잠 자러 갔어요</h2><div class="big" id="ov-score">0</div>
  <div>최고 기록 <b id="ov-best">0</b></div><div class="stats" id="ov-stats"></div>
- <button class="btn" id="ov-x2" hidden style="background:#ffe08a;color:#6b3a00;margin-bottom:6px"></button><br><button class="btn" id="again">다시 달리기</button><button class="btn ghost" id="tohome">처음으로</button><button class="btn ghost" id="ov-rank" style="margin-left:6px">랭킹</button>
+ <button class="btn" id="ov-x2" hidden style="background:#ffe08a;color:#6b3a00;margin-bottom:6px"></button><br><button class="btn" id="again">다시 달리기</button><button class="btn ghost" id="tohome">처음으로</button><button class="btn ghost" id="ov-rank" style="margin-left:6px">랭킹</button><button class="btn ghost" id="ov-inv" hidden style="margin-left:6px">👥 친구 초대</button>
 </div></div>
 <div class="ov" id="revive" hidden style="background:rgba(20,14,50,.5)"><div class="card">
  <div id="rv-ask"><h2>풍년이가 조금 지쳤어요</h2><div class="sub">광고를 보면 배부름을 채우고 이어 달릴 수 있어요<br><b id="rv-left"></b></div>
  <div id="rv-cdw" style="position:relative;width:104px;height:104px;margin:6px auto 12px"><svg viewBox="0 0 76 76" width="104" height="104" style="position:absolute;left:0;top:0;transform:rotate(-90deg)"><circle cx="38" cy="38" r="33" fill="none" stroke="rgba(90,58,120,.15)" stroke-width="7"/><circle id="rv-ring" cx="38" cy="38" r="33" fill="none" stroke="#ffb02e" stroke-width="7" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><div id="rv-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#4a2f63">5</div></div>
- <button class="btn" id="rv-yes">▶ 광고 보고 이어 달리기</button><br><button class="btn ghost" id="rv-no" style="margin-top:12px">괜찮아요, 쉴게요</button></div>
+ <button class="btn" id="rv-yes">▶ 광고 보고 이어 달리기</button><br><button class="btn ghost" id="rv-inv" hidden style="margin-top:10px">👥 친구 초대하면 광고 없이 이어하기</button><br><button class="btn ghost" id="rv-no" style="margin-top:12px">괜찮아요, 쉴게요</button></div>
  <div id="rv-ad" hidden><h2>광고 자리</h2><div class="sub">출시 버전에서는 여기에 짧은 광고가 나와요</div><div class="big" id="rv-n">3</div></div>
 </div></div>
 <div class="ov" id="album" hidden style="background:rgba(20,14,50,.6)"><div class="card alb">
@@ -340,6 +340,10 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
   };
   if (/pungadventure|pungnyeon/.test(location.href) || document.getElementById('fdex')) { let n = 0; const iv = setInterval(() => { n++; const h = document.getElementById('home'); const op = document.getElementById('op'); if (h && !h.hidden && getComputedStyle(h).display !== 'none' && (!op || op.hidden || getComputedStyle(op).display === 'none')) { /*ADV3_V172 소개 장면이 끝난 뒤*/ clearInterval(iv); setTimeout(() => PR.eventPopup(), 700); } else if (n > 120) clearInterval(iv); }, 700); } // 모험은 첫 소개 장면이 끝나고 홈이 보일 때 띄움
   else setTimeout(() => PR.eventPopup(), 1800);
+  PR.bonusCount = async function () { const m = me(); if (!m) return 0; try { const r = await rpc('pung_bonus_count', { p_id: m.id, p_secret: m.secret }, 4000); if (r && typeof r.n === 'number') { LS.set('bonus:ok', 1); return r.n; } } catch (e) {} return 0; }; /*ADVINV_V173*/
+  PR.bonusClaim = async function () { const m = me(); if (!m) return false; try { const r = await rpc('pung_bonus_claim', { p_id: m.id, p_secret: m.secret }, 5000); return !!(r && r.ok); } catch (e) { return false; } };
+  PR.shareInvite = shareInvite; PR.toast = toast; PR.canInvite = () => !!me() && !!LS.get('bonus:ok', 0);
+  if (me()) setTimeout(() => PR.bonusCount().catch(() => {}), 2500); // 서버 준비 여부를 미리 확인
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -1563,7 +1567,7 @@ document.getElementById('fsbtn').addEventListener('click', e => { e.stopPropagat
   if (!FS.can()) { alert('이 기기에선 브라우저 전체화면이 안 돼요.\n공유 버튼 → "홈 화면에 추가"로 앱처럼 꽉 찬 화면으로 즐겨 주세요!'); return; }
   if (FS.on()) { FS.off(); localStorage.setItem('pa2_fs', '0'); } else { FS.go(); localStorage.setItem('pa2_fs', '1'); } });
 function start() { if (localStorage.getItem('pa2_fs') === '1' && FS.can() && !FS.on()) FS.go(); if ((CHQ || SQ) && BQ) setTimeout(() => { if (G.state === 'play' && !G.boss) startBoss(); }, 1800); try { PungRank.start(); } catch (e) {} $('home').hidden = true; $('over').hidden = true; reset(false); G.state = 'play'; { const P = G.p0 | 0, c = Math.floor(P / 5); G.banner = 2.4; G.bannerTxt = `${P + 1}단계 · ${zName(P % 10, Math.floor(P / 10) % 5)}`; G.bannerSub = `레벨 ${Math.floor(P / 10) + 1} · ${(NEWF[bossAt(P)] || BOSSES[bossAt(P)]).n}`; } if (permL('dash')) { G.dashT = 1 + permL('dash') * 2; G.bannerTxt = '출발 대시!'; G.bannerSub = G.dashT + '초 무적'; G.banner = 1.6; } try { useItems(); } catch (e) {} try { petJoin(); } catch (e) {} document.body.classList.add('playing'); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} }
-function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>🏃 <b>${Math.floor(G.dist / 10)}m</b></span>`; /*ADV2_V171 점수 중심으로 간결하게*/ $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
+function showOver() { localStorage.setItem('pa2_coin', COIN); try { PungRank.submit('pungadventure', score()); PungRank.maybeInvite('pungadventure', score(), { host: wrap }); } catch (e) {} localStorage.setItem('pa2_distT', +(localStorage.getItem('pa2_distT') || 0) + Math.floor(G.dist / 10)); $('ov-score').textContent = score().toLocaleString(); $('ov-best').textContent = G.best.toLocaleString(); $('ov-stats').innerHTML = `<span>🏃 <b>${Math.floor(G.dist / 10)}m</b></span>`; /*ADV2_V171 점수 중심으로 간결하게*/ try { $('ov-inv').hidden = !(window.PungRank && PungRank.canInvite && PungRank.canInvite()); } catch (e) {} $('over').hidden = false; document.body.classList.remove('playing'); try { ovX2(); } catch (e) {} }
 function ovX2() { try { const b0 = $('ov-x2'); if (b0) b0.hidden = true; } catch (e) {} return; /*NOSHOP_V151*/
  // ADS_V1 보상형 광고: 이번 판에 번 상점 간식을 한 번 더 (앱에서만 보임)
   const b = $('ov-x2'); if (!b) return; const n = Math.max(10, G.coinRun | 0); // 평소엔 상점 간식을 거의 못 먹으니 최소 10개
@@ -1692,7 +1696,7 @@ $('vw-close').addEventListener('click', () => { $('viewer').hidden = true; });
 
 // 하트 0 → 광고 보고 이어 달리기 (11-24 사용자: 5번까지 → '일단 무제한'. 숫자로 바꾸면 그 횟수까지 + 남은 횟수 표시)
 const REVIVE_MAX = Infinity;
-function showRevive() { if (G.state !== 'ask') return; $('rv-left').textContent = REVIVE_MAX === Infinity ? ((G.revived | 0) ? `이번 판 ${(G.revived | 0) + 1}번째 이어 달리기 · 횟수 제한 없음` : '횟수 제한 없이 이어 달릴 수 있어요') : `남은 기회 ${REVIVE_MAX - (G.revived | 0)}/${REVIVE_MAX}번`; $('rv-ask').hidden = false; $('rv-ad').hidden = true; $('revive').hidden = false; document.body.classList.remove('playing'); rvCountdown(); }
+function showRevive() { if (G.state !== 'ask') return; try { $('rv-inv').hidden = !(window.PungRank && PungRank.canInvite && PungRank.canInvite()); } catch (e) {} $('rv-left').textContent = REVIVE_MAX === Infinity ? ((G.revived | 0) ? `이번 판 ${(G.revived | 0) + 1}번째 이어 달리기 · 횟수 제한 없음` : '횟수 제한 없이 이어 달릴 수 있어요') : `남은 기회 ${REVIVE_MAX - (G.revived | 0)}/${REVIVE_MAX}번`; $('rv-ask').hidden = false; $('rv-ad').hidden = true; $('revive').hidden = false; document.body.classList.remove('playing'); rvCountdown(); }
 const RV_CD = 5; let rvIv = 0; // RVCD_V81: 이어 달리기 5초 카운트다운, 0이 되면 결과 화면
 function rvStop() { clearInterval(rvIv); rvIv = 0; }
 function rvCountdown() { rvStop(); const t0 = performance.now(), ring = $('rv-ring'); let last = -1;
@@ -1773,6 +1777,10 @@ function perf(raw) {
 
 $('album-btn').addEventListener('click', openAlbum); $('alb-close').addEventListener('click', () => { $('album').hidden = true; });
 $('rv-yes').addEventListener('click', reviveAd); $('revive').addEventListener('click', e => { if (e.target.id === 'revive' && !$('rv-ask').hidden) declineRevive(); }); /* 바깥 톡 = 바로 결과 */ $('rv-no').addEventListener('click', declineRevive);
+$('rv-inv').addEventListener('click', async () => { // 친구가 가입해 받은 '광고 없이 이어하기'를 쓰거나, 없으면 초대 링크를 보냄
+  rvStop(); try { const n = await PungRank.bonusCount(); if (n > 0 && await PungRank.bonusClaim()) { $('rv-ask').hidden = true; doRevive(); return; } await PungRank.shareInvite('pungadventure'); setTimeout(() => { try { PungRank.toast('친구가 링크로 들어와 닉네임을 만들면 광고 없이 이어하기가 생겨요!'); } catch (e) {} }, 2600); } catch (e) {}
+});
+$('ov-inv').addEventListener('click', () => { try { PungRank.shareInvite('pungadventure'); } catch (e) {} });
 renderMis();
 
 
