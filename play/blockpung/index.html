@@ -3230,6 +3230,7 @@ function place(i, gr, gc) {
     G.miss++; if (G.miss >= 3 && G.combo) { G.combo = 0; } // 3번 연속 못 지우면 콤보 끝 [추정]
   }
   if (G.tray.every(x => !x)) newTray();
+  if (MS.on && msCheck()) return;
   checkBest();
   G.fill = G.board.reduce((a, r) => a + r.filter(Boolean).length, 0) / (N * N);
   if (!G.tray.some(x => x && canPlaceRot(G.board, x.sh, x))) stuck();
@@ -3243,7 +3244,7 @@ function checkBest() {
 }
 
 /* ---------------- 저장 (앱을 닫아도 이어서) ---------------- */
-function save() {
+function save() { if (MS.on) return;
   JE.store.set('save', { b: G.board.map(r => r.map(x => x ? [COLORS.indexOf(x.col), x.face ? 1 : 0, SPC[x.sp] || 0] : 0)), t: G.tray.map(x => x ? [SHAPES.indexOf(x.sh), COLORS.indexOf(x.col), x.face, x.rot ? 1 : 0, x.rot && x.sh0 ? SHAPES.indexOf(x.sh0) : -1, SPC[x.sp] || 0] : 0), s: G.score, c: G.combo, m: G.miss, k: G.continued, st: [G.lines, G.sameLines, G.placed, G.maxCombo] });
 }
 const clearSave = () => JE.store.set('save', null);
@@ -3290,6 +3291,7 @@ function pause() {
   ]);
 }
 function stuck() {
+  if (MS.on) { G.state = 'over-wait'; G.drag = null; SND.stuck(); msFail('판이 꽉 찼어요!'); return; }
   G.state = 'stuck'; G.overT = 0; G.drag = null; clearSave();
   SND.stuck(); JE.haptic('error'); JE.shake.add(8);
   fxPop('더 놓을 곳이 없어요', L.W / 2, L.by + L.bs / 2, { size: 30, c1: '#ffd1da', c2: '#ff5d7a', life: 1.4, wobble: true, rot: 0 });
@@ -3327,6 +3329,7 @@ JE.kit.meta.setup({ scoreGoals: [800, 2500, 6000], missions: [
   { k: 'ac', t: '오늘 올 클리어 {n}번', goals: [1, 2, 3], mode: 'day' },
 ] });
 function gameOver() {
+  if (MS.on) { MS.on = false; G.state = 'home'; home(); msMap(); return; }
   G.state = 'over'; clearSave();
   const md = JE.kit.meta.endRun({ lines: G.lines, same: G.sameLines, combo: G.maxCombo, sp: G.spPops | 0, placed: G.placed, ac: G.allClear | 0 }, G.score);
   const prev = JE.best.get('main');
@@ -3350,6 +3353,62 @@ async function openRanking() {
   try { await JE.sdk.openLeaderboard('main'); } catch (e) { await JE.ui.leaderboard('main'); }
   home();
 }
+/*MISSION_V7*/
+/* MISSION_V7 미션 깨기: 블록 N개 안에 목표 달성 (디저트풍 방식) */
+var MS = { on: false, lv: 1, goal: null, limit: 0, done: false };
+function msLoad() { const d = JE.store.get('msn', null); return d && d.lv ? d : { lv: 1, stars: {} }; }
+function msGoal(n) {
+  const k = (n - 1) % 3, i = Math.floor((n - 1) / 3);
+  if (k === 0) { const S = Math.round((300 + 130 * n) / 50) * 50; return { type: 'score', S, limit: 16 + Math.floor(n * 0.9) }; }
+  if (k === 1) { const L = 4 + i * 2; return { type: 'lines', L, limit: L * 3 + 7 }; }
+  const C = Math.min(8, 3 + Math.floor(i / 2)); return { type: 'combo', C, limit: 16 + C * 3 + i };
+}
+function msText(g) { return g.type === 'score' ? `${g.S.toLocaleString()}점` : g.type === 'lines' ? `줄 ${g.L}개` : `콤보 x${g.C}`; }
+function msProg(g) { return g.type === 'score' ? [Math.min(G.score, g.S), g.S] : g.type === 'lines' ? [Math.min(G.lines, g.L), g.L] : [Math.min(G.maxCombo, g.C), g.C]; }
+function msLeft() { return MS.limit - G.placed; }
+function msStars() { const r = msLeft() / MS.limit; return r >= 0.3 ? 3 : r >= 0.12 ? 2 : 1; }
+function msCheck() {
+  if (!MS.on || MS.done) return false;
+  const [a, b] = msProg(MS.goal);
+  if (a >= b) { msClear(); return true; }
+  if (msLeft() <= 0) { G.state = 'over-wait'; msFail('블록을 다 썼어요!'); return true; }
+  return false;
+}
+function msMap() {
+  const d = msLoad(), cur = d.lv; let cells = '';
+  for (let n = 1; n <= cur + 3; n++) { const st = d.stars[n] | 0, lock = n > cur;
+    cells += `<div class="ms-c${lock ? ' lk' : ''}${n === cur ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : (n === cur ? '도전!' : '')}</i></div>`; }
+  const g = msGoal(cur);
+  const css = `<style>.ms-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:44vh;overflow-y:auto}.ms-c{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 0 6px;cursor:pointer}.ms-c.lk{opacity:.4}.ms-c.now{outline:2px solid #ffd534}.ms-c b{display:block;font-size:18px}.ms-c i{display:block;font-style:normal;font-size:11px;color:#ffd534;min-height:14px}.ms-goal{margin-top:6px}.ms-st{font-size:44px;color:#ffd534;letter-spacing:6px}.ms-st span{color:rgba(255,255,255,.25)}</style>`;
+  const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="ms-g">${cells}</div><div class="ms-goal">Lv.${cur} · ${msText(g)}<br><small>블록 ${g.limit}개 안에</small></div>`, [
+    { label: `Lv.${cur} 시작`, onClick: () => msStart(cur) },
+    { label: '처음으로', cls: 'ghost', onClick: () => home() },
+  ]);
+  m.el.querySelectorAll('.ms-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); msStart(n); }; });
+  const ne = m.el.querySelector('.ms-c.now'); if (ne && ne.scrollIntoView) setTimeout(() => ne.scrollIntoView({ block: 'center' }), 30);
+}
+function msStart(n) {
+  const h = document.getElementById('bp-home'); if (h) h.remove();
+  MS.on = true; MS.lv = n; MS.goal = msGoal(n); MS.limit = MS.goal.limit; MS.done = false;
+  start(false); MS.on = true;
+  fxPop(`Lv.${n}`, L.W / 2, L.by + L.bs / 2, { size: 40, c1: '#fff', c2: '#ffd534', life: 1.4, rot: 0 });
+}
+function msClear() {
+  MS.done = true; G.state = 'over-wait'; JE.sfx.fanfare && JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(70);
+  const st = msStars(), d = msLoad(), n = MS.lv;
+  d.stars[n] = Math.max(d.stars[n] | 0, st); if (n >= d.lv) d.lv = n + 1; JE.store.set('msn', d);
+  JE.ui.modal(`<h2>Lv.${n} 클리어!</h2><div class="ms-st">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div><p>${msText(MS.goal)} 달성 · 블록 ${msLeft()}개 남김</p>`, [
+    { label: '다음 레벨', onClick: () => msStart(n + 1) },
+    { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; home(); msMap(); } },
+  ]);
+}
+function msFail(title) {
+  MS.done = true; const [a, b] = msProg(MS.goal);
+  JE.ui.modal(`<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${a.toLocaleString()} / ${b.toLocaleString()}</p>`, [
+    { label: '다시 하기', onClick: () => msStart(MS.lv) },
+    { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; home(); msMap(); } },
+  ]);
+}
 function home() { // STITCH_V4 홈 전체 화면
   G.state = 'home'; G.drag = null; demoBoard();
   const old = document.getElementById('bp-home'); if (old) old.remove();
@@ -3357,12 +3416,13 @@ function home() { // STITCH_V4 홈 전체 화면
   const face = JE.art ? JE.art.tag('pungi_face', '') : '';
   el.innerHTML = `<div class="bh-top"><div class="bh-best">🏆 BEST ${Number(JE.best.get('main') || 0).toLocaleString()}</div><button class="bh-gear" data-act="snd" aria-label="소리">${JE.audio.muted ? '🔇' : '🔊'}</button></div>
     <div class="bh-mid"><div class="bh-jel"><i></i><i></i><i></i></div><h1>블락풍</h1><p class="bh-sub">밤하늘 아래 쫀득한 8×8 젤리 퍼즐</p><div class="bh-chip">${face}<span>오늘도 쫀득하게 한 판 어때요?</span></div></div>
-    <div class="bh-act">${sv ? '<button class="bh-go" data-act="resume">이어서 하기</button><button class="bh-go2" data-act="new">새로 시작</button>' : '<button class="bh-go" data-act="new">▶ 시작하기</button>'}<button class="bh-go2" data-act="rank">🏆 랭킹 보기</button>${JE.kit.meta.homeExtra()}${(window.PungRank && PungRank.homeCTA) ? PungRank.homeCTA() : ''}</div>`;
+    <div class="bh-act">${sv ? '<button class="bh-go" data-act="resume">이어서 하기</button><button class="bh-go2" data-act="new">새로 시작</button>' : '<button class="bh-go" data-act="new">▶ 시작하기</button>'}<button class="bh-go2" data-act="rank">🏆 랭킹 보기</button>${JE.kit.meta.homeExtra().replace(/<button data-pk="mis">.*?<\/button>/, `<button data-pk="msn">미션 깨기 <b>Lv.${msLoad().lv}</b></button>`)}${(window.PungRank && PungRank.homeCTA) ? PungRank.homeCTA() : ''}</div>`;
   document.body.appendChild(el);
   const close = () => el.remove();
   el.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); JE.sfx.tap && JE.sfx.tap(); const a = b.dataset.act;
-    if (a === 'resume') { close(); start(true); } else if (a === 'new') { close(); start(false); } else if (a === 'rank') openRanking(); else if (a === 'snd') { b.textContent = JE.audio.toggle() ? '🔇' : '🔊'; } });
+    if (a === 'resume') { close(); MS.on = false; start(true); } else if (a === 'new') { close(); MS.on = false; start(false); } else if (a === 'rank') openRanking(); else if (a === 'snd') { b.textContent = JE.audio.toggle() ? '🔇' : '🔊'; } });
   JE.kit.meta.bind({ el, close });
+  const mb = el.querySelector('[data-pk=msn]'); if (mb) mb.onclick = e => { e.stopPropagation(); JE.sfx.tap && JE.sfx.tap(); close(); msMap(); };
   banner(true);
 }
 function homeOld() {
@@ -3514,6 +3574,7 @@ function render(c) {
     dkHud(c, rowY, G.scoreShown, G.best || 0, W);
     const badges = [];
     if (G.combo >= 2) badges.push({ t: `콤보 x${G.combo}${G.miss ? ' ' + '•'.repeat(3 - G.miss) : ''}`, fg: '#7ee0ff', sk: '#7ee0ff' });
+    if (MS.on) { const [a, b] = msProg(MS.goal); badges.push({ t: `Lv.${MS.lv} ${msText(MS.goal)} ${a}/${b}`, fg: '#ffd534', sk: '#ffd534' }, { t: `남은 ${Math.max(0, msLeft())}번`, fg: msLeft() <= 4 ? '#ff6a86' : '#7ee0ff', sk: '#7ee0ff' }); } else
     badges.push({ t: '같은 색 줄 x2', fg: '#ff9ad5', sk: '#ff9ad5' });
     c.font = `400 13px ${JE.FONT}`; c.textBaseline = 'middle';
     const ws = badges.map(b => c.measureText(b.t).width + 24), tot = ws.reduce((a, x) => a + x, 0) + (badges.length - 1) * 8;
