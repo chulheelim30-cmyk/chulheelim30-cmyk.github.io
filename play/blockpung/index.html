@@ -3397,7 +3397,7 @@ async function openRanking() {
 /*PUNGI_V10*/ const pimg = (n, h) => `<img src="img/pungi_${n}.webp" alt="" style="display:block;margin:0 auto 6px;height:${h || 84}px;width:auto;max-width:70%;object-fit:contain">`;
 /*MISSION_V7*/
 /* MISSION_V7 미션 깨기: 블록 N개 안에 목표 달성 (디저트풍 방식) */
-var MS = { on: false, lv: 1, goal: null, limit: 0, done: false };
+var MS = { on: false, lv: 1, goal: null, limit: 0, done: false, clears: 0 };
 function msLoad() { const d = JE.store.get('msn', null); return d && d.lv ? d : { lv: 1, stars: {} }; }
 function msGoal(n) {
   const k = (n - 1) % 3, i = Math.floor((n - 1) / 3);
@@ -3436,11 +3436,13 @@ function msStart(n) {
   fxPop(`Lv.${n}`, L.W / 2, L.by + L.bs / 2, { size: 40, c1: '#fff', c2: '#ffd534', life: 1.4, rot: 0 });
 }
 function msClear() {
-  MS.done = true; G.state = 'over-wait'; JE.sfx.fanfare && JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(70);
+  MS.done = true; G.state = 'over-wait'; JE.sfx.fanfare && JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(70); MS.clears++; /*MSAD_V12*/
+  const due = MS.clears % 2 === 0 && (Date.now() - adState.lastInter) / 1000 >= 45;
   const st = msStars(), d = msLoad(), n = MS.lv;
   d.stars[n] = Math.max(d.stars[n] | 0, st); if (n >= d.lv) d.lv = n + 1; JE.store.set('msn', d);
   JE.ui.modal(`${pimg('love', 84)}<h2>Lv.${n} 클리어!</h2><div class="ms-st">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div><p>${msText(MS.goal)} 달성 · 블록 ${msLeft()}개 남김</p>`, [
-    { label: '다음 레벨', onClick: () => msStart(n + 1) },
+    { label: due ? '다음 레벨 <small style="opacity:.7">(광고 후 시작)</small>' : '다음 레벨', onClick: async () => { if (due) await showInterstitial(); msStart(n + 1); } },
+    { label: st < 3 ? '다시 하기 (별 더 받기)' : '다시 하기', cls: 'ghost', onClick: () => msStart(n) },
     { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; home(); msMap(); } },
   ]);
 }
