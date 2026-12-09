@@ -1540,7 +1540,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
   PR.friendContBtns = function (go) { // 이어하기 창에 넣는 '친구 초대' 버튼(서버가 준비됐고 닉네임이 있을 때만)
     if (!me()) return [{ label: '👥 닉네임 만들고 친구 초대로 이어하기', cls: 'alt', keepOpen: true, onClick: async () => { window.__cdHold = true; try { await PR.open(JE.gameId, { invite: { score: 0 } }); } catch (e) {} } }]; /*CONTFB_V1*/
     /*CONTALWAYS_V1 서버 확인 전/실패여도 버튼은 항상*/
-    return [{ label: '👥 친구 초대하면 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
+    return [{ label: '👥 친구 초대하고 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
       window.__cdHold = true;
       try {
         if (await PR.inviteCont(JE.gameId)) { window.__cdHold = false; close(); go(); return; } /*INVCONT_V175*/
