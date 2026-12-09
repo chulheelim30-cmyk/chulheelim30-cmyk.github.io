@@ -3432,7 +3432,7 @@ function gameOver() {
   const isNew = G.score > 0 && JE.best.submit(G.score, 'main');
   if (isNew) { JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(80); } else JE.sfx.over();
   banner(true);
-  const rm = JE.ui.modal(pimg(isNew ? 'cheer' : 'wow', 78) + B.resultHTML({ title: '결과', isNew, score: G.score, best: prev, tip: tip(),
+  const rm = JE.ui.modal(B.resultHTML({ title: '결과', isNew, score: G.score, best: prev, tip: tip(),
     stats: [['지운 줄', G.lines], ['같은 색 줄', G.sameLines], ['최대 콤보', G.maxCombo], ['놓은 블록', G.placed]] }) + JE.kit.meta.resultExtra(md), [
     { label: interstitialDue() ? '한 판 더 <small style="opacity:.7">(광고 후 시작)</small>' : '한 판 더', onClick: again },
     { label: '랭킹 보기', cls: 'ghost', onClick: () => openRanking() },
