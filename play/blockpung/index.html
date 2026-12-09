@@ -2582,6 +2582,8 @@ body.gz-has-banner #bp-home{padding-bottom:calc(var(--sab,0px) + 74px)}
 #bp-home h1{margin:10px 0 4px;font-size:56px;line-height:1;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 24px rgba(255,200,60,.35)}
 #bp-home .bh-sub{margin:0 0 14px;color:#c9bde3;font-size:15px}
 #bp-home .bh-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:14px;color:#efe6ff}
+#bp-home .bh-hero{display:block;margin:10px auto 0;height:min(19vh,160px);width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+@media (max-height:720px){#bp-home .bh-hero{display:none}}
 #bp-home .bh-chip img{width:38px;height:38px;border-radius:50%;object-fit:contain;padding:2px;box-sizing:border-box;background:#2a2038;border:1.5px solid #ffd23f}
 #bp-home .bh-act{display:flex;flex-direction:column;gap:10px}
 #bp-home button.bh-go{border:0;border-radius:999px;padding:17px;font-size:24px;color:#241a00;background:linear-gradient(#ffe680,#ffc21f);box-shadow:0 6px 0 #b97800,0 12px 28px rgba(255,190,40,.3),inset 0 2px 0 rgba(255,255,255,.7);cursor:pointer}
@@ -3314,7 +3316,7 @@ function stuck() {
 function afterStuck() {
   G.state = 'over-wait';
   if ((G.continued | 0) < JE.kit.CONT_MAX) {
-    JE.ui.modal(`<h2>판이 꽉 찼어요!</h2><div class="je-big">${G.score.toLocaleString()}</div><p>광고를 보면 가장 많이 찬 줄 3개를 비우고<br>작은 블록 3개로 이어서 해요. ${JE.kit.contLeft(G.continued)}</p>`, [
+    JE.ui.modal(`${pimg('cry', 84)}<h2>판이 꽉 찼어요!</h2><div class="je-big">${G.score.toLocaleString()}</div><p>광고를 보면 가장 많이 찬 줄 3개를 비우고<br>작은 블록 3개로 이어서 해요. ${JE.kit.contLeft(G.continued)}</p>`, [
       { label: '광고 보고 이어하기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('continue')) revive(); else gameOver(); } },
       ...(window.PungRank && PungRank.friendContBtns ? PungRank.friendContBtns(() => { JE.sfx.coin(); revive(); }) : []),
       { label: '결과 보기', cls: 'ghost', onClick: () => gameOver() },
@@ -3351,7 +3353,7 @@ function gameOver() {
   const isNew = G.score > 0 && JE.best.submit(G.score, 'main');
   if (isNew) { JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(80); } else JE.sfx.over();
   banner(true);
-  const rm = JE.ui.modal(B.resultHTML({ title: '결과', isNew, score: G.score, best: prev, tip: tip(),
+  const rm = JE.ui.modal(pimg(isNew ? 'cheer' : 'wow', 78) + B.resultHTML({ title: '결과', isNew, score: G.score, best: prev, tip: tip(),
     stats: [['지운 줄', G.lines], ['같은 색 줄', G.sameLines], ['최대 콤보', G.maxCombo], ['놓은 블록', G.placed]] }) + JE.kit.meta.resultExtra(md), [
     { label: interstitialDue() ? '한 판 더 <small style="opacity:.7">(광고 후 시작)</small>' : '한 판 더', onClick: again },
     { label: '랭킹 보기', cls: 'ghost', onClick: () => openRanking() },
@@ -3368,6 +3370,7 @@ async function openRanking() {
   try { await JE.sdk.openLeaderboard('main'); } catch (e) { await JE.ui.leaderboard('main'); }
   home();
 }
+/*PUNGI_V10*/ const pimg = (n, h) => `<img src="img/pungi_${n}.webp" alt="" style="display:block;margin:0 auto 6px;height:${h || 84}px;width:auto;max-width:70%;object-fit:contain">`;
 /*MISSION_V7*/
 /* MISSION_V7 미션 깨기: 블록 N개 안에 목표 달성 (디저트풍 방식) */
 var MS = { on: false, lv: 1, goal: null, limit: 0, done: false };
@@ -3412,14 +3415,14 @@ function msClear() {
   MS.done = true; G.state = 'over-wait'; JE.sfx.fanfare && JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(70);
   const st = msStars(), d = msLoad(), n = MS.lv;
   d.stars[n] = Math.max(d.stars[n] | 0, st); if (n >= d.lv) d.lv = n + 1; JE.store.set('msn', d);
-  JE.ui.modal(`<h2>Lv.${n} 클리어!</h2><div class="ms-st">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div><p>${msText(MS.goal)} 달성 · 블록 ${msLeft()}개 남김</p>`, [
+  JE.ui.modal(`${pimg('love', 84)}<h2>Lv.${n} 클리어!</h2><div class="ms-st">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div><p>${msText(MS.goal)} 달성 · 블록 ${msLeft()}개 남김</p>`, [
     { label: '다음 레벨', onClick: () => msStart(n + 1) },
     { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; home(); msMap(); } },
   ]);
 }
 function msFail(title) {
   MS.done = true; const [a, b] = msProg(MS.goal);
-  JE.ui.modal(`<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${a.toLocaleString()} / ${b.toLocaleString()}</p>`, [
+  JE.ui.modal(`${pimg('cry', 84)}<h2>${title}</h2><p>Lv.${MS.lv} · ${msText(MS.goal)}<br>${a.toLocaleString()} / ${b.toLocaleString()}</p>`, [
     { label: '다시 하기', onClick: () => msStart(MS.lv) },
     { label: '레벨 지도', cls: 'ghost', onClick: () => { MS.on = false; home(); msMap(); } },
   ]);
@@ -3428,9 +3431,9 @@ function home() { // STITCH_V4 홈 전체 화면
   G.state = 'home'; G.drag = null; demoBoard();
   const old = document.getElementById('bp-home'); if (old) old.remove();
   const sv = JE.store.get('save', null), el = document.createElement('div'); el.id = 'bp-home';
-  const face = JE.art ? JE.art.tag('pungi_face', '') : '';
+  const face = '<img src="img/pungi_wave.webp" alt="">';
   el.innerHTML = `<div class="bh-top"><div class="bh-best">🏆 BEST ${Number(JE.best.get('main') || 0).toLocaleString()}</div><button class="bh-gear" data-act="snd" aria-label="소리">${JE.audio.muted ? '🔇' : '🔊'}</button></div>
-    <div class="bh-mid"><div class="bh-jel"><i></i><i></i><i></i></div><h1>블락풍</h1><p class="bh-sub">밤하늘 아래 쫀득한 8×8 젤리 퍼즐</p><div class="bh-chip">${face}<span>오늘도 쫀득하게 한 판 어때요?</span></div></div>
+    <div class="bh-mid"><div class="bh-jel"><i></i><i></i><i></i></div><h1>블락풍</h1><p class="bh-sub">밤하늘 아래 쫀득한 8×8 젤리 퍼즐</p><div class="bh-chip">${face}<span>오늘도 쫀득하게 한 판 어때요?</span></div><img class="bh-hero" src="img/pungi_big.webp" alt=""></div>
     <div class="bh-act">${sv ? '<button class="bh-go" data-act="resume">이어서 하기</button><button class="bh-go2" data-act="new">새로 시작</button>' : '<button class="bh-go" data-act="new">▶ 시작하기</button>'}<button class="bh-go2" data-act="rank">🏆 랭킹 보기</button>${JE.kit.meta.homeExtra().replace(/<button data-pk="mis">.*?<\/button>/, `<button data-pk="msn">미션 깨기 <b>Lv.${msLoad().lv}</b></button>`)}${(window.PungRank && PungRank.homeCTA) ? PungRank.homeCTA() : ''}</div>`;
   document.body.appendChild(el);
   const close = () => el.remove();
