@@ -3466,18 +3466,26 @@ function msCheck() {
   if (msLeft() <= 0) { G.state = 'over-wait'; msFail('블록을 다 썼어요!'); return true; }
   return false;
 }
-function msMap() {
-  const d = msLoad(), cur = d.lv; let cells = '';
-  for (let n = 1; n <= cur + 3; n++) { const st = d.stars[n] | 0, lock = n > cur;
-    cells += `<div class="ms-c${lock ? ' lk' : ''}${n === cur ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : (n === cur ? '도전!' : '')}</i></div>`; }
-  const g = msGoal(cur);
-  const css = `<style>.ms-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:44vh;overflow-y:auto}.ms-c{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 0 6px;cursor:pointer}.ms-c.lk{opacity:.4}.ms-c.now{outline:2px solid #ffd534}.ms-c b{display:block;font-size:18px}.ms-c i{display:block;font-style:normal;font-size:11px;color:#ffd534;min-height:14px}.ms-goal{margin-top:6px}.ms-st{font-size:44px;color:#ffd534;letter-spacing:6px}.ms-st span{color:rgba(255,255,255,.25)}</style>`;
-  const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="ms-g">${cells}</div><div class="ms-goal">Lv.${cur} · ${msText(g)}<br><small>블록 ${g.limit}개 안에</small></div>`, [
-    { label: `Lv.${cur} 시작`, onClick: () => msStart(cur) },
+function msMap() { /*MAP_V17*/
+  const d = msLoad(), cur = d.lv; let rows = '';
+  for (let n = cur + 2; n >= 1; n--) { const st = d.stars[n] | 0, lock = n > cur, now = n === cur, g = msGoal(n);
+    if (now) rows += `<div class="mp-now" data-lv="${n}"><img src="img/pungi_sit.webp" alt=""><div><small>지금 도전 중</small><b>Lv.${n} · ${msText(g)}</b><i>블록 ${g.limit}개 안에</i></div></div>`;
+    else rows += `<div class="mp-r${lock ? ' lk' : ' dn'}" data-lv="${lock ? '' : n}"><span class="mp-d">${lock ? '🔒' : '✓'}</span><div><b>Lv.${n} · ${msText(g)}</b>${!lock ? `<i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i>` : ''}</div></div>`; }
+  const css = `<style>.mp-l{position:relative;display:flex;flex-direction:column;gap:10px;margin:8px 0 4px;max-height:46vh;overflow-y:auto;text-align:left;padding:2px}
+.mp-l::before{content:'';position:absolute;left:23px;top:10px;bottom:10px;width:3px;background:rgba(63,214,138,.45);border-radius:2px}
+.mp-r{position:relative;display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:14px;font-size:14px;color:#f4effb}
+.mp-r.dn{cursor:pointer}.mp-r.lk{opacity:.55}.mp-r i{display:block;font-style:normal;font-size:11px;color:#ffd23f;letter-spacing:2px}
+.mp-d{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#2a2150;border:2px solid #3fd68a;color:#3fd68a;font-weight:900;font-size:15px;position:relative;z-index:1}
+.mp-r.lk .mp-d{border-color:#6a5a98;color:#9d8fc8;font-size:13px}
+.mp-now{position:relative;display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:rgba(255,210,63,.12);border:2px solid #ffd23f;box-shadow:0 0 18px rgba(255,210,63,.25);z-index:1}
+.mp-now img{flex:none;width:54px;height:54px;border-radius:50%;padding:5px;box-sizing:border-box;object-fit:contain;background:radial-gradient(circle at 50% 35%,#4a3a82,#241b45);border:2px solid #ffd23f}
+.mp-now small{display:block;font-size:11px;color:#ffd23f}.mp-now b{display:block;font-size:15px;color:#fff;margin:1px 0}.mp-now i{font-style:normal;font-size:12px;color:#cfc3ee}</style>`;
+  const m = JE.ui.modal(`${css}<h2>미션 맵</h2><div class="mp-l">${rows}</div>`, [
+    { label: `▶ Lv.${cur} 도전하기`, onClick: () => msStart(cur) },
     { label: '처음으로', cls: 'ghost', onClick: () => home() },
   ]);
-  m.el.querySelectorAll('.ms-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); msStart(n); }; });
-  const ne = m.el.querySelector('.ms-c.now'); if (ne && ne.scrollIntoView) setTimeout(() => ne.scrollIntoView({ block: 'center' }), 30);
+  m.el.querySelectorAll('.mp-r.dn[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n) el.onclick = () => { m.close(); msStart(n); }; });
+  const ne = m.el.querySelector('.mp-now'); if (ne && ne.scrollIntoView) setTimeout(() => ne.scrollIntoView({ block: 'center' }), 30);
 }
 function msStart(n) {
   const h = document.getElementById('bp-home'); if (h) h.remove();
