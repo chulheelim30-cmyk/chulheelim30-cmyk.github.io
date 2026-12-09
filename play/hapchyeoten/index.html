@@ -2179,7 +2179,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     g = g >= 200 ? Math.round(g / 50) * 50 : g >= 20 ? Math.round(g / 5) * 5 : Math.max(1, Math.ceil(g));
     return { k: p.k, n: g, t: p.t.replace('오늘 ', '한 판에 ').replace('{n}', g.toLocaleString()) };
   };
-  M.openLevels = function (home) {
+  M.openLevels = function (home, back) {
     M.css(); const d = M.lvLoad(), cur = d.lv; let cells = '';
     for (let n = 1; n <= cur + 3; n++) { const st = d.stars[n] | 0, lock = n > cur;
       cells += `<div class="lv-c${lock ? ' lk' : ''}${n === cur ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : (n === cur ? '도전!' : '')}</i></div>`; }
@@ -2187,13 +2187,13 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     const css = `<style>.lv-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.lv-c{background:rgba(127,127,127,.16);border-radius:14px;padding:8px 0 6px;cursor:pointer}.lv-c.lk{opacity:.4}.lv-c.now{outline:2px solid #F5B400}.lv-c b{display:block;font-size:18px}.lv-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px}.lv-goal{margin-top:6px}</style>`;
     const go = n => { M.run = { lv: n, goal: M.lvGoal(n) }; try { home && home.close && home.close(); } catch (e) {} if (M.startRun) M.startRun(); else if (K._F) K._F.start(); setTimeout(() => JE.ui.toast('Lv.' + n + ' · ' + M.run.goal.t, 3200), 400); };
     const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="lv-g">${cells}</div><div class="lv-goal">Lv.${cur} · <b>${g.t}</b></div>`, [
-      { label: `Lv.${cur} 시작`, onClick: () => go(cur) }, { label: '닫기', cls: 'ghost' }]);
+      { label: `Lv.${cur} 시작`, onClick: () => go(cur) }, { label: '닫기', cls: 'ghost', onClick: () => { if (back) back(); } }]);
     m.el.querySelectorAll('.lv-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); go(n); }; });
     const ne = m.el.querySelector('.lv-c.now'); if (ne && ne.scrollIntoView) setTimeout(() => ne.scrollIntoView({ block: 'center' }), 30);
   };
   M.homeExtra = function () {
     M.css(); M.load(); M.run = null;
-    return `<div class="pk-row"><button data-pk="msn">미션 깨기 <b>Lv.${M.lvLoad().lv}</b></button><button data-pk="games">다른 게임</button></div>
+    return `<div class="pk-row"><button data-pk="games">다른 게임</button></div>
       <div class="pk-row"><button data-pk="inv">👥 오늘의 미션 · 친구 초대하기 <b>${M.invDone() ? '완료!' : '0/1'}</b></button></div>`; /*INVM_V1 오늘의 미션은 친구 초대만*/
   };
   M.invDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -3136,7 +3136,8 @@ function home() {
   const hm = JE.ui.modal(JE.brand.homeHTML({ title: '텐풍', best: JE.best.get('main'), colors: [COLORS[1], COLORS[3], COLORS[6], COLORS[4], COLORS[8]],
     desc: '이웃한 칸을 손가락으로 이어서<br>합이 <b style="color:#ffd23f">10</b>이면 톡! <b>같은 색 둘 = 10</b><br>터뜨리면 <b style="color:#36d6a0">시간 +</b>, 5개 이상 이으면 <b style="color:#ff6b8b">말랑폭탄</b>!<br><b style="color:#20b483">시계 칸</b> +5초, <b style="color:#e0a000">번개 칸</b>은 한 줄 싹.',
     extra: JE.kit.meta.homeExtra() }), [
-    { label: '게임 시작', onClick: () => start('main') },
+    { label: `미션 깨기 <small style="opacity:.8">· Lv.${JE.kit.meta.lvLoad().lv}</small>`, onClick: () => JE.kit.meta.openLevels(null, home) },
+    { label: '게임 시작', cls: 'alt', onClick: () => start('main') },
     { label: '오늘의 판', cls: 'alt', onClick: () => start('daily') },
     { label: '랭킹 보기', cls: 'ghost', onClick: () => { JE.kit.banner(false); JE.sdk.openLeaderboard('main').then(home, () => JE.ui.leaderboard('main').then(home)); } },
   ]);
