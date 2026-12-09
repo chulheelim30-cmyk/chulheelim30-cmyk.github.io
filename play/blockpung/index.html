@@ -2114,7 +2114,16 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
   M.homeExtra = function () {
     M.css(); M.load();
     return `<div class="pk-row"><button data-pk="mis">오늘의 미션 <b>${M.doneCount()}/3</b></button><button data-pk="games">다른 게임 <b>보기</b></button></div>
-      ${M.d.streak > 0 ? `<p class="pk-note">연속 출석 ${M.d.streak}일${M.d.allDone ? ' · 오늘 도장 완료' : ''}</p>` : ''}`;
+      <div class="pk-row"><button data-pk="inv">👥 오늘의 미션 · 친구 초대하기 <b>${M.invDone() ? '완료!' : '0/1'}</b></button></div>`; /*INVM_V1 오늘의 미션은 친구 초대만*/
+  };
+  M.invDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  M.invDone = () => JE.store.get('invday', '') === M.invDay();
+  M.invGo = async function (btn) {
+    const PR = window.PungRank;
+    if (!PR) return;
+    if (!PR.inviteUrl || !PR.inviteUrl(JE.gameId)) { try { PR.open(JE.gameId); } catch (e) {} JE.ui.toast('닉네임을 만들면 친구를 초대할 수 있어요'); return; }
+    let ok = false; try { ok = await PR.shareInvite(JE.gameId); } catch (e) {}
+    if (ok) { JE.store.set('invday', M.invDay()); const b = btn && btn.querySelector('b'); if (b) b.textContent = '완료!'; JE.sfx.coin && JE.sfx.coin(); JE.ui.toast('오늘의 미션 완료!'); }
   };
   M.resultExtra = function (r) {
     M.css();
@@ -2162,6 +2171,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
     if (!modal || !modal.el) return;
     modal.el.querySelectorAll('[data-pk]').forEach(b => b.onclick = e => {
       e.stopPropagation(); JE.sfx.tap();
+      if (b.dataset.pk === 'inv') { M.invGo(b); return; }
       if (b.dataset.pk === 'share') { M.share(); return; }
       if (b.dataset.pk === 'mis') {
         M.openMissions();
@@ -2582,8 +2592,9 @@ body.gz-has-banner #bp-home{padding-bottom:calc(var(--sab,0px) + 74px)}
 #bp-home h1{margin:10px 0 4px;font-size:56px;line-height:1;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 24px rgba(255,200,60,.35)}
 #bp-home .bh-sub{margin:0 0 14px;color:#c9bde3;font-size:15px}
 #bp-home .bh-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:14px;color:#efe6ff}
-#bp-home .bh-hero{display:block;margin:10px auto 0;height:min(19vh,160px);width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
-@media (max-height:720px){#bp-home .bh-hero{display:none}}
+#bp-home .bh-hero{display:block;margin:4px auto 0;height:min(15vh,125px);width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+#bp-home .bh-jel{display:none}
+@media (max-height:720px){#bp-home .bh-hero{display:none}#bp-home .bh-jel{display:flex}}
 #bp-home .bh-chip img{width:38px;height:38px;border-radius:50%;object-fit:contain;padding:2px;box-sizing:border-box;background:#2a2038;border:1.5px solid #ffd23f}
 #bp-home .bh-act{display:flex;flex-direction:column;gap:10px}
 #bp-home button.bh-go{border:0;border-radius:999px;padding:17px;font-size:24px;color:#241a00;background:linear-gradient(#ffe680,#ffc21f);box-shadow:0 6px 0 #b97800,0 12px 28px rgba(255,190,40,.3),inset 0 2px 0 rgba(255,255,255,.7);cursor:pointer}

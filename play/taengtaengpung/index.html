@@ -1928,7 +1928,7 @@ JE.art.add('tt_sprout','data:image/webp;base64,UklGRroMAABXRUJQVlA4WAoAAAAQAAAAm
    *       score(), stats() -> [[라벨,값]], tip(), grade() -> {g,col}, resultTitle }
    * 게임은 F.state 를 보고 플레이 중인지 판단한다 ('play' 일 때만 진행) */
   K.flow = function (o) {
-    const F = { state: 'home', continued: 0, o }; // continued = 이번 판 이어하기 횟수 (최대 K.CONT_MAX)
+    const F = { state: 'home', continued: 0, o }; K._F = F; // continued = 이번 판 이어하기 횟수 (최대 K.CONT_MAX)
     F.home = function () {
       F.state = 'home'; o.onHome && o.onHome();
       const btns = [{ label: '시작하기', onClick: () => F.start() }];
@@ -2049,6 +2049,9 @@ JE.art.add('tt_sprout','data:image/webp;base64,UklGRroMAABXRUJQVlA4WAoAAAAQAAAAm
     M.load();
     const st = Object.assign({ plays: 1, score: score || 0 }, stats || {});
     const newly = [];
+    M.lvRes = null;
+    if (M.run) { const R = M.run, v = Number(st[R.goal.k]) || 0, ok = v >= R.goal.n, stars = !ok ? 0 : v >= R.goal.n * 2 ? 3 : v >= R.goal.n * 1.4 ? 2 : 1; M.run = null; M.lvRes = { lv: R.lv, ok, stars, v, goal: R.goal };
+      if (ok) { const d = M.lvLoad(); d.stars[R.lv] = Math.max(d.stars[R.lv] | 0, stars); if (R.lv >= d.lv) d.lv = R.lv + 1; JE.store.set('mslv', d); } }
     for (const m of M.d.list) {
       if (m.done) continue;
       const v = Number(st[m.k]) || 0;
@@ -2091,15 +2094,47 @@ JE.art.add('tt_sprout','data:image/webp;base64,UklGRroMAABXRUJQVlA4WAoAAAAQAAAAm
   const misLI = (m, o = {}) => `<li class="${m.done ? 'done' : ''}${o.isNew ? ' new' : ''}">${m.bonus ? '<span class="bonus">주말</span>' : ''}${m.t}
       ${o.reroll && !m.done && !m.rr ? `<button class="rr" data-rr="${o.i}">AD 바꾸기</button>` : ''}<span class="r">${m.done ? '완료!' : `${Number(m.v).toLocaleString()} / ${Number(m.n).toLocaleString()}`}</span>
       <div class="bar"><i style="width:${Math.min(100, m.v / m.n * 100)}%"></i></div></li>`;
+/*LEVELS_V1 미션 깨기: 한 판에 목표 달성(게임별 미션 목록으로 레벨 생성)*/
+  M.lvLoad = () => { const d = JE.store.get('mslv', null); return d && d.lv ? d : { lv: 1, stars: {} }; };
+  M.lvGoal = function (n) {
+    if (!M.cfg) M.setup({});
+    const pool = M.cfg.pool.filter(p => p.k !== 'plays'), L = pool.length, p = pool[(n - 1) % L], r = Math.floor((n - 1) / L);
+    const base = p.mode === 'day' ? p.goals[0] * 0.4 : p.goals[0];
+    let g = base * (1 + 0.45 * r + 0.1 * (n - 1) / L);
+    g = g >= 200 ? Math.round(g / 50) * 50 : g >= 20 ? Math.round(g / 5) * 5 : Math.max(1, Math.ceil(g));
+    return { k: p.k, n: g, t: p.t.replace('오늘 ', '한 판에 ').replace('{n}', g.toLocaleString()) };
+  };
+  M.openLevels = function (home) {
+    M.css(); const d = M.lvLoad(), cur = d.lv; let cells = '';
+    for (let n = 1; n <= cur + 3; n++) { const st = d.stars[n] | 0, lock = n > cur;
+      cells += `<div class="lv-c${lock ? ' lk' : ''}${n === cur ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : (n === cur ? '도전!' : '')}</i></div>`; }
+    const g = M.lvGoal(cur);
+    const css = `<style>.lv-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.lv-c{background:rgba(127,127,127,.16);border-radius:14px;padding:8px 0 6px;cursor:pointer}.lv-c.lk{opacity:.4}.lv-c.now{outline:2px solid #F5B400}.lv-c b{display:block;font-size:18px}.lv-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px}.lv-goal{margin-top:6px}</style>`;
+    const go = n => { M.run = { lv: n, goal: M.lvGoal(n) }; try { home && home.close && home.close(); } catch (e) {} if (K._F) K._F.start(); setTimeout(() => JE.ui.toast('Lv.' + n + ' · ' + M.run.goal.t, 3200), 400); };
+    const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="lv-g">${cells}</div><div class="lv-goal">Lv.${cur} · <b>${g.t}</b></div>`, [
+      { label: `Lv.${cur} 시작`, onClick: () => go(cur) }, { label: '닫기', cls: 'ghost' }]);
+    m.el.querySelectorAll('.lv-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); go(n); }; });
+    const ne = m.el.querySelector('.lv-c.now'); if (ne && ne.scrollIntoView) setTimeout(() => ne.scrollIntoView({ block: 'center' }), 30);
+  };
   M.homeExtra = function () {
-    M.css(); M.load();
-    return `<div class="pk-row"><button data-pk="mis">오늘의 미션 <b>${M.doneCount()}/3</b></button><button data-pk="games">다른 게임 <b>${M.stampCount()}/10</b></button></div>
-      ${M.d.streak > 0 ? `<p class="pk-note">연속 출석 ${M.d.streak}일${M.d.allDone ? ' · 오늘 도장 완료' : ''}</p>` : ''}`;
+    M.css(); M.load(); M.run = null;
+    return `<div class="pk-row"><button data-pk="msn">미션 깨기 <b>Lv.${M.lvLoad().lv}</b></button><button data-pk="games">다른 게임</button></div>
+      <div class="pk-row"><button data-pk="inv">👥 오늘의 미션 · 친구 초대하기 <b>${M.invDone() ? '완료!' : '0/1'}</b></button></div>`; /*INVM_V1 오늘의 미션은 친구 초대만*/
+  };
+  M.invDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  M.invDone = () => JE.store.get('invday', '') === M.invDay();
+  M.invGo = async function (btn) {
+    const PR = window.PungRank;
+    if (!PR) return;
+    if (!PR.inviteUrl || !PR.inviteUrl(JE.gameId)) { try { PR.open(JE.gameId); } catch (e) {} JE.ui.toast('닉네임을 만들면 친구를 초대할 수 있어요'); return; }
+    let ok = false; try { ok = await PR.shareInvite(JE.gameId); } catch (e) {}
+    if (ok) { JE.store.set('invday', M.invDay()); const b = btn && btn.querySelector('b'); if (b) b.textContent = '완료!'; JE.sfx.coin && JE.sfx.coin(); JE.ui.toast('오늘의 미션 완료!'); }
   };
   M.resultExtra = function (r) {
     M.css();
     const isNew = m => r && r.newly.includes(m);
-    return `<ul class="pk-mis">${M.d.list.map(m => misLI(m, { isNew: isNew(m) })).join('')}</ul>
+    const lr = M.lvRes, lvLine = lr ? (lr.ok ? `<p class="pg-tip"><b>Lv.${lr.lv} 클리어!</b> ${'★'.repeat(lr.stars)}${'☆'.repeat(3 - lr.stars)}<br>${lr.goal.t}</p>` : `<p class="pg-tip"><b>Lv.${lr.lv} 아쉬워요!</b><br>${lr.goal.t} (이번 ${Math.round(lr.v).toLocaleString()})</p>`) : '';
+    return `${lvLine}
       ${r && r.stamp ? `<p class="pg-tip">오늘의 미션 3개 완료! 도장 쾅 · 연속 ${M.d.streak}일</p>` : ''}
       <div class="pk-row"><button data-pk="share">친구에게 도전장</button><button data-pk="games">더보기 <b>${M.stampCount()}/10</b></button></div>`;
   };
@@ -2142,7 +2177,9 @@ JE.art.add('tt_sprout','data:image/webp;base64,UklGRroMAABXRUJQVlA4WAoAAAAQAAAAm
     if (!modal || !modal.el) return;
     modal.el.querySelectorAll('[data-pk]').forEach(b => b.onclick = e => {
       e.stopPropagation(); JE.sfx.tap();
+      if (b.dataset.pk === 'inv') { M.invGo(b); return; }
       if (b.dataset.pk === 'share') { M.share(); return; }
+      if (b.dataset.pk === 'msn') { M.openLevels(modal); return; }
       if (b.dataset.pk === 'mis') {
         M.openMissions();
         // 홈 버튼 숫자 갱신 (미션을 바꿨을 수 있음)
