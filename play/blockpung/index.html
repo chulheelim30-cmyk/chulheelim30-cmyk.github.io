@@ -101,6 +101,11 @@ body.dk .pr-join input{background:#1b1433!important;color:#fff!important;border:
 body.dk .pr-btn{font-size:16px!important;padding:11px 8px!important;border:0!important;border-radius:16px!important;color:#2a1a00!important;background:linear-gradient(#ffe680,#ffc21f)!important;box-shadow:0 4px 0 #b97800!important}
 body.dk .pr-btn.g{background:rgba(255,255,255,.1)!important;color:#e9e0ff!important;box-shadow:none!important;font-size:14px!important}
 </style><style id="CDC_V1">.je-cd b{display:flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0!important;box-sizing:border-box;flex-direction:column}.je-cd b::before{content:"";display:block;height:6px}</style></head>
+</style><style id="GUIDE_V18">
+.bp-sp{border-left:4px solid #ffd23f!important;border-radius:14px!important;padding:9px 12px!important;margin:7px 0!important}
+.bp-sp-bomb{border-left-color:#ff9a3d!important}.bp-sp-line{border-left-color:#4db8ff!important}.bp-sp-rainbow{border-left-color:#c58bff!important}
+.bp-sp b{font-size:15px!important}.bp-sp span{font-size:12px!important;line-height:1.35}
+</style></head>
 <body>
 <canvas id="c"></canvas>
 <div class="gz-banner" id="banner">배너 광고 자리 (홈·결과 화면에서만)</div>
@@ -2868,7 +2873,7 @@ function spIcon(sp) { // STITCH_V4 안내용 아이콘 (캔버스 → 그림)
 function spGuide() {
   const rows = [['bomb', '폭탄 젤리', '줄과 함께 지워지면 주변 3×3 칸을 한꺼번에 터뜨려요.'], ['line', '줄 지우개', '지워지는 순간 가로줄과 세로줄을 통째로 지워요.'], ['rainbow', '무지개 젤리', '판에서 가장 많은 색 블록을 모두 없애요.']];
   const was = G.state; if (was === 'play') G.state = 'pause';
-  JE.ui.modal('<h2>특수 젤리가 나왔어요!</h2><p>반짝이는 칸이 줄과 함께 지워지면 펑!</p>' + rows.map(r => `<div class="bp-sp"><img src="${spIcon(r[0])}"><div><b>${r[1]}</b><span>${r[2]}</span></div></div>`).join(''), [{ label: '알겠어요', onClick: () => { if (was === 'play') G.state = 'play'; } }]);
+  JE.ui.modal(pimg('wow', 84) + '<h2>특수 젤리가 나왔어요!</h2><p>반짝이는 칸이 줄과 함께 지워지면 펑!</p>' + rows.map(r => `<div class="bp-sp bp-sp-${r[0]}"><img src="${spIcon(r[0])}"><div><b>${r[1]}</b><span>${r[2]}</span></div></div>`).join(''), [{ label: '알겠어요', onClick: () => { if (was === 'play') G.state = 'play'; } }]);
 }
 function drawCube(c, x, y, s, col, o = {}) {
   if (JE.sketch && !DK) { // 11-22 손그림 크레용 블록
