@@ -3106,8 +3106,9 @@ function timeUp() {
         if (await JE.ads.rewarded('continue')) { G.continued = (G.continued | 0) + 1; G.time = CONTINUE_SEC; G.state = 'play'; JE.sfx.coin(); JE.ui.toast(`+${CONTINUE_SEC}초! 이어서 해요`); }
         else gameOver();
       } },
+      ...(window.PungRank && PungRank.friendContBtns ? PungRank.friendContBtns(() => { G.continued = (G.continued | 0) + 1; G.time = CONTINUE_SEC; G.state = 'play'; JE.sfx.coin(); JE.ui.toast(`+${CONTINUE_SEC}초! 이어서 해요`); }) : []),
       { label: '결과 보기', cls: 'ghost', onClick: () => gameOver() },
-    ]);
+    ], { countdown: { sec: 5, idx: -1 } }); /*CD5_HAP_V14*/
   } else gameOver();
 }
 JE.kit.meta.startRun = () => start('main'); /*LEVELSFIX_V2*/
