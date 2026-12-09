@@ -3258,7 +3258,7 @@ function reset() {
   Object.assign(G, { spPending: false, comboAura: 0, board: emptyBoard(), score: 0, scoreShown: 0, combo: 0, miss: 0, maxCombo: 0, lines: 0, sameLines: 0, spPops: 0, allClear: 0, placed: 0, drag: null, continued: 0, glowLines: [], passedBest: false, fill: 0, escapes: 0, best: JE.best.get('main') });
   FX.parts = []; FX.pops = []; FX.rings = []; FX.dying = []; FX.flash = 0; FX.big = null;
 }
-function start(resume) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
+function start(resume) { if (!bkPushed) bkPush(); try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
   banner(false); adState.games++;
   reset();
   const sv = resume && JE.store.get('save', null);
@@ -3268,6 +3268,17 @@ function start(resume) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRAC
   if (!G.tray.some(x => x && canPlaceRot(G.board, x.sh, x))) stuck();
 }
 async function again() { if (interstitialDue()) await showInterstitial(); start(false); }
+/* BACK_V6 뒤로가기: 게임 중이면 일시정지, 일시정지 창이면 계속하기, 홈에서만 앱 종료 */
+let bkPushed = false;
+function bkPush() { try { history.pushState({ bp: 1 }, ''); bkPushed = true; } catch (e) {} }
+bkPush();
+addEventListener('popstate', () => {
+  bkPushed = false;
+  const ov = document.querySelector('.je-ov.on');
+  if (G.state === 'play') { bkPush(); pause(); return; }
+  if (ov && G.state === 'pause') { bkPush(); const b = ov.querySelector('.je-btn'); if (b) b.click(); return; }
+  if (ov || G.state === 'over-wait' || G.state === 'stuck') { bkPush(); return; }
+});
 function pause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; G.drag = null;
