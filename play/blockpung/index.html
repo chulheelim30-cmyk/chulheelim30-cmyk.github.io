@@ -1520,6 +1520,21 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
     homeCTA() { if (me()) return ''; try { ensureCSS(); } catch (e) {} return '<button class="pr-homecta" type="button">🏆 <b>닉네임 등록</b>하고 랭킹 참여하기</button>'; },
   };
   global.PungRank = PR;
+/*INVFIX_V9*/
+  PR.bonusCount = async function () { const m = me(); if (!m) return 0; try { const r = await rpc('pung_bonus_count', { p_id: m.id, p_secret: m.secret }, 4000); if (r && typeof r.n === 'number') { LS.set('bonus:ok', 1); return r.n; } } catch (e) {} return 0; }; /*BONUSCONT_V159*/
+  PR.bonusClaim = async function () { const m = me(); if (!m) return false; try { const r = await rpc('pung_bonus_claim', { p_id: m.id, p_secret: m.secret }, 5000); return !!(r && r.ok); } catch (e) { return false; } };
+  PR.shareInvite = shareInvite;
+  PR.friendContBtns = function (go) { // 이어하기 창에 넣는 '친구 초대' 버튼(서버가 준비됐고 닉네임이 있을 때만)
+    if (!me() || !LS.get('bonus:ok', 0)) return [];
+    return [{ label: '👥 친구 초대하면 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
+      window.__cdHold = true;
+      try {
+        if (await PR.inviteCont(JE.gameId)) { window.__cdHold = false; close(); go(); return; } /*INVCONT_V175*/
+      } catch (e) {} /* 친구 초대를 누르면 카운트다운은 멈춘 채로 둠(고르는 건 사용자) */
+    } }];
+  };
+  PR.bonusCount().catch(() => {}); // 서버 준비 여부를 미리 확인
+  PR.inviteUrl = function (game) { const c = LS.get('code', null); return me() && c ? inviteURL(game, c) : null; }; /*CHALLENGE_V160*/
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -2567,7 +2582,7 @@ body.gz-has-banner #bp-home{padding-bottom:calc(var(--sab,0px) + 74px)}
 #bp-home h1{margin:10px 0 4px;font-size:56px;line-height:1;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 24px rgba(255,200,60,.35)}
 #bp-home .bh-sub{margin:0 0 14px;color:#c9bde3;font-size:15px}
 #bp-home .bh-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:14px;color:#efe6ff}
-#bp-home .bh-chip img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:#2a2038;border:1.5px solid #ffd23f}
+#bp-home .bh-chip img{width:38px;height:38px;border-radius:50%;object-fit:contain;padding:2px;box-sizing:border-box;background:#2a2038;border:1.5px solid #ffd23f}
 #bp-home .bh-act{display:flex;flex-direction:column;gap:10px}
 #bp-home button.bh-go{border:0;border-radius:999px;padding:17px;font-size:24px;color:#241a00;background:linear-gradient(#ffe680,#ffc21f);box-shadow:0 6px 0 #b97800,0 12px 28px rgba(255,190,40,.3),inset 0 2px 0 rgba(255,255,255,.7);cursor:pointer}
 #bp-home button.bh-go:active{transform:translateY(4px);box-shadow:0 2px 0 #b97800}
