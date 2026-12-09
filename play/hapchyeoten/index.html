@@ -2185,7 +2185,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
       cells += `<div class="lv-c${lock ? ' lk' : ''}${n === cur ? ' now' : ''}" data-lv="${lock ? '' : n}"><b>${lock ? '🔒' : n}</b><i>${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : (n === cur ? '도전!' : '')}</i></div>`; }
     const g = M.lvGoal(cur);
     const css = `<style>.lv-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.lv-c{background:rgba(127,127,127,.16);border-radius:14px;padding:8px 0 6px;cursor:pointer}.lv-c.lk{opacity:.4}.lv-c.now{outline:2px solid #F5B400}.lv-c b{display:block;font-size:18px}.lv-c i{display:block;font-style:normal;font-size:11px;color:#E0A100;min-height:14px}.lv-goal{margin-top:6px}</style>`;
-    const go = n => { M.run = { lv: n, goal: M.lvGoal(n) }; try { home && home.close && home.close(); } catch (e) {} if (K._F) K._F.start(); setTimeout(() => JE.ui.toast('Lv.' + n + ' · ' + M.run.goal.t, 3200), 400); };
+    const go = n => { M.run = { lv: n, goal: M.lvGoal(n) }; try { home && home.close && home.close(); } catch (e) {} if (M.startRun) M.startRun(); else if (K._F) K._F.start(); setTimeout(() => JE.ui.toast('Lv.' + n + ' · ' + M.run.goal.t, 3200), 400); };
     const m = JE.ui.modal(`${css}<h2>미션 깨기</h2><div class="lv-g">${cells}</div><div class="lv-goal">Lv.${cur} · <b>${g.t}</b></div>`, [
       { label: `Lv.${cur} 시작`, onClick: () => go(cur) }, { label: '닫기', cls: 'ghost' }]);
     m.el.querySelectorAll('.lv-c[data-lv]').forEach(el => { const n = +el.dataset.lv; if (n && n !== cur) el.onclick = () => { m.close(); go(n); }; });
@@ -3110,6 +3110,7 @@ function timeUp() {
     ]);
   } else gameOver();
 }
+JE.kit.meta.startRun = () => start('main'); /*LEVELSFIX_V2*/
 JE.kit.meta.setup({ scoreGoals: [1000, 3000, 7000], missions: [
   { k: 'cleared', t: '오늘 칸 {n}개 터뜨리기', goals: [80, 160, 300], mode: 'day' },
   { k: 'bombs', t: '한 판에 말랑폭탄 {n}개', goals: [1, 3, 5] },
