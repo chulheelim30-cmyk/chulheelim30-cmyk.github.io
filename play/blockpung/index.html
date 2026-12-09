@@ -2899,11 +2899,11 @@ function layout(W, H) {
   const s = JE.safe;
   const top = s.top, hudH = 98, badgeH = 10, hintH = 30, bottom = s.bottom + 14; // hudH = 풍년 상단 띠 + 경고 줄무늬
   const avail = H - top - hudH - badgeH - hintH - bottom - 24;
-  const bs = Math.floor(Math.min(W - 28 - s.left - s.right, avail / 1.42, 470));
+  const bs = Math.floor(Math.min((W - 28 - s.left - s.right) * 0.8, avail / 1.42 * 0.85, 380)); /*INVITE_V5 판 축소*/
   const p = bs / N;
   const blockH = bs + p * 3.2 + 12;
   const extra = Math.max(0, avail - blockH);
-  const by = top + hudH + badgeH + extra * 0.35;
+  const by = top + hudH + badgeH + extra * 0.3;
   const bx = Math.round((W - bs) / 2);
   L = { W, H, top, hudH, p, bs, bx, by, gap: Math.max(2, p * 0.08), trayY: by + bs + 34 + extra * 0.15, trayH: p * 3.2, hintY: 0 };
   L.hintY = L.trayY + L.trayH + 8;
@@ -3192,6 +3192,7 @@ function place(i, gr, gc) {
       cells.forEach(([r, c]) => kill.set(r * N + c, [r, c]));
     }
     const lineKeys = new Set(kill.keys()), extra = spExpand(kill, rows, cols, cx, cy); // SPECIAL_V1
+    G.spPops = (G.spPops | 0) + [...kill.values()].filter(([r, c]) => G.board[r][c] && G.board[r][c].sp).length;
     const pts = clearScore(lines.length, nSame, G.combo) + extra * 15;
     G.score += pts; G.lines += lines.length; G.sameLines += nSame;
     // 지우기 연출: 놓은 곳에서 퍼져 나가며 터짐
@@ -3254,7 +3255,7 @@ function load(sv) {
 
 /* ---------------- 흐름 ---------------- */
 function reset() {
-  Object.assign(G, { spPending: false, comboAura: 0, board: emptyBoard(), score: 0, scoreShown: 0, combo: 0, miss: 0, maxCombo: 0, lines: 0, sameLines: 0, placed: 0, drag: null, continued: 0, glowLines: [], passedBest: false, fill: 0, escapes: 0, best: JE.best.get('main') });
+  Object.assign(G, { spPending: false, comboAura: 0, board: emptyBoard(), score: 0, scoreShown: 0, combo: 0, miss: 0, maxCombo: 0, lines: 0, sameLines: 0, spPops: 0, allClear: 0, placed: 0, drag: null, continued: 0, glowLines: [], passedBest: false, fill: 0, escapes: 0, best: JE.best.get('main') });
   FX.parts = []; FX.pops = []; FX.rings = []; FX.dying = []; FX.flash = 0; FX.big = null;
 }
 function start(resume) { try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
@@ -3287,6 +3288,7 @@ function afterStuck() {
   if ((G.continued | 0) < JE.kit.CONT_MAX) {
     JE.ui.modal(`<h2>판이 꽉 찼어요!</h2><div class="je-big">${G.score.toLocaleString()}</div><p>광고를 보면 가장 많이 찬 줄 3개를 비우고<br>작은 블록 3개로 이어서 해요. ${JE.kit.contLeft(G.continued)}</p>`, [
       { label: '광고 보고 이어하기', cls: 'ad', onClick: async () => { if (await JE.ads.rewarded('continue')) revive(); else gameOver(); } },
+      ...(window.PungRank && PungRank.friendContBtns ? PungRank.friendContBtns(() => { JE.sfx.coin(); revive(); }) : []),
       { label: '결과 보기', cls: 'ghost', onClick: () => gameOver() },
     ]);
   } else gameOver();
@@ -3309,10 +3311,13 @@ JE.kit.meta.setup({ scoreGoals: [800, 2500, 6000], missions: [
   { k: 'lines', t: '오늘 줄 {n}개 지우기', goals: [20, 40, 80], mode: 'day' },
   { k: 'same', t: '한 판에 같은 색 줄 {n}개', goals: [1, 2, 4] },
   { k: 'combo', t: '한 판에 콤보 x{n}', goals: [3, 5, 8] },
+  { k: 'sp', t: '한 판에 특수 젤리 {n}개 터뜨리기', goals: [2, 5, 10] },
+  { k: 'placed', t: '한 판에 블록 {n}개 놓기', goals: [40, 80, 150] },
+  { k: 'ac', t: '오늘 올 클리어 {n}번', goals: [1, 2, 3], mode: 'day' },
 ] });
 function gameOver() {
   G.state = 'over'; clearSave();
-  const md = JE.kit.meta.endRun({ lines: G.lines, same: G.sameLines, combo: G.maxCombo }, G.score);
+  const md = JE.kit.meta.endRun({ lines: G.lines, same: G.sameLines, combo: G.maxCombo, sp: G.spPops | 0, placed: G.placed, ac: G.allClear | 0 }, G.score);
   const prev = JE.best.get('main');
   const isNew = G.score > 0 && JE.best.submit(G.score, 'main');
   if (isNew) { JE.sfx.fanfare(); JE.haptic('success'); fxConfetti(80); } else JE.sfx.over();
