@@ -2781,7 +2781,7 @@ function dkSprite(col, s, face) {
   const pad = Math.ceil(s * 0.4), d = JE.dpr, cv = document.createElement('canvas');
   cv.width = (s + pad * 2) * d; cv.height = (s + pad * 2) * d;
   const c = cv.getContext('2d'); c.scale(d, d); c.translate(pad, pad);
-  const r = s * 0.22; /* STITCH_V4 평평한 광택 젤리: 번짐 없이 또렷하게 */
+  const r = s * 0.08; /* BIG_V19 뾰족하게 */ /* STITCH_V4 평평한 광택 젤리: 번짐 없이 또렷하게 */
   c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = s * 0.12; c.shadowOffsetY = s * 0.07; c.fillStyle = col; rr(c, s * 0.02, s * 0.02, s * 0.96, s * 0.96, r); c.fill(); c.restore();
   const g = c.createLinearGradient(0, 0, 0, s); g.addColorStop(0, JE.shade(col, 0.3)); g.addColorStop(0.5, col); g.addColorStop(1, JE.shade(col, -0.26));
   c.fillStyle = g; rr(c, 0, 0, s, s, r); c.fill();
@@ -2895,7 +2895,7 @@ function drawCube(c, x, y, s, col, o = {}) {
   if (o.alpha != null) c.globalAlpha = o.alpha;
   c.translate(x + s / 2, y + s / 2); if (o.rot) c.rotate(o.rot); c.scale(k * (o.sx || 1), k * (o.sy || 1));
   c.drawImage(sp.cv, -s / 2 - sp.pad, -s / 2 - sp.pad, sp.s + sp.pad * 2, sp.s + sp.pad * 2);
-  if (o.gray) { c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * o.gray; c.fillStyle = '#1a1326'; rr(c, -s / 2, -s / 2, s, s, s * 0.26); c.fill(); }
+  if (o.gray) { c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * o.gray; c.fillStyle = '#1a1326'; rr(c, -s / 2, -s / 2, s, s, s * 0.1); c.fill(); }
   if (o.sp) spGlyph(c, s, o.sp);
   c.restore();
 }
@@ -2995,7 +2995,7 @@ function layout(W, H) {
   const s = JE.safe;
   const top = s.top, hudH = 98, badgeH = 10, hintH = 30, bottom = s.bottom + 14; // hudH = 풍년 상단 띠 + 경고 줄무늬
   const avail = H - top - hudH - badgeH - hintH - bottom - 24;
-  const bs = Math.floor(Math.min((W - 28 - s.left - s.right) * 0.8, avail / 1.42 * 0.85, 380)); /*INVITE_V5 판 축소*/
+  const bs = Math.floor(Math.min((W - 28 - s.left - s.right) * 0.96, avail / 1.42 * 0.92, 420)); /*BIG_V19 판 키움*/
   const p = bs / N;
   const blockH = bs + p * 3.2 + 12;
   const extra = Math.max(0, avail - blockH);
@@ -3614,11 +3614,11 @@ function render(c) {
   const s = cs(), fr = L.p * 0.22;
   dkPanel(c, L.bx - fr, L.by - fr, L.bs + fr * 2, L.bs + fr * 2, 22);
   for (let r = 0; r < N; r++) for (let col = 0; col < N; col++) {
-    { c.fillStyle = '#251b33'; rr(c, cellX(col) + 1, cellY(r) + 1, s - 2, s - 2, s * 0.2); c.fill(); } // STITCH_V4
+    { c.fillStyle = '#251b33'; rr(c, cellX(col) + 1, cellY(r) + 1, s - 2, s - 2, s * 0.08); c.fill(); } // STITCH_V4
   }
   if (G.acPlan && G.acPlan.length && !G.drag && G.state === 'play' && G.t - (G.acT || 0) > 4) { const st = G.acPlan[0], tp = G.tray.find(t => t && shKey(t.sh) === st.k);
     if (tp) { const a = 0.35 + 0.25 * Math.sin(G.t * 5); c.save(); c.shadowColor = 'rgba(255,220,90,.95)'; c.shadowBlur = 16; c.strokeStyle = `rgba(255,190,40,${a + 0.4})`; c.fillStyle = `rgba(255,230,120,${a * 0.6})`; c.lineWidth = 3;
-      tp.sh.cells.forEach(([r, cc]) => { rr(c, cellX(st.c + cc) + 3, cellY(st.r + r) + 3, s - 6, s - 6, s * 0.25); c.fill(); c.stroke(); }); c.restore(); } }
+      tp.sh.cells.forEach(([r, cc]) => { rr(c, cellX(st.c + cc) + 3, cellY(st.r + r) + 3, s - 6, s - 6, s * 0.1); c.fill(); c.stroke(); }); c.restore(); } }
   // 놓기 미리보기: 지워질 줄 테두리 빛
   const d = G.drag;
   if (d && d.snap && d.preview) {
