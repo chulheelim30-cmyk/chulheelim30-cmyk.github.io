@@ -1536,7 +1536,8 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
   PR.bonusClaim = async function () { const m = me(); if (!m) return false; try { const r = await rpc('pung_bonus_claim', { p_id: m.id, p_secret: m.secret }, 5000); return !!(r && r.ok); } catch (e) { return false; } };
   PR.shareInvite = shareInvite;
   PR.friendContBtns = function (go) { // 이어하기 창에 넣는 '친구 초대' 버튼(서버가 준비됐고 닉네임이 있을 때만)
-    if (!me() || !LS.get('bonus:ok', 0)) return [];
+    if (!me()) return [{ label: '👥 닉네임 만들고 친구 초대로 이어하기', cls: 'alt', keepOpen: true, onClick: async () => { window.__cdHold = true; try { await PR.open(JE.gameId, { invite: { score: 0 } }); } catch (e) {} } }]; /*CONTFB_V1*/
+    if (!LS.get('bonus:ok', 0)) return [];
     return [{ label: '👥 친구 초대하면 이어하기', cls: 'alt', keepOpen: true, onClick: async (el, close) => {
       window.__cdHold = true;
       try {
