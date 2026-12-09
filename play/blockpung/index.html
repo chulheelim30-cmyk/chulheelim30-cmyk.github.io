@@ -2098,7 +2098,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
       <div class="bar"><i style="width:${Math.min(100, m.v / m.n * 100)}%"></i></div></li>`;
   M.homeExtra = function () {
     M.css(); M.load();
-    return `<div class="pk-row"><button data-pk="mis">오늘의 미션 <b>${M.doneCount()}/3</b></button><button data-pk="games">다른 게임 <b>${M.stampCount()}/10</b></button></div>
+    return `<div class="pk-row"><button data-pk="mis">오늘의 미션 <b>${M.doneCount()}/3</b></button><button data-pk="games">다른 게임 <b>보기</b></button></div>
       ${M.d.streak > 0 ? `<p class="pk-note">연속 출석 ${M.d.streak}일${M.d.allDone ? ' · 오늘 도장 완료' : ''}</p>` : ''}`;
   };
   M.resultExtra = function (r) {
@@ -2135,8 +2135,8 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
     M.css();
     const list = K.GAMES.filter(g => g.id !== JE.gameId);
     const card = g => `<a href="${g.url}" target="_blank" rel="noopener" data-g="${g.id}"><span class="dots">${g.c.map(i => `<i style="background:radial-gradient(circle at 35% 30%,${JE.shade(B.JELLY[i], 0.4)},${B.JELLY[i]} 60%)"></i>`).join('')}</span><b>${g.name}</b><small>${g.d}</small></a>`;
-    const m = JE.ui.modal(`${JE.art ? JE.art.tag('pungi_' + (JE.sketch ? JE.sketch.pick(['love', 'happy', 'cheer', 'roll']) : 'love'), 'pg-pungi pg-pungi-s') : ''}<h2>풍년게임즈 더보기</h2><div class="pk-board">${M.boardHTML()}</div><p class="pk-note">풍년이랑 같이 노는 다른 게임이에요. 누르면 바로 열려요.</p><div class="pk-games">${list.map(card).join('')}</div>`, [{ label: '닫기', cls: 'ghost' }]);
-    M.refreshStamps().then(() => { const b = m.el && m.el.querySelector('.pk-board'); if (b) b.innerHTML = M.boardHTML(); M.checkMaster(); });
+    const m = JE.ui.modal(`<style>.pk-games{max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}.pk-games a{min-height:0!important;padding:12px 8px!important}</style><h2>풍년게임즈 더보기</h2><p class="pk-note" style="margin:2px 0 0">풍년이랑 같이 노는 다른 게임이에요</p><div class="pk-games">${list.map(card).join('')}</div>`, /*MORE_V8*/ [{ label: '닫기', cls: 'ghost' }]);
+    M.refreshStamps().then(() => { M.checkMaster(); });
     m.el.querySelectorAll('[data-g]').forEach(a => a.addEventListener('click', e => {
       JE.sfx.tap();
       const AIT = window.__AIT__, g = K.GAMES.find(x => x.id === a.dataset.g);
