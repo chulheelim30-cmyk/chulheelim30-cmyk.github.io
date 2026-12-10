@@ -1836,7 +1836,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
           if (m) h += `<div class="pr-mine">친구 <b>${data && data.count != null ? data.count : (scope === 'all' ? '-' : '…')}명</b> 연결됨</div><button class="pr-btn" id="pr-invite">👥 친구 초대하기</button>`;
           if (m) h += `<div class="pr-me">닉네임 <b>${esc(m.nick)}</b><button class="pr-link" id="pr-set">설정</button></div>`;
           if (m && !LS.get('pin')) h += `<div class="pr-pinwarn">⚠ 복구 비밀번호가 없어요. <button class="pr-link" id="pr-pinset2" type="button">지금 정하기</button><br>정해 두면 폰을 바꾸거나 새로 접속해도 내 닉네임을 쓸 수 있어요.</div>`;
-          h += `<button class="pr-btn g" id="pr-web">🌏 전체 랭킹은 홈페이지에서 보기</button><div class="pr-acts">${m ? '' : '<button class="pr-btn" id="pr-join">닉네임 정하고 랭킹 참가</button>'}<button class="pr-btn g" id="pr-close">닫기</button></div>`;
+          h += `<div id="pr-web" role="button" style="cursor:pointer;margin:10px 0 8px;padding:12px 14px;border-radius:18px;text-align:left;background:linear-gradient(135deg,#3a2a5c,#52407f);color:#fff"><div style="font-size:11px;font-weight:900;color:#ffd98a">🌏 전 세계 랭킹</div><div style="font-size:16px;font-weight:900;margin:2px 0">내가 전국 몇 등일까?</div><div style="font-size:12px;opacity:.85">전체 TOP 100과 내 순위를 확인해 보세요</div><div style="margin-top:8px;background:linear-gradient(#ffd45c,#f0a92a);color:#3a2a5c;text-align:center;border-radius:12px;padding:9px;font-weight:900;box-shadow:0 3px 0 #b97d12">내 순위 보러 가기 ↗</div></div><!--RANKWEB_V1--><div class="pr-acts">${m ? '' : '<button class="pr-btn" id="pr-join">닉네임 정하고 랭킹 참가</button>'}<button class="pr-btn g" id="pr-close">닫기</button></div>`;
         }
         card.innerHTML = h; bind();
       }
