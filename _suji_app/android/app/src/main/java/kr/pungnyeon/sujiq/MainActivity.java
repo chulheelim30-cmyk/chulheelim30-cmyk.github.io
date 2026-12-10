@@ -1,4 +1,4 @@
-package com.pungnyeon.suziq;
+package kr.pungnyeon.sujiq;
 
 import com.getcapacitor.BridgeActivity;
 

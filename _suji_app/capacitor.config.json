@@ -1,6 +1,6 @@
 {
-  "appId": "com.pungnyeon.suziq",
-  "appName": "SuziQ",
+  "appId": "kr.pungnyeon.sujiq",
+  "appName": "수지Q",
   "webDir": "www",
   "server": {
     "url": "https://chulheelim30-cmyk.github.io/suji/",

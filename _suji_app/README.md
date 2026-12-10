@@ -2,10 +2,10 @@
 
 본 서비스(https://chulheelim30-cmyk.github.io/suji/)를 앱으로 여는 껍데기 앱. 웹을 고치면 앱도 바로 바뀐다(앱 재심사 불필요).
 
-- 패키지 이름: `com.pungnyeon.suziq` (한 번 올리면 바꿀 수 없음)
+- 패키지 이름: `kr.pungnyeon.sujiq` (한 번 올리면 바꿀 수 없음)
 - target/compile SDK 36 (2026-08-31부터 신규 앱 필수), min SDK 24
 - 인터넷 없을 때: `www/index.html` 안내 화면
-- 로그인 복귀 주소: `com.pungnyeon.suziq://login-callback` (카카오·구글 로그인은 시스템 브라우저로 열고 이 주소로 돌아옴 — 구글은 앱 내부 화면 로그인을 막음)
+- 로그인 복귀 주소: `kr.pungnyeon.sujiq://login-callback` (카카오·구글 로그인은 시스템 브라우저로 열고 이 주소로 돌아옴 — 구글은 앱 내부 화면 로그인을 막음)
 - 보상형 광고: `@capacitor-community/admob`. 앱 ID는 `AndroidManifest.xml`의 `com.google.android.gms.ads.APPLICATION_ID`(지금은 구글 테스트 ID), 광고 단위 ID는 웹 쪽 `_suji_src/base.html`의 `SJ_ADMOB`. 앱 ID를 바꾸면 .aab를 다시 빌드해야 함(광고 단위 ID는 웹만 고치면 됨)
 - 아이콘·스플래시: `android/app/src/main/res/` (에메랄드, `suji/icon-*.png`에서 생성)
 
@@ -17,5 +17,5 @@
 5. 버전 올릴 때: `android/app/build.gradle` 의 `versionCode`(+1), `versionName`
 
 ## Play Console 설정 전에 할 일
-- Supabase → Authentication → URL Configuration → Redirect URLs 에 `com.pungnyeon.suziq://login-callback` 추가
+- Supabase → Authentication → URL Configuration → Redirect URLs 에 `kr.pungnyeon.sujiq://login-callback` 추가
 - 등록 자료(설명·스크린샷·데이터 보안 답안)는 `store/LISTING.md`

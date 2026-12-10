@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">SuziQ</string>
-    <string name="title_activity_main">SuziQ</string>
-    <string name="package_name">com.pungnyeon.suziq</string>
-    <string name="custom_url_scheme">com.pungnyeon.suziq</string>
+    <string name="app_name">수지Q</string>
+    <string name="title_activity_main">수지Q</string>
+    <string name="package_name">kr.pungnyeon.sujiq</string>
+    <string name="custom_url_scheme">kr.pungnyeon.sujiq</string>
 </resources>

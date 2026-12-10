@@ -22,20 +22,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 카카오·구글 로그인 후 앱으로 돌아오는 주소: com.pungnyeon.suziq://login-callback -->
+            <!-- 카카오·구글 로그인 후 앱으로 돌아오는 주소: kr.pungnyeon.sujiq://login-callback -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.pungnyeon.suziq" android:host="login-callback" />
+                <data android:scheme="kr.pungnyeon.sujiq" android:host="login-callback" />
             </intent-filter>
 
         </activity>
 
-        <!-- 애드몹 앱 ID. 지금은 구글 공식 테스트 앱 ID — 애드몹에서 받은 실제 앱 ID(ca-app-pub-…~…)로 교체 -->
+        <!-- 애드몹 앱 ID: 수지Q 실제 앱 ID (2026-12-10 등록) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-6292017808830647~4116361360"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"
