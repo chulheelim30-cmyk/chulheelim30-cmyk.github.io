@@ -1,6 +1,6 @@
 # SuziQ 안드로이드 앱 (Capacitor 8)
 
-본 서비스(https://chulheelim30-cmyk.github.io/suji/)를 앱으로 여는 껍데기 앱. 웹을 고치면 앱도 바로 바뀐다(앱 재심사 불필요).
+본 서비스(https://suji.pungnyeon.kr/ — Cloudflare Pages 프로젝트 sujiq, 저장소 suji/ 폴더 자동 배포. 옛 주소 github.io/suji 도 유지)를 앱으로 여는 껍데기 앱. 웹을 고치면 앱도 바로 바뀐다(앱 재심사 불필요).
 
 - 패키지 이름: `kr.pungnyeon.sujiq` (한 번 올리면 바꿀 수 없음)
 - target/compile SDK 36 (2026-08-31부터 신규 앱 필수), min SDK 24
