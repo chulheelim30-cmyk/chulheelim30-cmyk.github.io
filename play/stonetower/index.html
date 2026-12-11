@@ -2917,7 +2917,7 @@ const FEVER_AT = 5, FEVER_SEC = 8;
 if (JE.sketch) { JE.sketch.peek = function () {}; JE.sketch.dash = function () {}; } // CALM_V3: 게임 중 고양이 말풍선(피버다냥 등) 끔
 function wishFx() { /*JUICE_V124*/
   const top = sy(towerTopY()), x = L.cx + topX();
-  fxStamp('fx_beam', x, top - L.FW * 0.55, L.FW * 1.9, 1.4, { rise: true }); fxFlash(0.35, '255,226,140');
+  fxFlash(0.2, '255,226,140'); /*NOBEAM_V1 노란 기둥 제거*/
   for (let i = 0; i < 26; i++) addPart({ k: 'star', a: Math.random() * 6, x: x + (Math.random() - 0.5) * L.FW * 0.9, y: top + Math.random() * L.H * 0.45, vx: (Math.random() - 0.5) * 30, vy: -(160 + Math.random() * 220), r: 4 + Math.random() * 5, col: Math.random() < 0.5 ? '#ffd66b' : '#fff3b8', t: 0, life: 1.2 + Math.random() * 0.6 });
   const L2 = G.lanterns || (G.lanterns = []);
   for (let i = 0; i < 6; i++) L2.push({ x: x + (Math.random() - 0.5) * L.FW, y: top, vy: 26 + Math.random() * 22, ph: Math.random() * 6, s: 0.75 + Math.random() * 0.5, born: G.t + i * 0.18 });
@@ -3346,7 +3346,7 @@ function land(f) {
   G.score += pts;
   if (perfect && G.streak > 0 && G.streak % FEVER_AT === 0) startFever();
   const p = { x: L.cx + x, y: sy(towerTopY()) }, jc = JELLY[f.type].color, py = p.y + L.FH * 0.5;
-  fxStamp('fx_dust', p.x, py + L.FH * 0.35, L.FW * 0.95, 0.4); if (f.gold || f.type === 'rainbow') fxStamp('fx_beam', p.x, py - L.FW * 0.35, L.FW * 1.1, 0.9, { rise: true }); /*FXSTAMP_V4*/
+  fxStamp('fx_dust', p.x, py + L.FH * 0.35, L.FW * 0.95, 0.4); /*FXSTAMP_V4*/
   // 착지 물결: 아래 젤리들로 출렁임이 전해짐
   const N = G.floors.length;
   for (let i = N - 2, d = 1; i >= 0 && d < 12; i--, d++) G.floors[i].kick = { at: G.t + d * 0.04, amt: (perfect ? 5.5 : 3.5) / (1 + d * 0.35) };
