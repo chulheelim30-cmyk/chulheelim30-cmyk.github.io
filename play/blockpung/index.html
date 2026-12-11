@@ -1641,6 +1641,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
       const g = d.querySelector('#pk-evt-go'); if (g) g.onclick = () => { x(); try { (PR.shareInvite || shareInvite)(adv ? 'pungadventure' : JE.gameId); } catch (e) {} };
     } catch (e) {}
   };
+  setTimeout(() => PR.eventPopup(), 1800);
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
