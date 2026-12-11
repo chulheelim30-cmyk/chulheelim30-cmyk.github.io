@@ -2987,7 +2987,8 @@ function fxHit(t) { FX.hit = Math.max(FX.hit, t); }
 function fxSlow(t, k) { FX.slow = Math.max(FX.slow, t); FX.slowK = k; }
 function fxPop(text, x, y, o = {}) {
   if (!o.big) return; /*CALM_V3: 작은 글자는 안 띄움*/
-  const size = o.size || 40;
+  const size = Math.round((o.size || 40) * 0.78); /*FXCLEAR_V1: 큰 글자는 작게, 게임판(가운데) 대신 위쪽 점수판 아래 띠에 띄움*/
+  { const prev = FX.pops.filter(q => q.big && q.group === o.group).pop(); y = prev ? prev.y + prev.size * 0.5 + size * 0.6 : L.H * 0.215 + size * 0.55; o = Object.assign({}, o, { life: (o.life || 1.1) * 0.8 }); }
   let t0 = 0;
   if (o.big) { // 화면 가운데 큰 글자는 겹치지 않게 차례로
     for (const q of FX.pops) if (q.big && q.group !== o.group) t0 = Math.min(t0, -(q.life - q.t - 0.25));
@@ -3354,7 +3355,7 @@ function land(f) {
   if (perfect) {
     G.perfects++; JE.haptic('success'); SND.perfect(G.streak);
     fxHit(0.06); fxZoom(Math.min(0.07, 0.025 + G.streak * 0.008)); fxFlash(0.16);
-    fxStamp('fx_stars', p.x, py - L.FH * 0.2, L.FW * (1.25 + Math.min(G.streak, 6) * 0.12), 0.55 + Math.min(G.streak, 6) * 0.05); /*FXSTAMP_V4*/
+    fxStamp('fx_stars', p.x, py - L.FH * 0.2, L.FW * (0.95 + Math.min(G.streak, 6) * 0.05), 0.4); /*FXSTAMP_V4*/
     if (G.streak >= 2) { fxRing(p.x, py, '#ffd66b', L.FW * (0.9 + G.streak * 0.12), 8, 0.5); for (let i = 0; i < 6 + G.streak * 2; i++) addPart({ k: 'star', a: Math.random() * 6, x: p.x, y: py, vx: (Math.random() - 0.5) * 420, vy: -(120 + Math.random() * 260), r: 4 + Math.random() * 4, col: '#ffe27a', t: 0, life: 0.7 }); }
     if (G.streak >= 5) G.goldEdge = 0.55;
     if (G.feverT === FEVER_SEC) { /* 피버 연출이 대신 */ }
@@ -3882,7 +3883,7 @@ function render(c) {
     c.fillStyle = '#ffd23f'; c.fillText(String(Math.max(1, k)), L.cx, L.H * 0.42);
   }
   fxRenderTop(c);
-  if (FX.flash > 0) { c.fillStyle = `rgba(${FX.flashCol},${FX.flash * 0.55})`; c.fillRect(0, 0, L.W, L.H); }
+  if (FX.flash > 0) { c.fillStyle = `rgba(${FX.flashCol},${FX.flash * 0.22})`; c.fillRect(0, 0, L.W, L.H); }
 }
 
 /*LAUNCHFIX_V126*/JE.init({ gameId: 'stonetower', canvas, onResize: (W, H) => { layout(W, H); buildBg(canvas.getContext('2d')); }, onPause: () => pause() });
