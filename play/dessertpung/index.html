@@ -1622,7 +1622,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
         + '<ul style="list-style:none;margin:6px 0;padding:0;font-size:14px;font-weight:700;line-height:1.7">' + gifts + '</ul>'
         + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'
         + (can ? '<button id="pk-evt-go" style="border:0;border-radius:16px;padding:14px;font-size:18px;font-weight:900;background:#ff8a5c;color:#fff;font-family:inherit">👥 친구 초대하러 가기</button>' : '')
-        + '<button id="pk-evt-x" style="border:0;border-radius:16px;padding:' + (can ? 10 : 14) + 'px;font-size:' + (can ? 15 : 18) + 'px;font-weight:800;background:' + (can ? '#eadff7;color:#3a2560' : '#ff8a5c;color:#fff') + ';font-family:inherit">' + (can ? '나중에' : '알겠어요, 시작!') + '</button></div>'
+        + '<button id="pk-evt-x" style="border:0;border-radius:16px;padding:' + (can ? 10 : 14) + 'px;font-size:' + (can ? 15 : 18) + 'px;font-weight:800;background:' + (can ? '#eadff7;color:#3a2560' : '#ff8a5c;color:#fff') + ';font-family:inherit">' + (can ? '나중에' : '알겠어요, 시작!') + '</button></div>' + '<div style="margin-top:10px;display:flex;gap:16px;justify-content:center;font-size:13px;font-weight:800"><a href="https://pungnyeon.kr" target="_blank" rel="noopener" style="color:#6b4fa0;text-decoration:underline">🏠 홈페이지</a><a href="https://www.youtube.com/channel/UCgi8puI9AmDd1TzB8RwxHBQ" target="_blank" rel="noopener" style="color:#6b4fa0;text-decoration:underline">▶️ 유튜브</a></div>' /*POPLINKS_V1*/
         + (can ? '' : '<p style="margin:8px 0 0;font-size:12px;color:#8a78a8">첫 판을 하고 닉네임을 만들면 초대할 수 있어요</p>') + '</div>';
       document.body.appendChild(d);
       const x = () => d.remove();
