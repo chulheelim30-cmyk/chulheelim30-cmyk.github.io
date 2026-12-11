@@ -489,7 +489,7 @@ if(!A.showBanner){A.showBanner=function(){};A.hideBanner=function(){}}
  + '.je-card:has(.lb-fb)>.je-btns,.je-card:has(.lb-fb)>.pk-row{width:100%}.je-card:has(.lb-fb)>*{order:0}'
  + '.je-card:has(.lb-fb)>.je-btns{order:1;position:static!important;margin:14px 0 0!important;padding:0!important;background:none!important}'
  + '.je-card:has(.lb-fb)>.pk-row{order:2;margin-top:12px}.je-card:has(.lb-fb)>.lb-fb{order:3;margin-top:14px}'
- + '.je-card:has(.lb-fb) .pk-row [data-pk=games]{display:none!important}'
+ + '' /*GAMESBTN_V176 홈의 '다른 게임' 버튼 되살림*/
  + '.je-card:has(.lb-fb) .je-btns ' + '.je-btn'.repeat(7) + ':first-child{padding:24px 12px!important;font-size:28px!important;border-radius:26px!important}'; document.head.appendChild(st); }
       const ov = document.createElement('div'); ov.className = 'je-ov';
       const card = document.createElement('div'); card.className = 'je-card'; card.innerHTML = html;
@@ -1599,7 +1599,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
   PR.eventPopup = function (force) { /*EVENT_V166*/
     try {
       const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-      if (!force) { if (localStorage.getItem('pungrank:evt') === day) return; localStorage.setItem('pungrank:evt', day); }
+      if (!force) { try { if (sessionStorage.getItem('pungrank:evt')) return; sessionStorage.setItem('pungrank:evt', day); } catch (e) {} } /*EVTEVERY_V176 앱을 켤 때마다 한 번*/
       if (document.getElementById('pk-evt')) return;
       const adv = /pungadventure|pungnyeon/.test(location.href) || !!document.getElementById('fdex');
       const d = document.createElement('div'); d.id = 'pk-evt';
@@ -2284,7 +2284,7 @@ JE.art.add('tile_k','data:image/webp;base64,UklGRgIUAABXRUJQVlA4WAoAAAAQAAAAzwAA
     m.el.querySelectorAll('[data-g]').forEach(a => a.addEventListener('click', e => {
       JE.sfx.tap();
       const AIT = window.__AIT__, g = K.GAMES.find(x => x.id === a.dataset.g);
-      if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.id, g.name); } catch (er) {} } // 스토어 앱: 그 게임의 스토어 페이지 열기 (native-bridge.js)
+      if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.pkg || g.id, g.name); } catch (er) {} } // 스토어 앱: 그 게임의 스토어 페이지 열기 (native-bridge.js)
     }));
   };
   M.bind = function (modal) {
@@ -2720,7 +2720,7 @@ window.LABEL_NAME='텐풍';window.LABEL_ACCENT='#F59A3C';window.LABEL_PAPER='#FF
   // 12-02 대표 '이것도 바꾸자': '풍년게임즈 더보기'(도장판·-풍 이름·풍년이) → 레이블의 '다른 게임' (1차 3종만, 나머지는 출시 예정)
   const M = JE.kit && JE.kit.meta;
   if (M) {
-    const L3 = [{ id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 유행 디저트 합체' }, { id: 'stonetower', name: '소원 돌탑', d: '돌을 쌓고 소원 빌기' }, { id: 'hapchyeoten', name: '텐풍', d: '같은 색 둘이면 10!' }];
+    const L3 = [{ id: 'pungnyeon', pkg: 'pungadventure', name: '풍년이의 모험', d: '달리고 먹고 친구를 만나요' }, { id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 유행 디저트 합체' }, { id: 'stonetower', name: '소원 돌탑', d: '돌을 쌓고 소원 빌기' }, { id: 'hapchyeoten', name: '텐풍', d: '같은 색 둘이면 10!' }];
     const fixBtn = h => typeof h === 'string' ? h.replace(/(data-pk="games">)[^<]*(<b>[^<]*<\/b>)?/g, '$1다른 게임') : h;
     ['homeExtra', 'resultExtra'].forEach(k => { const f = M[k]; if (typeof f === 'function') M[k] = function () { return fixBtn(f.apply(this, arguments)); }; });
     M.openGames = function () {
@@ -2731,7 +2731,7 @@ window.LABEL_NAME='텐풍';window.LABEL_ACCENT='#F59A3C';window.LABEL_PAPER='#FF
       const m = JE.ui.modal(`<h2>다른 게임</h2><div class="lb-games">${list.map(card).join('')}</div>`, [{ label: '닫기', cls: 'ghost' }]);
       m.el && m.el.querySelectorAll('[data-g]').forEach(el => el.addEventListener('click', e => {
         JE.sfx.tap(); const AIT = window.__AIT__, g = L3.find(x => x.id === el.dataset.g);
-        if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.id, g.name); } catch (er) {} }
+        if (AIT && AIT.openGame) { e.preventDefault(); try { AIT.openGame(g.pkg || g.id, g.name); } catch (er) {} }
       }));
     };
   }

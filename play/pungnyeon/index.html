@@ -120,7 +120,7 @@ body.playing .pad{display:flex}
  <div id="pr-hb-slot"></div>
  <div id="mis"></div>
  <div style="white-space:nowrap"><button class="btn ghost" id="restart" hidden style="font-size:13px;padding:7px 12px">처음부터</button><button class="btn" id="go">모험 시작</button></div>
-</div><a id="lic" href="../licenses.html" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">오픈소스 라이선스</a><a id="priv" href="https://pungnyeon.kr/privacy/" target="_blank" rel="noopener" style="position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 96px));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">개인정보처리방침</a><div class="hrow"><button class="btn ghost" id="album-btn">추억 앨범</button><button class="btn ghost" id="diary-btn" style="display:none">그림일기</button><button class="btn ghost" id="shop-btn">🐟 간식 상점</button><button class="btn ghost" id="deco-btn">꾸미기</button><button class="btn ghost" id="op-btn">🎬 이야기</button><button class="btn ghost" id="rank-btn">랭킹</button></div></div>
+</div><a id="lic" href="../licenses.html" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">오픈소스 라이선스</a><a id="priv" href="https://pungnyeon.kr/privacy/" target="_blank" rel="noopener" style="position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 96px));bottom:6px;font-size:11px;color:rgba(255,255,255,.6);text-decoration:none">개인정보처리방침</a><div class="hrow"><button class="btn ghost" id="album-btn">추억 앨범</button><button class="btn ghost" id="diary-btn" style="display:none">그림일기</button><button class="btn ghost" id="shop-btn">🐟 간식 상점</button><button class="btn ghost" id="deco-btn">꾸미기</button><button class="btn ghost" id="op-btn">🎬 이야기</button><button class="btn ghost" id="rank-btn">랭킹</button><button class="btn ghost" id="games-btn">다른 게임</button></div></div>
 <div class="ov" id="over" hidden style="background:rgba(20,14,50,.45)"><div class="card">
  <img id="ov-cat" alt="" style="height:70px;float:left;margin:-6px 6px 0 -6px"><h2>풍년이가 낮잠 자러 갔어요</h2><div style="font-size:15px;font-weight:800;color:#8a78a8;margin-top:6px">점수</div><div class="big" id="ov-score">0</div>
  <div>최고 점수 <b id="ov-best">0</b></div><div class="stats" id="ov-stats"></div>
@@ -315,7 +315,7 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
   PR.eventPopup = function (force) { /*EVENT_V166*/
     try {
       const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-      if (!force) { if (localStorage.getItem('pungrank:evt') === day) return; localStorage.setItem('pungrank:evt', day); }
+      if (!force) { try { if (sessionStorage.getItem('pungrank:evt')) return; sessionStorage.setItem('pungrank:evt', day); } catch (e) {} } /*EVTEVERY_V176 앱을 켤 때마다 한 번*/
       if (document.getElementById('pk-evt')) return;
       const adv = /pungadventure|pungnyeon/.test(location.href) || !!document.getElementById('fdex');
       const d = document.createElement('div'); d.id = 'pk-evt';
@@ -1796,6 +1796,17 @@ $('rv-inv').addEventListener('click', async () => { // 친구가 가입해 받�
   rvStop(); try { if (await PungRank.inviteCont('pungadventure')) { $('rv-ask').hidden = true; doRevive(); return; } } catch (e) {} /*INVCONT_V175*/
 });
 $('ov-inv').addEventListener('click', () => { try { PungRank.shareInvite('pungadventure'); } catch (e) {} });
+$('games-btn').addEventListener('click', () => { /*GAMESBTN_V176*/
+  const L = [{ id: 'dessertpung', name: '디저트풍', d: '떨어뜨려 유행 디저트 합체' }, { id: 'stonetower', name: '소원 돌탑', d: '돌을 쌓고 소원 빌기' }, { id: 'hapchyeoten', name: '텐풍', d: '같은 색 둘이면 10!' }];
+  const native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()), ios = native && /iphone|ipad/i.test(navigator.userAgent);
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:99999;background:rgba(40,20,70,.62);display:flex;align-items:center;justify-content:center;padding:12px;font-family:inherit';
+  d.innerHTML = '<div style="background:#fffaf0;border:4px solid #f2a65a;border-radius:22px;max-width:380px;width:100%;max-height:94%;overflow-y:auto;box-sizing:border-box;padding:12px 16px;text-align:center;color:#3a2560"><div style="font-size:22px;font-weight:900;margin-bottom:8px">다른 게임</div>'
+    + L.map(g => '<a href="../' + g.id + '/" target="_blank" rel="noopener" data-g="' + g.id + '" style="display:flex;align-items:center;gap:10px;text-align:left;text-decoration:none;color:inherit;background:#fff;border:2px solid #f2c97a;border-radius:16px;padding:8px;margin:6px 0"><img src="../' + g.id + '/icon.png" alt="" style="width:46px;height:46px;border-radius:12px"><span style="display:flex;flex-direction:column"><b style="font-size:17px">' + g.name + '</b><small style="font-size:13px;color:#8a78a8">' + g.d + '</small></span></a>').join('')
+    + '<button id="gm-x" style="border:0;border-radius:14px;padding:10px 24px;margin-top:6px;font-size:16px;font-weight:800;background:#eadff7;color:#3a2560;font-family:inherit">닫기</button></div>';
+  (document.getElementById('wrap') || document.body).appendChild(d);
+  d.querySelector('#gm-x').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
+  d.querySelectorAll('[data-g]').forEach(a => a.addEventListener('click', e => { if (!native) return; e.preventDefault(); const id = a.dataset.g, g = L.find(x => x.id === id); window.location.href = ios ? 'itms-apps://search.itunes.apple.com/WebObjects/MZSearch.woa/wa/search?media=software&term=' + encodeURIComponent('풍년 ' + g.name) : 'https://play.google.com/store/apps/details?id=kr.pungnyeon.' + id; }));
+});
 renderMis();
 
 
