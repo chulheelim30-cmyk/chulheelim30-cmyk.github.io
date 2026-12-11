@@ -1603,6 +1603,45 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
   };
   PR.bonusCount().catch(() => {}); // 서버 준비 여부를 미리 확인
   PR.inviteUrl = function (game) { const c = LS.get('code', null); return me() && c ? inviteURL(game, c) : null; }; /*CHALLENGE_V160*/
+  PR.badge = function (n) { n = n | 0; return n >= 5 ? ' 👑' : n >= 3 ? ' ⭐' : n >= 1 ? ' 🐾' : ''; }; /*GIFT_V165*/
+  PR.inviteGifts = async function () { // 모험: 친구를 초대한 수만큼 도감에 새 친구가 열려요
+    const m = me(); if (!m) return;
+    try {
+      const r = await rpc('pung_invite_stats', { p_id: m.id, p_secret: m.secret }, 4000); const n = r && typeof r.n === 'number' ? r.n : 0; if (!n) return;
+      const T = [[1, 'alpaca', '알파카'], [3, 'reindeer', '순록'], [5, 'snowleopard', '눈표범']];
+      let st = []; try { st = JSON.parse(localStorage.getItem('pa2_fr')) || []; } catch (e) {}
+      const got = T.filter(t => n >= t[0] && st.indexOf(t[1]) < 0); if (!got.length) return;
+      got.forEach(t => st.push(t[1])); localStorage.setItem('pa2_fr', JSON.stringify(st));
+      toast('🎁 초대 선물! 새 친구가 도감에 열렸어요 (' + got.map(t => t[2]).join(', ') + ')');
+    } catch (e) {}
+  };
+  if (/pungadventure|pungnyeon/.test(location.href) || document.getElementById('fdex')) setTimeout(() => { try { PR.inviteGifts(); } catch (e) {} }, 5000);
+  PR.eventPopup = function (force) { /*EVENT_V166*/
+    try {
+      const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      if (!force) { try { if (sessionStorage.getItem('pungrank:evt')) return; sessionStorage.setItem('pungrank:evt', day); } catch (e) {} } /*EVTEVERY_V176 앱을 켤 때마다 한 번*/
+      if (document.getElementById('pk-evt')) return;
+      const adv = /pungadventure|pungnyeon/.test(location.href) || !!document.getElementById('fdex');
+      const d = document.createElement('div'); d.id = 'pk-evt';
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(40,20,70,.62);display:flex;align-items:center;justify-content:center;padding:12px;font-family:inherit';
+      const gifts = adv ? '<li>초대할수록 새 친구가 도감에 열려요</li>' : ''; /*EVTTEXT_V177*/
+      const can = me();
+      d.innerHTML = '<div style="background:#fffaf0;border:4px solid #f2a65a;border-radius:22px;max-width:360px;width:100%;max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:' + (adv ? '12px 18px' : '20px 18px') + ';text-align:center;color:#3a2560;box-shadow:0 8px 30px rgba(0,0,0,.4)">'
+        + '<div style="font-size:' + (adv ? 22 : 26) + 'px;font-weight:900">👥 친구랑 점수 겨루기</div>'
+        + '<p style="margin:8px 0 4px;font-size:15px;font-weight:800">친구 순위에서 누가 1등인지 겨뤄 봐요</p>'
+        + '<div style="background:#ffe7a8;border-radius:14px;padding:8px;font-size:17px;font-weight:900;margin:6px 0">⏩ 무료 이어하기 1번!</div>'
+        + '<ul style="list-style:none;margin:6px 0;padding:0;font-size:14px;font-weight:700;line-height:1.7">' + gifts + '</ul>'
+        + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">'
+        + (can ? '<button id="pk-evt-go" style="border:0;border-radius:16px;padding:14px;font-size:18px;font-weight:900;background:#ff8a5c;color:#fff;font-family:inherit">👥 친구 초대하러 가기</button>' : '')
+        + '<button id="pk-evt-x" style="border:0;border-radius:16px;padding:' + (can ? 10 : 14) + 'px;font-size:' + (can ? 15 : 18) + 'px;font-weight:800;background:' + (can ? '#eadff7;color:#3a2560' : '#ff8a5c;color:#fff') + ';font-family:inherit">' + (can ? '나중에' : '알겠어요, 시작!') + '</button></div>'
+        + (can ? '' : '<p style="margin:8px 0 0;font-size:12px;color:#8a78a8">첫 판을 하고 닉네임을 만들면 초대할 수 있어요</p>') + '</div>';
+      document.body.appendChild(d);
+      const x = () => d.remove();
+      d.querySelector('#pk-evt-x').onclick = x; d.onclick = e => { if (e.target === d) x(); };
+      const g = d.querySelector('#pk-evt-go'); if (g) g.onclick = () => { x(); try { (PR.shareInvite || shareInvite)(adv ? 'pungadventure' : JE.gameId); } catch (e) {} };
+    } catch (e) {}
+  };
+  setTimeout(() => PR.eventPopup(), 1800);
   PR.friendNudge = function (game) { /*FRIENDNUDGE_V153*/
     try {
       const n = (LS.get('nudge:n', 0) || 0) + 1; LS.set('nudge:n', n); if (n > 3) return;
@@ -1755,7 +1794,7 @@ JE.art.add('blk_f5','data:image/webp;base64,UklGRgYeAABXRUJQVlA4WAoAAAAQAAAAzgAA
         if (data.nome && scope !== 'all') return '<li class="msg">닉네임을 정하면<br>친구들과 순위를 겨룰 수 있어요!</li>';
         if (!data.top.length) return `<li class="msg">${tab === 'week' ? '이번 주' : '아직'} 친구 랭킹이 비어 있어요.<br>${data.count ? '한 판 해서 1등이 되어 보세요!' : '아래 <b>친구 초대하기</b>로 친구를 불러 보세요!'}</li>`;
         const m = me();
-        return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}</span><span class="s">${kind === 'lv' ? lvTxt(r.score) : fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
+        return data.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="r">${r.rank}</span><span class="n">${esc(r.nick)}${PR.badge(r.inv)}</span><span class="s">${kind === 'lv' ? lvTxt(r.score) : fmt(r.score)}</span>${m && !r.me ? `<button class="x" data-rep="${esc(r.pid)}" data-nick="${esc(r.nick)}" aria-label="신고">⋯</button>` : ''}</li>`).join('');
       }
       function render() {
         const m = me();
