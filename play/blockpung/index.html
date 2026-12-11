@@ -3245,11 +3245,19 @@ JE.input.on({
     const d = G.drag; if (!d) return; G.drag = null;
     if (G.state !== 'play') return;
     d.x = p.x; d.y = p.y;
-    if (Math.max(d.mv || 0, Math.hypot(p.x - d.sx, p.y - d.sy)) < 22 && performance.now() - d.t0 < 1000) { const pc = G.tray[d.i], n = rotOf(pc.sh); if (pc.rot && pc.sh0) { pc.sh = pc.sh0; pc.sh0 = null; pc.rot = 0; pc.face = Math.min(pc.face, pc.sh.cells.length - 1); G.trayPop[d.i] = 0.55; SND.pick(); JE.haptic('tap'); save(); return; } if (n !== pc.sh) { pc.rot = 1; pc.sh0 = pc.sh; pc.sh = n; pc.face = Math.min(pc.face, n.cells.length - 1); G.trayPop[d.i] = 0.55; SND.pick(); JE.haptic('tap'); save(); } return; }
+    if (Math.max(d.mv || 0, Math.hypot(p.x - d.sx, p.y - d.sy)) < 22 && performance.now() - d.t0 < 1000) { const pc = G.tray[d.i], n = rotOf(pc.sh); if (pc.rot && pc.sh0) { pc.sh = pc.sh0; pc.sh0 = null; pc.rot = 0; pc.face = Math.min(pc.face, pc.sh.cells.length - 1); G.trayPop[d.i] = 0.55; SND.pick(); JE.haptic('tap'); save(); return; } if (n !== pc.sh) { /*ROTLIM_V1 돌리기는 한 판에 3번, 그 뒤엔 광고*/ if ((G.rotUsed | 0) >= ROT_FREE) { rotAd(d.i); return; } G.rotUsed = (G.rotUsed | 0) + 1; { const left = ROT_FREE - G.rotUsed; try { JE.ui.toast(left > 0 ? `돌리기 ${left}번 남았어요` : '돌리기 끝! 더 돌리려면 광고를 봐요', 1300); } catch (e) {} } pc.rot = 1; pc.sh0 = pc.sh; pc.sh = n; pc.face = Math.min(pc.face, n.cells.length - 1); G.trayPop[d.i] = 0.55; SND.pick(); JE.haptic('tap'); save(); } return; }
     const s = snapOf(d);
     if (s) place(d.i, s.gr, s.gc); else { SND.bad(); G.trayPop[d.i] = 0; }
   },
 });
+const ROT_FREE = 3; /*ROTLIM_V1*/
+function rotAd(i) {
+  if (G.state !== 'play') return; const pc = G.tray[i]; if (!pc) return; G.state = 'rotad'; G.drag = null;
+  JE.ui.modal('<h2>돌리기를 다 썼어요</h2><p>한 판에 3번까지 그냥 돌릴 수 있어요.<br>광고를 보면 이 블록을 한 번 더 돌려요.</p>', [
+    { label: '광고 보고 돌리기', cls: 'ad', onClick: async () => { let ok = false; try { ok = await JE.ads.rewarded('rotate'); } catch (e) {} G.state = 'play'; if (!ok) return; const n = rotOf(pc.sh); if (n !== pc.sh && G.tray[i] === pc) { pc.rot = 1; pc.sh0 = pc.sh; pc.sh = n; pc.face = Math.min(pc.face, n.cells.length - 1); G.trayPop[i] = 0.55; SND.pick(); JE.sfx.coin(); save(); } } },
+    { label: '그냥 둘래요', cls: 'ghost', onClick: () => { G.state = 'play'; } },
+  ]);
+}
 function previewClear(pc, s) {
   const b = G.board.map(r => r.slice());
   for (const [r, c] of pc.sh.cells) b[s.gr + r][s.gc + c] = { col: pc.col };
@@ -3384,18 +3392,18 @@ function checkBest() {
 
 /* ---------------- 저장 (앱을 닫아도 이어서) ---------------- */
 function save() { if (MS.on) return;
-  JE.store.set('save', { b: G.board.map(r => r.map(x => x ? [COLORS.indexOf(x.col), x.face ? 1 : 0, SPC[x.sp] || 0] : 0)), t: G.tray.map(x => x ? [SHAPES.indexOf(x.sh), COLORS.indexOf(x.col), x.face, x.rot ? 1 : 0, x.rot && x.sh0 ? SHAPES.indexOf(x.sh0) : -1, SPC[x.sp] || 0] : 0), s: G.score, c: G.combo, m: G.miss, k: G.continued, st: [G.lines, G.sameLines, G.placed, G.maxCombo] });
+  JE.store.set('save', { b: G.board.map(r => r.map(x => x ? [COLORS.indexOf(x.col), x.face ? 1 : 0, SPC[x.sp] || 0] : 0)), t: G.tray.map(x => x ? [SHAPES.indexOf(x.sh), COLORS.indexOf(x.col), x.face, x.rot ? 1 : 0, x.rot && x.sh0 ? SHAPES.indexOf(x.sh0) : -1, SPC[x.sp] || 0] : 0), s: G.score, ru: G.rotUsed | 0, c: G.combo, m: G.miss, k: G.continued, st: [G.lines, G.sameLines, G.placed, G.maxCombo] });
 }
 const clearSave = () => JE.store.set('save', null);
 function load(sv) {
   G.board = sv.b.map(r => r.map(x => x ? { col: COLORS[x[0]], face: !!x[1], sp: SPK[x[2] || 0], sq: { v: 1, vel: 0 }, gray: 0 } : null));
   G.tray = sv.t.map(x => x ? { sh: SHAPES[x[0]], col: COLORS[x[1]], face: x[2], rot: x[3] && x[4] >= 0 ? 1 : 0, sh0: x[3] && x[4] >= 0 ? SHAPES[x[4]] : null, sp: SPK[x[5] || 0] } : null);
-  G.score = sv.s; G.combo = sv.c; G.miss = sv.m; G.continued = sv.k; [G.lines, G.sameLines, G.placed, G.maxCombo] = sv.st;
+  G.score = sv.s; G.rotUsed = sv.ru | 0; G.combo = sv.c; G.miss = sv.m; G.continued = sv.k; [G.lines, G.sameLines, G.placed, G.maxCombo] = sv.st;
 }
 
 /* ---------------- 흐름 ---------------- */
 function reset() {
-  Object.assign(G, { spPending: false, comboAura: 0, board: emptyBoard(), score: 0, scoreShown: 0, combo: 0, miss: 0, maxCombo: 0, lines: 0, sameLines: 0, spPops: 0, allClear: 0, placed: 0, drag: null, continued: 0, glowLines: [], passedBest: false, fill: 0, escapes: 0, best: JE.best.get('main') });
+  Object.assign(G, { rotUsed: 0, spPending: false, comboAura: 0, board: emptyBoard(), score: 0, scoreShown: 0, combo: 0, miss: 0, maxCombo: 0, lines: 0, sameLines: 0, spPops: 0, allClear: 0, placed: 0, drag: null, continued: 0, glowLines: [], passedBest: false, fill: 0, escapes: 0, best: JE.best.get('main') });
   FX.parts = []; FX.pops = []; FX.rings = []; FX.dying = []; FX.flash = 0; FX.big = null;
 }
 function start(resume) { if (!bkPushed) bkPush(); try{window.PungRank&&PungRank.start()}catch(e){} /*TRACK_V104*/ 
@@ -3718,7 +3726,7 @@ function render(c) {
       if (rotOk) { c.font = `700 18px ${JE.FONT}`; c.textAlign = 'center'; c.fillStyle = '#ff8a3d'; c.fillText('↻', sr.x + sr.w - 12, sr.y + 18); }
     }
     c.font = `400 13px ${JE.FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(245,236,255,.62)';
-    const hint = G.placed < 2 ? '끌어서 놓고, 톡 누르면 돌아가요(다시 톡: 원래대로)' : anyDim ? '흐린 블록은 돌려도 놓을 자리가 없어요' : '';
+    const hint = G.placed < 2 ? '끌어서 놓고, 톡 누르면 돌아가요(한 판에 3번, 다시 톡: 원래대로)' : anyDim ? '흐린 블록은 돌려도 놓을 자리가 없어요' : '';
     if (hint) c.fillText(hint, W / 2, L.hintY + 10); // 흐린 블록이 있을 때만 (11-22 점검)
   }
   if (G.state !== 'home') {
