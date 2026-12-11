@@ -337,8 +337,8 @@ Object.assign(SPR,{"dp0": {"src": "data:image/webp;base64,UklGRio/AABXRUJQVlA4IB
       const g = d.querySelector('#pk-evt-go'); if (g) g.onclick = () => { x(); try { (PR.shareInvite || shareInvite)(adv ? 'pungadventure' : JE.gameId); } catch (e) {} };
     } catch (e) {}
   };
-  if (/pungadventure|pungnyeon/.test(location.href) || document.getElementById('fdex')) { let n = 0; const iv = setInterval(() => { n++; const h = document.getElementById('home'); const op = document.getElementById('op'); if (h && !h.hidden && getComputedStyle(h).display !== 'none' && (!op || op.hidden || getComputedStyle(op).display === 'none')) { /*ADV3_V172 소개 장면이 끝난 뒤*/ clearInterval(iv); setTimeout(() => PR.eventPopup(), 700); } else if (n > 120) clearInterval(iv); }, 700); } // 모험은 첫 소개 장면이 끝나고 홈이 보일 때 띄움
-  else setTimeout(() => PR.eventPopup(), 1800);
+  if (/pungadventure|pungnyeon/.test(location.href) || document.getElementById('fdex')) { let n = 0; const iv = setInterval(() => { n++; const h = document.getElementById('home'); const op = document.getElementById('op'); if (h && !h.hidden && getComputedStyle(h).display !== 'none' && (!op || op.hidden || getComputedStyle(op).display === 'none')) { /*ADV3_V172 소개 장면이 끝난 뒤*/ clearInterval(iv); setTimeout(() => PR.eventPopup(), 700); } else if (n > 120) clearInterval(iv); }, 200); } // 모험은 첫 소개 장면이 끝나고 홈이 보일 때 띄움
+  else setTimeout(() => PR.eventPopup(), 300);
   PR.bonusCount = async function () { const m = me(); if (!m) return 0; try { const r = await rpc('pung_bonus_count', { p_id: m.id, p_secret: m.secret }, 4000); if (r && typeof r.n === 'number') { LS.set('bonus:ok', 1); return r.n; } } catch (e) {} return 0; }; /*ADVINV_V173*/
   PR.bonusClaim = async function () { const m = me(); if (!m) return false; try { const r = await rpc('pung_bonus_claim', { p_id: m.id, p_secret: m.secret }, 5000); return !!(r && r.ok); } catch (e) { return false; } };
   PR.shareInvite = shareInvite; PR.toast = toast; PR.canInvite = () => !!me() && !!LS.get('bonus:ok', 0);
