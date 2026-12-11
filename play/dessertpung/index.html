@@ -1609,7 +1609,7 @@ JE.art.add('tteok_wild','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWC
   PR.eventPopup = function (force) { /*EVENT_V166*/
     try {
       const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-      if (!force) { try { if (sessionStorage.getItem('pungrank:evt')) return; sessionStorage.setItem('pungrank:evt', day); } catch (e) {} } /*EVTEVERY_V176 앱을 켤 때마다 한 번*/
+      if (!force) { if (window.__pkEvtShown) return; window.__pkEvtShown = 1; } /*EVTEVERY_V176 앱을 켤 때마다 한 번*/
       if (document.getElementById('pk-evt')) return;
       const adv = /pungadventure|pungnyeon/.test(location.href) || !!document.getElementById('fdex');
       const d = document.createElement('div'); d.id = 'pk-evt';
