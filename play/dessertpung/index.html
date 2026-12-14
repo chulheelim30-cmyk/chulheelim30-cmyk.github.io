@@ -2991,11 +2991,24 @@ function demo() {
   const d = [[6, 0, 1], [6, 1, 2], [6, 2, 4], [6, 3, 3], [6, 4, 1], [5, 1, 1], [5, 2, 5], [5, 3, 2], [4, 2, 6]];
   for (const [r, c, lv] of d) G.g[r][c] = mk(lv);
 }
-function revive() {
-  for (let r = 0; r < 2; r++) for (let c = 0; c < COLS; c++) { const p = G.g[r][c]; if (p) { JE.fx.burst(cxp(c), cyp(r), colOf(p.lv), 8, 200); G.g[r][c] = null; } }
+async function revive() { /*REVCOMBO_V1 이어하기: 윗줄을 한 번에 지우지 않고 한 칸씩 콤보로 펑펑 터뜨림*/
+  G.busy = true;
+  const cells = []; for (let r = 0; r < 2; r++) for (let c = 0; c < COLS; c++) if (G.g[r][c]) cells.push([r, c]);
+  K.pop('이어하기 콤보!', L.W / 2, L.by + L.bh * 0.3, { size: 34, c1: '#fff6b0', c2: '#ff6bc1', life: 1.1 });
+  JE.sfx.fanfare(); K.flash(0.25, '255,214,90');
+  let i = 0;
+  for (const [r, c] of cells) {
+    const p = G.g[r][c]; if (!p) continue;
+    G.g[r][c] = null; i++;
+    const pts = Math.round(40 * (1 + i * 0.2)); G.score += pts;
+    JE.fx.burst(cxp(c), cyp(r), colOf(p.lv), 14, 300); JE.fx.ring(cxp(c), cyp(r), '#fff', L.cs * (1 + Math.min(i, 8) * 0.08));
+    JE.audio.tone(523 * Math.pow(2, SCALE[Math.min(i - 1, SCALE.length - 1)] / 12), 0.1, 'triangle', 0.22, 1.8); JE.audio.noise(0.05, 0.14, 3000);
+    K.pop(`+${pts}`, cxp(c), cyp(r), { size: 16 + Math.min(i, 6), life: 0.6 });
+    if (i % 3 === 0) { K.pop(`${i} COMBO!`, L.W / 2, L.by + L.bh * 0.5, { size: 26 + Math.min(i, 8), c1: '#fff', c2: '#ff9a4d', life: 0.6 }); JE.shake.add(4); buzz([14, 20, 14], 'soft'); }
+    await JE.wait(0.07);
+  }
   G.mallet++; G.busy = false;
-  gravity().then(() => resolve(0));
-  K.pop('위 두 줄 비움!', L.W / 2, L.by + L.bh / 2, { size: 30, c1: '#d7f6ff', c2: '#3ec5ff' });
+  const moved = await gravity(); await resolve(0, moved);
 }
 
 /* ---------------- 합체 ---------------- */
