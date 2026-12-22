@@ -474,31 +474,39 @@ const TIME=120000;
 let room=null,R=null,LV=null,tick=null;
 const SB_URL='https://guwnuaeainixryxdxids.supabase.co',SB_KEY='sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
 function sbRoom(){
+  // presence = who is in the room (tracked once: rate-limited by Supabase)
+  // broadcast = game state (absolute, re-sent every 2s)
   if(!window.supabase||!window.supabase.createClient)return null;
-  const sb=window.supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:20}}});
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:10},worker:true}});
   const myKey=Math.random().toString(36).slice(2,12);
+  const ID=['bp','code','name','role'];
   function make(name){
-    const ch=sb.channel(name,{config:{presence:{key:myKey}}});
-    let me={},list=[],timer=null;const subs=[];
+    const ch=sb.channel(name,{config:{presence:{key:myKey},broadcast:{self:false}}});
+    let me={},list=[],bt=null,lastSent=0,idSent='';const subs=[],state={};
     const build=()=>{
       const st=ch.presenceState(),out=[];
-      for(const k in st){if(k===myKey)continue;const a=st[k],pr=Object.assign({},a[a.length-1]||{});delete pr.presence_ref;out.push({peer:k,sameTab:false,isMe:false,kind:'viewer',presence:pr})}
+      for(const k in st){if(k===myKey)continue;const a=st[k],pr=Object.assign({},a[a.length-1]||{},state[k]||{});delete pr.presence_ref;delete pr.k;out.push({peer:k,sameTab:false,isMe:false,kind:'viewer',presence:pr})}
       out.unshift({peer:myKey,sameTab:true,isMe:true,kind:'viewer',presence:me});
       list=out;subs.slice().forEach(f=>{try{f({peers:list})}catch(e){}});
     };
+    const send=()=>{bt=null;lastSent=Date.now();ch.send({type:'broadcast',event:'st',payload:Object.assign({k:myKey},me)}).catch(()=>{})};
+    const queue=()=>{if(bt)return;const w=Math.max(0,200-(Date.now()-lastSent));bt=setTimeout(send,w)};
+    const trackId=()=>{const id={};ID.forEach(k=>{if(me[k]!==undefined)id[k]=me[k]});const j=JSON.stringify(id);if(j!==idSent&&Object.keys(id).length){idSent=j;ch.track(id).catch(()=>{})}};
     ch.on('presence',{event:'sync'},build);
-    const beat=()=>{if(Object.keys(me).length)ch.track(me).catch(()=>{})};
-    const hb=setInterval(beat,3000);
-    const vis=()=>{if(document.visibilityState==='visible')beat()};
+    ch.on('presence',{event:'join'},()=>queue());
+    ch.on('broadcast',{event:'st'},m=>{const d=m&&m.payload;if(!d||typeof d.k!=='string'||d.k===myKey)return;state[d.k]=d;build()});
+    const hb=setInterval(()=>{if(Object.keys(me).length)send()},2000);
+    const vis=()=>{if(document.visibilityState==='visible'&&Object.keys(me).length)send()};
     document.addEventListener('visibilitychange',vis);
     return new Promise((res,rej)=>{
       let done=false;
       ch.subscribe(st=>{
+        if(st==='SUBSCRIBED'){ if(idSent){idSent='';trackId()} if(Object.keys(me).length)queue(); }
         if(st==='SUBSCRIBED'&&!done){done=true;res({name,
-          presence:async patch=>{me=Object.assign({},me);for(const k in patch){if(patch[k]===null)delete me[k];else me[k]=patch[k]}build();if(!timer)timer=setTimeout(()=>{timer=null;ch.track(me).catch(()=>{})},80)},
+          presence:async patch=>{me=Object.assign({},me);for(const k in patch){if(patch[k]===null)delete me[k];else me[k]=patch[k]}build();trackId();queue()},
           peers:()=>list,
           onPeers:f=>{subs.push(f);setTimeout(build,0);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
-          leave:async()=>{clearInterval(hb);document.removeEventListener('visibilitychange',vis);try{await ch.untrack()}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}
+          leave:async()=>{clearInterval(hb);clearTimeout(bt);document.removeEventListener('visibilitychange',vis);try{await ch.untrack()}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}
         })}
         else if((st==='CHANNEL_ERROR'||st==='TIMED_OUT')&&!done){done=true;rej(new Error(st))}
       });
