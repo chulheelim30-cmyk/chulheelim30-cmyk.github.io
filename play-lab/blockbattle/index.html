@@ -46,7 +46,7 @@ label.l{display:block;font-size:15px;margin:2px 0 4px;color:var(--sub)}
     <div><label class="l" for="myName">내 이름</label><input class="f" id="myName" maxlength="6" placeholder="예: 철희"></div>
     <button class="btn main" id="goHost">⚡ 실시간 대결 방 만들기</button>
     <button class="btn mint" id="goJoin">방 코드로 들어가기</button>
-    <p class="small"><b>실시간 대결</b>: 둘이 동시에 2분 동안 <b>똑같은 블록 순서</b>로 해요. 상대 판과 점수가 실시간으로 보이고, <b>한 번에 2줄 이상 지우면 상대 판에 돌이 떨어져요</b>. 블록은 끌어다 놓고, 톡 누르면 돌아가요(다시 톡: 원래대로).</p>
+    <p class="small"><b>실시간 대결</b>: 둘이 동시에 2분 동안 <b>똑같은 블록 순서</b>로 해요. 상대 판과 점수가 실시간으로 보이고, <b>줄을 지우면 상대 판에 돌이 떨어져요</b>(1줄 1개·2줄 3개·3줄 5개). 블록은 끌어다 놓고, 톡 누르면 돌아가요(다시 톡: 원래대로).</p>
     <p class="small" style="margin:6px 0 0">따로 하기</p>
     <div class="row2"><button class="btn" id="goPass" style="font-size:16px">한 폰으로 번갈아</button><button class="btn" id="goMake" style="font-size:16px">도전장 만들기</button></div>
     <button class="btn" id="goCode" style="font-size:16px">받은 도전장 코드 입력</button>
@@ -281,7 +281,7 @@ function place(i,r0,c0){
     const per=40*(L+1);let lineSum=0,sameN=0;
     full.forEach(f=>{const idx=[];for(let j=0;j<N;j++)idx.push(f.t==='r'?f.k*N+j:j*N+f.k);
       const same=g.board[idx[0]]!==STONE&&idx.every(x=>g.board[x]===g.board[idx[0]]);if(same)sameN++;lineSum+=same?per*2:per;idx.forEach(x=>hit.add(x))});
-    const throwN=Math.min(6,(L>=2?L:0)+sameN);
+    const throwN=L?Math.min(8,(L===1?1:L===2?3:5)+sameN+(g.combo>=3?1:0)):0;
     if(throwN&&g.ctx.type==='live'){g.atk=(g.atk||0)+throwN;banner(`🪨 상대에게 돌 ${throwN}개!`)}
     g.combo++;
     gain+=lineSum+(g.combo>1?20*(g.combo-1):0);
@@ -313,7 +313,7 @@ function render(hit){
   $('lines').textContent='줄 '+g.lines;
   $('who').textContent=g.ctx.type==='live'?g.name+' (나)':g.name+' 차례';
   const c=g.ctx;
-  $('vs').textContent=c.type==='live'?'같은 블록 순서 · 2줄 이상 지우면 상대에게 돌 🪨':c.type==='answer'?`상대 ${c.opp.name} ${fmt(c.opp.score)}점을 넘어라!${g.score>c.opp.score?' 지금 앞서는 중 🔥':''}`:c.type==='pass'?'같은 블록 순서로 대결 중 · 상대 점수는 비밀':'이 판의 블록 순서가 그대로 친구에게 가요';
+  $('vs').textContent=c.type==='live'?'줄 지우면 상대에게 돌 🪨 1줄 1개 · 2줄 3개 · 3줄 5개':c.type==='answer'?`상대 ${c.opp.name} ${fmt(c.opp.score)}점을 넘어라!${g.score>c.opp.score?' 지금 앞서는 중 🔥':''}`:c.type==='pass'?'같은 블록 순서로 대결 중 · 상대 점수는 비밀':'이 판의 블록 순서가 그대로 친구에게 가요';
   if(!g.over)$('tip').textContent='끌어서 놓기 · 톡 누르면 돌리기 · 같은 색 한 줄이면 2배';
 }
 function floatTxt(t){
@@ -487,6 +487,10 @@ function sbRoom(){
       list=out;subs.slice().forEach(f=>{try{f({peers:list})}catch(e){}});
     };
     ch.on('presence',{event:'sync'},build);
+    const beat=()=>{if(Object.keys(me).length)ch.track(me).catch(()=>{})};
+    const hb=setInterval(beat,3000);
+    const vis=()=>{if(document.visibilityState==='visible')beat()};
+    document.addEventListener('visibilitychange',vis);
     return new Promise((res,rej)=>{
       let done=false;
       ch.subscribe(st=>{
@@ -494,7 +498,7 @@ function sbRoom(){
           presence:async patch=>{me=Object.assign({},me);for(const k in patch){if(patch[k]===null)delete me[k];else me[k]=patch[k]}build();if(!timer)timer=setTimeout(()=>{timer=null;ch.track(me).catch(()=>{})},80)},
           peers:()=>list,
           onPeers:f=>{subs.push(f);setTimeout(build,0);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}},
-          leave:async()=>{try{await ch.untrack()}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}
+          leave:async()=>{clearInterval(hb);document.removeEventListener('visibilitychange',vis);try{await ch.untrack()}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}
         })}
         else if((st==='CHANNEL_ERROR'||st==='TIMED_OUT')&&!done){done=true;rej(new Error(st))}
       });
@@ -509,7 +513,17 @@ const roomP=(async()=>{
 const bstr=b=>b.map(v=>v<0?'.':String(v)).join('');
 function opp(){
   if(!R||!LV)return null;
-  try{return R.peers().find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.bp===1&&p.presence.code===LV.code)||null}catch(e){return null}
+  let o=null;
+  try{o=R.peers().find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.bp===1&&p.presence.code===LV.code)||null}catch(e){}
+  if(o)LV.last={p:o.presence,at:Date.now()};
+  return o;
+}
+// opponent as last seen: live, or cut off for up to GRACE ms
+const GRACE=30000;
+function oppView(){
+  const o=opp();if(o)return {p:o.presence,live:true};
+  if(LV&&LV.last&&Date.now()-LV.last.at<GRACE)return {p:LV.last.p,live:false};
+  return null;
 }
 function setP(patch){if(R)R.presence(patch).catch(()=>{})}
 
@@ -578,6 +592,7 @@ function liveTick(){
   const left=Math.max(0,LV.end-Date.now()),s=Math.ceil(left/1000);
   $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   $('timer').classList.toggle('low',s<=15);
+  if((Date.now()/250|0)%4===0)oppRender();
   if(left<=0&&!S.g.over){S.g.over=true;$('tip').textContent='시간 끝!';clearInterval(tick);setTimeout(endGame,400)}
 }
 function pushLive(){const g=S.g;setP({score:g.score,lines:g.lines,b:bstr(g.board),atk:g.atk||0,round:LV.round,done:g.over?1:0})}
@@ -589,9 +604,10 @@ function onLive(){
     LV.round=op.round|0;startLive(op.seed);return;
   }
   if(S.view==='lobby')renderLobby();
+  const ov=oppView(),vp=ov&&ov.p;
   if(S.view==='game'&&S.g&&S.g.ctx.type==='live'){
     oppRender();
-    if(op&&(op.round|0)===LV.round){
+    if(vp&&(vp.round|0)===LV.round){const op=vp;
       const a=op.atk|0;
       if(a>LV.seenAtk){const n=a-LV.seenAtk;LV.seenAtk=a;if(!S.g.over)dropStones(n)}
     }
@@ -607,13 +623,13 @@ function dropStones(n){
   pushLive();checkStuck();
 }
 function oppRender(){
-  const o=opp(),op=o&&o.presence;
+  const ov=oppView(),op=ov&&ov.p,o=ov;
   const b=op&&typeof op.b==='string'&&op.b.length===64&&(op.round|0)===LV.round?op.b:'.'.repeat(64);
   $('ob').innerHTML=[...b].map(ch=>ch==='.'?'<i></i>':ch==='6'?'<i style="background:#b5aca1"></i>':`<i style="background:${COLORS[+ch]||COLORS[0]}"></i>`).join('');
   $('oName').textContent=op?String(op.name||'상대').slice(0,6):'상대';
   const os=op&&(op.round|0)===LV.round?op.score|0:0;
   $('oScore').textContent=fmt(os);
-  $('oStat').textContent=!o?'연결 끊김':(op.round|0)!==LV.round?'준비 중':op.done?'끝났어요':'하는 중';
+  $('oStat').textContent=!o?'연결 끊김':!ov.live?'잠깐 끊김… 다시 연결 중':(op.round|0)!==LV.round?'준비 중':op.done?'끝났어요':'하는 중';
   const me=S.g.score,t=me+os;
   $('raceMe').style.width=(t?Math.round(me/t*100):50)+'%';
   $('raceMe').title='나 vs 상대';
@@ -626,10 +642,14 @@ function liveEnd(){
   show('res');liveResult();
 }
 function liveResult(){
-  const o=opp(),op=o&&o.presence,g=S.g;
+  const ov=oppView(),o=ov,op=ov&&ov.p,g=S.g;
   const me={name:LV.name,score:g.score,lines:g.lines,placed:g.placed};
   const B=$('resBtns');
-  if(o&&!((op.round|0)===LV.round&&op.done))return; // still waiting
+  if(o&&!((op.round|0)===LV.round&&op.done)){ // still waiting
+    $('resS').textContent=ov.live?'상대를 기다리는 중…':'상대 연결을 기다리는 중…';
+    clearTimeout(LV.rt);LV.rt=setTimeout(()=>{if(LV&&LV.waiting)liveResult()},1000);return;
+  }
+  clearTimeout(LV.rt);
   LV.waiting=false;
   B.innerHTML='';
   if(!o){
