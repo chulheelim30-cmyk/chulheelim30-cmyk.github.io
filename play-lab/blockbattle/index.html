@@ -23,6 +23,7 @@ input.f{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--lin
 .scr{display:none;max-width:440px;margin:0 auto;padding:18px 16px 28px;min-height:100%}
 .scr.on{display:block}
 .small{font-size:13px;color:var(--sub)}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -546,7 +547,7 @@ function renderLobby(){
   const list=[me].concat(o?[{name:String(o.presence.name||'상대').slice(0,6),role:o.presence.role}]:[]);
   $('plist').innerHTML=list.map((p,i)=>`<div class="pl"><div>${esc(p.name)}${i===0?' (나)':''}</div><span>${p.role==='host'?'방장':'참가'}</span></div>`).join('');
   if(LV.role==='host'){$('lbStart').disabled=!o;$('lbMsg').textContent=o?'둘 다 모였어요!':'상대를 기다리는 중…'}
-  else $('lbMsg').textContent=o?'방장이 시작하면 바로 시작돼요':'방장을 찾는 중… 코드가 맞는지 확인해 주세요';
+  else $('lbMsg').textContent=o?'방장이 시작하면 바로 시작돼요':'이 방에 방장이 없어요. 방을 만든 사람 화면의 숫자와 같은지 확인해 주세요';
 }
 function hostStart(){
   LV.round++;const seed=newSeed();
