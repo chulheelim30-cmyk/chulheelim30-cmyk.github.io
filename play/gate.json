@@ -1,7 +1,7 @@
-{"on": false, "note": "출시 후 true 로 바꾸면 웹 게임 대신 '앱에서 플레이' 화면이 뜸. 앱 안·대표 기기(?me=1)·?web=1 은 그대로 열림",
+{"on": true, "note": "true 면 웹 게임 대신 '앱에서 만나요' 화면(12/23 대표 승인으로 켬). live=구글 플레이 출시, one=원스토어 링크. 앱 안·대표 기기(?me=1)·?web=1 은 그대로 열림",
  "apps": {
-  "dessertpung": {"name": "디저트풍", "pkg": "kr.pungnyeon.dessertpung", "live": false},
-  "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": false},
-  "hapchyeoten": {"name": "텐풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": false},
-  "pungnyeon": {"name": "풍년이의 모험", "pkg": "kr.pungnyeon.pungadventure", "live": true}
+  "pungnyeon": {"name": "풍년이의 모험", "pkg": "kr.pungnyeon.pungadventure", "live": true},
+  "dessertpung": {"name": "디저트풍", "pkg": "kr.pungnyeon.dessertpung", "live": true, "one": "https://onesto.re/oneplay/0001015358"},
+  "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": false, "one": "https://onesto.re/oneplay/0001015357"},
+  "hapchyeoten": {"name": "텐풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": false}
  }}

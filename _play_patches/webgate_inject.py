@@ -7,5 +7,7 @@ for f in sorted((root / 'play').glob('*/index.html')) + [root / 'play' / 'index.
     s = f.read_text(encoding='utf-8')
     if pat.search(s): s = pat.sub(lambda m: tag, s, count=1)
     else:
-        i = s.find('<!--/PV-->'); assert i > 0, f; i += len('<!--/PV-->'); s = s[:i] + tag + s[i:]
+        i = s.find('<!--/PV-->')
+        if i < 0: print('skip', f.relative_to(root)); continue
+        i += len('<!--/PV-->'); s = s[:i] + tag + s[i:]
     f.write_text(s, encoding='utf-8'); print('ok', f.relative_to(root))
