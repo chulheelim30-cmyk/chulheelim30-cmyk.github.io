@@ -2,6 +2,6 @@
  "apps": {
   "pungnyeon": {"name": "풍년이의 모험", "pkg": "kr.pungnyeon.pungadventure", "live": true},
   "dessertpung": {"name": "디저트풍", "pkg": "kr.pungnyeon.dessertpung", "live": true, "one": "https://onesto.re/oneplay/0001015358"},
-  "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": false, "one": "https://onesto.re/oneplay/0001015357"},
-  "hapchyeoten": {"name": "텐풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": false}
+  "stonetower": {"name": "소원 돌탑", "pkg": "kr.pungnyeon.stonetower", "live": true, "one": "https://onesto.re/oneplay/0001015357"},
+  "hapchyeoten": {"name": "텐풍", "pkg": "kr.pungnyeon.hapchyeoten", "live": true}
  }}
