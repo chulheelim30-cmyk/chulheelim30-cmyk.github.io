@@ -1567,7 +1567,7 @@ JE.art.add('slab_yellow','data:image/webp;base64,UklGRrwbAABXRUJQVlA4WAoAAAAQAAA
     if (left <= 0) { setTimeout(() => toast('오늘 친구 초대 이어하기는 다 썼어요. 내일 다시 할 수 있어요!', 4500), 1200); return false; }
     LS.set(invContKey(), INVCONT_MAX - left + 1); return true;
   };
-  try { const q = new URLSearchParams(location.search).get('inv'); if (q && /^[A-Za-z0-9]{6,12}$/.test(q)) { LS.set('inv:code', q.toUpperCase()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } } catch (e) {}
+  try { const q = new URLSearchParams(location.search).get('inv'); if (q && /^[A-Za-z0-9]{6,12}$/.test(q)) { LS.set('inv:code', q.toUpperCase()); try { const u = new URLSearchParams(location.search); u.delete('inv'); const t = u.toString(); history.replaceState(null, '', location.pathname + (t ? '?' + t : '') + location.hash); } catch (e) {} } } catch (e) {}
   async function applyInvite() {
     const m = me(), c = LS.get('inv:code', null); if (!m || !c) return null;
     try {
