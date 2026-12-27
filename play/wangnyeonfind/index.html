@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<title>왕년이 어디 숨었니</title>
+<meta name="claude:search" content="겁쟁이 고양이 왕년이가 형 풍년이 옆 풀숲에 숨은 곳을 추리해 찾는 세로형 논리 퍼즐 게임 시제품. 24단계와 매일 바뀌는 오늘의 한 판, 이유를 알려 주는 힌트가 있다. 숨바꼭질 고양이 두뇌 퍼즐.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#23331f;--leaf:#2f6b3a;--grass:#a9d46f;--sun:#ffd34d;--red:#e4572e;--paper:#fffbea;--night:#143f4c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;word-break:keep-all;background:var(--night);color:var(--ink);font:16px/1.45 'Gowun Dodum',sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:1px}
+h1,h2,b,.j{font-family:'Jua','Gowun Dodum',sans-serif;font-weight:400}
+p{margin:0}[hidden]{display:none!important}
+#app{height:100dvh;max-width:480px;margin:auto;position:relative;overflow:hidden}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.big{min-height:60px;border-radius:20px;font:23px 'Jua',sans-serif;background:var(--sun);box-shadow:0 5px 0 #c4922a;width:100%}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #c4922a}
+.big.w{background:var(--paper);box-shadow:0 5px 0 #b9b28f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app">
+
+<style>
+#home{background:#1d3550 url(img/bg_cats.jpg) 76% 0/auto 66% no-repeat}
+#home h1{margin:max(34px,6vh) 0 0;text-align:center;color:#fff;font-size:46px;line-height:1.08;text-shadow:0 3px 0 #14263f,0 0 22px #14263f}
+#home>p{text-align:center;color:#fff;font-size:17px;margin-top:10px;text-shadow:0 1px 6px #14263f,0 0 3px #14263f}
+#hb{margin-top:auto;background:linear-gradient(#0000,#1d3550 44px);padding:56px 20px calc(18px + env(safe-area-inset-bottom));display:grid;gap:13px}
+#hb .big{display:flex;align-items:center;justify-content:center;gap:10px}
+#hb small{font:15px 'Gowun Dodum';opacity:.85}
+#hr{display:flex;justify-content:center;gap:22px}
+#hr button{background:none;color:#fff;min-height:44px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+</style>
+<section class="scr" id="home">
+<h1>왕년이<br>어디 숨었니</h1><p>겁쟁이 동생은 늘 형 옆에 숨어요</p>
+<div id="hb"><button class="big" id="b-go"></button><button class="big w" id="b-day"></button>
+<div id="hr"><button id="b-list">단계 고르기</button><button id="b-how">노는 법</button><button id="b-snd"></button></div></div>
+</section>
+
+<style>
+#play{background:var(--night)}
+#sc{height:clamp(118px,21vh,190px);flex:none;background-size:cover;background-position:center 70%;position:relative}
+#tb{position:absolute;inset:8px 10px auto;display:flex;align-items:center;gap:8px}
+#tb>*{height:40px;border-radius:20px;background:var(--paper);display:flex;align-items:center;padding:0 14px;font-size:17px}
+#tb button{width:44px;height:44px;border-radius:50%;padding:0;justify-content:center}
+#tt{margin-right:auto}#st{gap:3px;padding:0 10px!important}
+#st svg{width:21px;height:21px;fill:#f2b21d}#st .x{fill:#d8d3bb}
+#who{position:absolute;left:8px;bottom:-4px;height:min(58%,98px);width:92px;object-fit:contain;object-position:bottom}
+#say{position:absolute;left:104px;right:10px;bottom:10px;background:var(--paper);border-radius:16px;padding:9px 13px;font-size:16px;line-height:1.35;min-height:42px}
+#say::before{content:"";position:absolute;left:-9px;bottom:13px;border:solid transparent;border-width:7px 10px 7px 0;border-right-color:var(--paper)}
+#wrap{flex:1;container-type:size;display:grid;place-items:center;padding:0;margin:8px}
+#bd{--n:5;width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;grid-template:.62fr repeat(var(--n),1fr)/.62fr repeat(var(--n),1fr);gap:3px;touch-action:none}
+.num{display:grid;place-items:center;font:calc(min(100cqw,100cqh)/var(--n)*.36) 'Jua',sans-serif;color:#fff;border-radius:10px}
+.num.ok{color:#6fa5a3}.num.q{color:#5f9294}.num.hi{background:var(--sun);color:var(--ink)}
+.c{position:relative;border-radius:14%;background:var(--grass);display:block;overflow:visible}
+.c.d{background:#9cc963}
+.c img,.c svg{position:absolute;pointer-events:none}
+.c .cat{inset:3%;width:94%;height:94%;object-fit:contain}
+.c .bush{inset:0;width:100%;height:100%;transition:transform .15s,opacity .15s}
+.c:active .bush{transform:scale(.93)}
+.c .mk{inset:29%;width:42%;height:42%;opacity:0}
+.c.m .bush{opacity:.3;transform:scale(.8)}.c.m .mk{opacity:1}
+.c.miss .bush{opacity:0}.c.miss .mk{opacity:1}.c.miss{background:#d6bd84}.c.miss .mk{inset:16%;width:68%;height:68%}
+.c.f{background:#ffe48a}.c.f .bush{opacity:0}
+.c .w{display:none}.c.f .w{display:block;animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+.c.hi{box-shadow:0 0 0 4px var(--sun);z-index:2}.c.tg{box-shadow:0 0 0 5px var(--red);z-index:3;animation:pl .8s infinite alternate}
+.c .k{position:absolute;right:-3%;bottom:-3%;min-width:44%;height:44%;border-radius:50%;background:#6d4aa3;color:#fff;display:grid;place-items:center;font:calc(min(100cqw,100cqh)/var(--n)*.29) 'Jua',sans-serif}
+.c .k.ok{background:#9b8bb5}
+@keyframes pop{0%{transform:translateY(45%) scale(.3)}100%{transform:none}}
+@keyframes pl{to{box-shadow:0 0 0 8px #e4572e55}}
+@keyframes shk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.shk{animation:shk .14s 3}
+#ct{flex:none;padding:2px 12px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 78px;gap:9px}
+#ct button{height:70px;border-radius:20px;background:#24606d;color:#dff1ea;font:19px/1.15 'Jua',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#ct svg{width:27px;height:27px}
+#ct [aria-pressed=true]{background:var(--sun);color:var(--ink);box-shadow:0 0 0 3px #fff}
+#ct #b-hint{background:var(--paper);color:var(--ink)}
+</style>
+<section class="scr" id="play" hidden>
+<div id="sc"><div id="tb"><button id="b-back" aria-label="처음 화면"><svg viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><span id="tt" class="j"></span><span id="tm" class="j">0:00</span><span id="st"></span></div>
+<img id="who" src="img/pung.webp" alt=""><p id="say" aria-live="polite"></p></div>
+<div id="wrap"><div id="bd"></div></div>
+<div id="ct"><button id="m-call"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9zM16 8q3 4 0 8M19 5q5 7 0 14" stroke="currentColor" stroke-width="2" fill-rule="evenodd"/></svg>왕년아!</button>
+<button id="m-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>여긴 없어</button>
+<button id="b-hint"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2zM8.500 19h7v3h-7z"/></svg>힌트</button></div>
+</section>
+
+<style>
+#veil{position:absolute;inset:0;background:#0d2a33cc;display:flex;align-items:flex-end;z-index:9}
+#sh{width:100%;max-height:92%;overflow-y:auto;background:var(--paper);border-radius:28px 28px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
+#sh h2{margin:0;font-size:29px;line-height:1.15;text-align:center}
+#sh>.cat{height:150px;margin:auto;display:block}
+#sh .ln{text-align:center;font-size:19px;line-height:1.45}
+#sh .rs{display:flex;justify-content:center;gap:8px;align-items:center;font:20px 'Jua'}
+#sh .rs svg{width:38px;fill:#f2b21d}#sh .rs .x{fill:#dcd6bb}
+#gl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#gl button{aspect-ratio:1;border-radius:15px;background:var(--grass);font:20px 'Jua';display:grid;place-content:center;justify-items:center;line-height:1}
+#gl small{font:13px 'Jua';color:#4c5f22;height:14px}#gl .n{background:var(--sun)}#gl :disabled{background:#e4dfc6;color:#746f58;cursor:default}
+.ru{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;font-size:17px}
+.ru .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.ru .c{aspect-ratio:1}
+.ru .c .k{font-size:14px}
+#cp{background:#edf5d9;border-radius:14px;padding:12px;white-space:pre-line;text-align:center;font-size:16px;user-select:text;-webkit-user-select:text}
+</style>
+<div id="veil" hidden><div id="sh" role="dialog" aria-modal="true"></div></div>
+</main>
+<script src="engine.js"></script><script src="levels.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=Engine,cat=k=>`<img class="cat" src="img/${k}.webp" alt="" draggable="false">`;
+const STAR='<svg viewBox="0 0 24 24" class="CLS"><path d="M12 1.500l3.200 6.800 7.300.9-5.400 5.100 1.400 7.400L12 18l-6.500 3.700 1.400-7.400L1.500 9.200l7.300-.9z"/></svg>';
+const stars=n=>[1,2,3].map(i=>STAR.replace('CLS',i<=n?'':'x')).join('');
+const BUSH='<svg class="bush" viewBox="0 0 100 100"><ellipse cx="50" cy="86" rx="40" ry="7" fill="#7fae48"/><path d="M13 82C-1 70 7 50 20 50 16 30 36 18 49 27 62 12 86 26 80 47c17 2 21 26 6 35Z" fill="#3f8446" stroke="#235a2f" stroke-width="4" stroke-linejoin="round"/><path d="M27 60q7-9 15-3M55 42q8-8 15-1M56 69q8-8 16-1" fill="none" stroke="#79b858" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="40" r="4.500" fill="#ff8d74"/><circle cx="76" cy="60" r="4.500" fill="#ff8d74"/><circle cx="40" cy="74" r="4.500" fill="#ff8d74"/></svg>';
+const X='<svg class="mk" viewBox="0 0 24 24" fill="none" stroke="#23532c" stroke-width="5" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+const CONE='<svg class="mk" viewBox="0 0 60 60"><path d="M30 6C12 16 10 36 30 56 50 36 48 16 30 6Z" fill="#8a5630" stroke="#4d2c15" stroke-width="3"/><path d="M17 22q13 11 26 0M14 33q16 13 32 0M19 44q11 8 22 0" fill="none" stroke="#4d2c15" stroke-width="3"/></svg>';
+/* 왕년이가 숨은 이유 (단계마다 하나) */
+const WHY=['청소기가 나를 쳐다봤어.','택배 아저씨가 딩동을 두 번이나 했어!','비닐봉지가 혼자 움직였단 말이야.','거울 속에 덩치 큰 흰 고양이가 있었어.','내 꼬리가 나를 따라왔어.','형 방귀 소리가 천둥인 줄 알았어.',
+'부엉 할매가 틀니를 닦고 있었어.','낙엽이 내 등을 톡 쳤어.','오이가 뒤에 있었어. 오이가!','목욕물 받는 소리가 들렸어.','로봇청소기가 내 이름을 아는 것 같아.','형이 안 놀라게 하려고 숨은 거야. 진짜야.',
+'재채기를 했는데 내가 놀랐어.','풍선이 있었어. 터질지도 모르잖아.','우산이 갑자기 커졌어!','병원 가방이 현관에 나와 있었어.','양말이 한 짝만 있었어. 수상해.','달이 자꾸 나를 따라와.',
+'드라이기가 나한테 화냈어.','간식 봉지 소리인 줄 알고 나왔는데 약봉지였어.','형, 저 의자 어제는 저기 없었어.','아무 일도 없었어. 너무 조용해서 무서웠어.','사실 안 무서웠어. 형이 찾아 주는 게 좋아서.','형, 다음엔 내가 형 찾아 줄게.'];
+const DWHY=['월요일이라서 숨었어.','화분이 노려봤어.','수돗물이 똑똑 노크했어.','목도리가 뱀인 줄 알았어.','금요일 저녁 치킨 배달 소리에 놀랐어.','토요일엔 다들 늦잠 자서 심심했어.','일요일 밤은 원래 무서운 거야.'];
+const BG=['spring','spring','forest','firefly'];
+const TIP={0:'왕년이는 내 바로 옆 풀숲 하나에 숨어. 0인 줄엔 없어!',1:'왕년이끼리는 겁이 많아서 대각선으로도 안 붙어.',2:'없는 곳은 ‘여긴 없어’로 지워 봐. 쓱 문질러도 돼.',3:'나를 톡 누르면 내 옆 풀숲이 보여.',6:'부엉 할매는 둘레 8칸에 숨은 왕년이 수를 알아.',12:'물음표 줄은 몇 마리인지 안 알려 줘. 다른 단서로 풀어 봐.'};
+/* 저장 */
+let S={lv:0,st:{},day:{},snd:1,mode:'call',cur:null,how:0};
+const save=()=>{try{localStorage.setItem('hide_v1',JSON.stringify(S))}catch(e){}};
+const dkey=(d=new Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dno=()=>{const d=new Date;return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/864e5)};
+const streak=()=>{let n=0;const d=new Date;if(!S.day[dkey(d)])d.setDate(d.getDate()-1);while(S.day[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
+const mmss=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
+/* 소리 */
+let AC;const snd=()=>{if(S.snd)try{AC=AC||new(window.AudioContext||webkitAudioContext);AC.state==='suspended'&&AC.resume()}catch(e){}};
+const tone=(f,g,d,v=.15,at=0,ty='triangle')=>{if(!AC||!S.snd)return;const t=AC.currentTime+at,o=AC.createOscillator(),a=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(AC.destination);o.start(t);o.stop(t+d)};
+const rustle=(v=.25)=>{if(!AC||!S.snd)return;const n=AC.sampleRate*.12|0,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='highpass';f.frequency.value=1800;g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start()};
+const buzz=n=>{try{navigator.vibrate?.(n)}catch(e){}};
+/* 판 상태: s 확정(0 모름 1 찾음 2 없음), u 이용자 표시, x 꽝 */
+let P=null,p=null,s=[],u=[],x=[],el=[],hot=[],lastTick=0,done=0;
+const show=id=>{$('home').hidden=id!=='home';$('play').hidden=id!=='play';$('veil').hidden=true};
+const isDay=()=>P.k==='day';
+function home(){keep();show('home');const n=Math.min(S.lv,SPEC.length-1),d=S.day[dkey()],k=streak();
+  $('b-go').textContent=S.lv>=SPEC.length?'단계 다시 하기':S.lv||S.cur?.k==='lv'?`${n+1}단계 이어 찾기`:'찾으러 가기';
+  $('b-day').innerHTML=d?`오늘 한 판 완료<small>${mmss(d.t)}</small>`:`오늘의 한 판<small>${k?`${k}일째 이어 가는 중`:'매일 새 문제'}</small>`;
+  $('b-snd').textContent=S.snd?'소리 끄기':'소리 켜기'}
+function open(k,i,cur){done=0;P=cur||{k,i,t:0,miss:0,hint:0,s:null};
+  p=k==='day'?E.make(DAY[(new Date().getDay()+6)%7],20261224+(dno()-1)*104729):E.make(SPEC[i],1000+i*7919);
+  s=cur?.s||E.init(p);u=cur?.u||Array(p.n**2).fill(0);x=cur?.x||Array(p.n**2).fill(0);hot=[];
+  $('sc').style.backgroundImage=`url(img/bg_${k==='day'?'firefly':BG[i/6|0]}.jpg)`;
+  $('tt').textContent=k==='day'?'오늘의 한 판':`${i+1}단계`;build();show('play');mode(S.mode);
+  talk('pung',k==='day'?`오늘은 ${p.pung.length}마리가 숨었대. 다 같이 같은 문제야!`:TIP[i]||`왕년이 ${p.pung.length}마리가 숨었어. 어디 있을까?`);
+  lastTick=Date.now();paint();keep()}
+function keep(){if(P&&!done){S.cur={...P,s,u,x,d:dkey()}}save()}
+function talk(w,t){$('who').src=`img/${w}.webp`;$('say').textContent=t}
+function build(){const n=p.n,b=$('bd');b.style.setProperty('--n',n);let h='<i></i>';
+  const nm=(v,id)=>`<span class="num${v==null?' q':''}" id="${id}">${v==null?'?':v}</span>`;
+  for(let c=0;c<n;c++)h+=nm(p.col[c],'c'+c);
+  const bs=E.init(p);
+  for(let r=0;r<n;r++){h+=nm(p.row[r],'r'+r);for(let c=0;c<n;c++){const i=r*n+c,d=(r+c)%2?' d':'',o=p.owl.find(o=>o.i===i);
+    h+=p.block[i]==='P'?`<button class="c${d}" data-i="${i}" aria-label="풍년이">${cat('pung')}</button>`
+      :o?`<button class="c${d}" data-i="${i}" aria-label="부엉 할매 ${o.k}">${cat('owl')}<span class="k">${o.k}</span></button>`
+      :bs[i]===0?`<button class="c${d}" data-i="${i}">${BUSH}${X}<img class="cat w" src="img/wscare.webp" alt=""></button>`:`<div class="c${d}"></div>`}}
+  b.innerHTML=h;el=Array(n*n).fill(null);b.querySelectorAll('[data-i]').forEach(e=>el[e.dataset.i]=e)}
+const isBush=i=>el[i]&&!p.block[i];
+function paint(tg=[]){const n=p.n;
+  el.forEach((e,i)=>{if(!e)return;e.classList.toggle('hi',hot.includes(i));e.classList.toggle('tg',tg.includes(i));
+    if(p.block[i])return;e.classList.toggle('f',s[i]===1);e.classList.toggle('m',s[i]!==1&&!x[i]&&(s[i]===2||!!u[i]));
+    if(x[i]&&!e.classList.contains('miss')){e.classList.add('miss');e.querySelector('.mk').outerHTML=CONE}
+    e.setAttribute('aria-label',`${(i/n|0)+1}줄 ${i%n+1}칸 풀숲${s[i]===1?', 왕년이':x[i]?', 솔방울':s[i]===2||u[i]?', 없음 표시':''}`)});
+  for(let k=0;k<n;k++){let a=0,b=0;for(let j=0;j<n;j++){a+=s[k*n+j]===1;b+=s[j*n+k]===1}
+    p.row[k]!=null&&$('r'+k).classList.toggle('ok',a===p.row[k]);p.col[k]!=null&&$('c'+k).classList.toggle('ok',b===p.col[k]);
+    $('r'+k).classList.toggle('hi',hot.includes('r'+k));$('c'+k).classList.toggle('hi',hot.includes('c'+k))}
+  p.owl.forEach(o=>el[o.i].querySelector('.k').classList.toggle('ok',E.near8(o.i,n).filter(j=>s[j]===1).length===o.k));
+  $('st').innerHTML=stars(Math.max(1,3-P.miss));$('tm').textContent=mmss(P.t)}
+function call(i){if(done||!isBush(i)||s[i])return;hot=[];
+  if(p.sol[i]===1){s[i]=1;u[i]=0;
+    E.near8(i,p.n).forEach(j=>{if(!p.block[j]&&s[j]===0)s[j]=2});
+    E.near4(i,p.n).filter(j=>p.block[j]==='P').forEach(q=>E.near4(q,p.n).forEach(j=>{if(!p.block[j]&&s[j]===0)s[j]=2}));
+    const f=s.filter(v=>v===1).length,left=p.pung.length-f;rustle(.4);tone(560+f*50,980+f*60,.13,.2);tone(980+f*60,640+f*40,.2,.16,.12);buzz(25);
+    talk(left?'wscare':'whappy',left?['형!!!','들켰다!','어떻게 알았어?','형, 무섭단 말이야…'][f%4]+` (남은 왕년이 ${left}마리)`:'형!!! 다 찾았다!');
+    paint();keep();if(!left)win()}
+  else{s[i]=2;x[i]=1;P.miss++;tone(210,120,.25,.2,0,'square');buzz([40,40,40]);talk('pungdaze','솔방울이네. 별이 하나 줄었어. 힌트를 써 봐도 돼.');
+    $('bd').classList.remove('shk');void $('bd').offsetWidth;$('bd').classList.add('shk');paint();keep()}}
+function mark(i,v){if(done||!isBush(i)||s[i]||!!u[i]===!!v)return;u[i]=v?1:0;rustle(.14);hot=[];paint();keep()}
+function peek(i){const o=p.owl.find(o=>o.i===i);hot=[i,...(o?E.near8:E.near4)(i,p.n).filter(j=>isBush(j)&&s[j]!==2&&!u[j])];
+  talk(o?'owl':'pung',o?`내 둘레 8칸에 왕년이가 ${o.k}마리 숨었구나, 부엉.`:'노란 테두리 중 한 곳에 내 동생이 있어.');paint()}
+/* 힌트: 다음 한 걸음과 그 이유 */
+function hint(){if(done)return;snd();
+  const w=u.findIndex((v,i)=>v&&p.sol[i]===1);
+  if(w>=0){u[w]=0;hot=[];talk('pungdaze','이 칸 표시는 지웠어. 여긴 아직 모르는 곳이야.');paint([w]);P.hint++;return keep()}
+  const k=s.map((v,i)=>v||(u[i]?2:0));const d=E.step(p,k);if(!d||d.bad)return;P.hint++;
+  const g=d.g,yes=d.set.some(a=>a[1]===1),w1=g&&({row:'이 가로줄',col:'이 세로줄',owl:'부엉 할매 둘레',pung:'이 풍년이 옆'})[g.t];
+  hot=g?[...g.c.filter(j=>isBush(j)&&k[j]!==2),g.t==='row'?'r'+g.at:g.t==='col'?'c'+g.at:g.at]:[];
+  const T={full:g&&(g.k?`${w1}에선 다 찾았어. 남은 풀숲은 비었어.`:`숫자가 0이야. ${w1}엔 아무도 없어.`),
+    rest:g&&(g.t==='pung'?'이 풍년이 옆에 남은 풀숲은 한 곳뿐이야!':`${w1}에 남은 풀숲이 숨은 수랑 딱 맞아!`),
+    combo:g&&(yes?`${w1}에 숨는 방법을 다 따져 봐. 빨간 칸은 꼭 들어가!`:`${w1} 어디에 숨든 빨간 칸은 안 돼. 비었어.`),
+    no:'빨간 칸에 숨었다고 치면 다른 곳이 막혀. 여긴 비었어.',must:'빨간 칸이 비었다고 치면 다른 곳이 막혀. 여기야!',touch:'왕년이 바로 둘레엔 다른 왕년이가 없어.'};
+  const tg=d.set.filter(a=>yes?a[1]===1:1).map(a=>a[0]);if(!yes)tg.forEach(j=>{u[j]=1});
+  tone(700,1050,.2,.14);talk('pung',T[d.why]);paint(tg);keep()}
+function win(){done=1;const st=Math.max(1,3-P.miss),day=isDay();S.cur=null;
+  if(day)S.day[dkey()]=S.day[dkey()]||{t:Math.floor(P.t),miss:P.miss,hint:P.hint};
+  else{S.st[P.i]=Math.max(S.st[P.i]||0,st);S.lv=Math.max(S.lv,P.i+1)}save();
+  [523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.17,.35+i*.11));setTimeout(()=>{if(done)res(st,day)},1000)}
+const nxt=()=>open('lv',P.i+1);
+function sheet(h){$('sh').innerHTML=h;$('veil').hidden=false;$('sh').scrollTop=0;$('sh').querySelector('button')?.focus({preventScroll:true})}
+const on=(id,f)=>$(id)&&($(id).onclick=()=>{snd();f()});
+function res(st,day){const last=!day&&P.i>=SPEC.length-1;
+  sheet(`<h2>${day?'오늘의 왕년이, 다 찾았다!':last?'24단계를 모두 찾았어요!':'다 찾았다!'}</h2>${cat(last?'wreach':'whappy')}
+  <p class="ln">“${day?DWHY[(new Date().getDay()+6)%7]:WHY[P.i]}”</p><div class="rs">${stars(st)}<span>${mmss(P.t)}</span></div>
+  ${day?`<p id="cp"></p><button class="big" id="s-cp">친구한테 자랑하기</button><button class="big w" id="s-h">처음 화면</button>`
+  :last?`<button class="big" id="s-d">오늘의 한 판 하기</button><button class="big w" id="s-h">처음 화면</button>`
+  :`<button class="big" id="s-n">다음 단계</button><button class="big w" id="s-h">처음 화면</button>`}`);
+  if(day){const d=S.day[dkey()],t=`왕년이 어디 숨었니 ${dno()}번째 판\n${p.pung.length}마리 찾기 ${mmss(d.t)}, 꽝 ${d.miss}번, 힌트 ${d.hint}번\n나보다 빨리 찾을 수 있어?`;$('cp').textContent=t;
+    on('s-cp',async()=>{try{await navigator.clipboard.writeText(t);$('s-cp').textContent='복사했어요. 붙여넣기 하세요'}catch(e){$('s-cp').textContent='위 글을 길게 눌러 복사하세요'}})}
+  on('s-n',nxt);on('s-h',()=>{P=null;home()});on('s-d',day0)}
+function day0(){const d=S.day[dkey()];if(d&&!(S.cur?.k==='day'&&S.cur.d===dkey())){open('day',0);done=1;P.t=d.t;P.miss=d.miss;P.hint=d.hint;p.sol.forEach((v,i)=>{if(v===1)s[i]=1;else if(!s[i])s[i]=2});paint();S.cur=null;save();return res(Math.max(1,3-d.miss),1)}
+  open('day',0,S.cur?.k==='day'&&S.cur.d===dkey()?S.cur:null)}
+function list(){sheet(`<h2>단계 고르기</h2><div id="gl">${SPEC.map((_,i)=>`<button data-l="${i}" ${i>S.lv?'disabled':''} class="${i===S.lv?'n':''}">${i+1}<small>${S.st[i]?'★'.repeat(S.st[i]):''}</small></button>`).join('')}</div><button class="big w" id="s-x">닫기</button>`);
+  $('gl').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){snd();open('lv',+b.dataset.l)}};on('s-x',()=>$('veil').hidden=true)}
+function how(next){const B=(k='')=>`<span class="c ${k}">${BUSH}${X}<img class="cat w" src="img/wscare.webp" alt=""></span>`,G='<span class="c"></span>',W=`<span class="c">${cat('pung')}</span>`;
+  sheet(`<h2>왕년이 찾는 법</h2>
+  <div class="ru"><div class="mg">${G+B('m')+G+B('m')+W+B('f')+G+B('m')+G}</div><p>풍년이 한 마리마다 바로 옆 풀숲 <b>한 곳</b>에만 왕년이가 숨어요.</p></div>
+  <div class="ru"><div class="mg">${B('m')+B('m')+B('m')+B('m')+B('f')+B('m')+B('m')+B('m')+B('m')}</div><p>겁쟁이 왕년이끼리는 <b>대각선으로도</b> 붙지 않아요.</p></div>
+  <div class="ru"><p class="j" style="font-size:52px;text-align:center;line-height:1">2</p><p>줄 끝 숫자는 그 줄에 숨은 왕년이 수예요. 찍지 않아도 꼭 풀려요.</p></div>
+  <button class="big" id="s-x">${next?'찾으러 가기':'알겠어요'}</button>`);on('s-x',()=>{S.how=1;save();next?next():$('veil').hidden=true})}
+function mode(m){S.mode=m;$('m-call').setAttribute('aria-pressed',m==='call');$('m-mark').setAttribute('aria-pressed',m==='mark')}
+/* 입력: 부르기 모드는 톡(길게 누르면 표시), 표시 모드는 톡·문지르기 */
+let dn=null;const at=e=>{const c=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#bd [data-i]');return c?+c.dataset.i:-1};
+$('bd').onpointerdown=e=>{snd();const i=at(e);if(i<0||done)return;if(p.block[i]){peek(i);return}
+  if(S.mode==='mark'){dn={v:!u[i],paint:1};mark(i,dn.v)}else{dn={i};dn.lp=setTimeout(()=>{mark(i,!u[i]);buzz(15);dn=null},420)}};
+addEventListener('pointermove',e=>{if(!dn)return;const i=at(e);if(dn.paint){if(i>=0)mark(i,dn.v)}else if(i!==dn.i){clearTimeout(dn.lp);dn=null}});
+addEventListener('pointerup',e=>{if(!dn)return;const d=dn;dn=null;if(!d.paint){clearTimeout(d.lp);if(at(e)===d.i)call(d.i)}});
+addEventListener('pointercancel',()=>{if(dn)clearTimeout(dn.lp);dn=null});
+$('bd').onclick=e=>{if(e.detail)return;const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;p.block[i]?peek(i):S.mode==='mark'?mark(i,!u[i]):call(i)};
+$('bd').oncontextmenu=e=>e.preventDefault();
+const go=()=>{if(S.cur?.k==='lv')open('lv',S.cur.i,S.cur);else if(S.lv>=SPEC.length)list();else open('lv',S.lv)};
+on('b-go',()=>S.how?go():how(go));on('b-day',()=>S.how?day0():how(day0));on('b-list',list);on('b-how',()=>how());on('b-snd',()=>{S.snd=S.snd?0:1;save();home()});
+on('b-back',()=>{home();P=null});on('m-call',()=>{mode('call');save()});on('m-mark',()=>{mode('mark');save()});on('b-hint',hint);
+$('veil').onclick=e=>{if(e.target===$('veil')&&!done)$('veil').hidden=true};
+setInterval(()=>{const n=Date.now();if(P&&!done&&$('veil').hidden&&!document.hidden&&!$('play').hidden){P.t+=Math.min(1.5,(n-lastTick)/1000);$('tm').textContent=mmss(P.t);if((P.t|0)%5===0)keep()}lastTick=n},1000);
+window.claude?.hot?.snapshot?.(()=>{keep();return S});
+const boot=d=>{try{Object.assign(S,JSON.parse(localStorage.getItem('hide_v1')||'{}'))}catch(e){}if(d&&d.st)Object.assign(S,d);home()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
+}
+</script><script>/*PE_TRACK v1 (12-02): 익명 이용 통계 — 유입 경로·게임 시작/끝·광고 시청만. 이름·연락처·IP 저장 안 함.
+  ?src=yt 처럼 들어오면 유입 경로로 기록. ?me=1 로 한 번 열면 그 기기는 집계에서 빠짐. 자동화 브라우저도 빠짐. */
+(function () {
+  'use strict';
+  if (window.__PE) return;
+  var U = 'https://guwnuaeainixryxdxids.supabase.co/rest/v1/page_events',
+      K = 'sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
+  var off = false, q = location.search;
+  try { if (/[?&]me=1/.test(q)) localStorage.setItem('pe_me', '1'); off = localStorage.getItem('pe_me') === '1'; } catch (e) {}
+  var app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!/\.github\.io$/.test(location.hostname) && !app) off = true;
+  if (navigator.webdriver) off = true;
+  var TEST = /[?&]pe=test/.test(q); if (TEST) off = false;   // 점검용: 기록에 test 표시
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var vid = ls('pe_vid'), isNew = 0;
+  if (!vid) { vid = Math.random().toString(36).slice(2) + Date.now().toString(36); ls('pe_vid', vid); isNew = 1; }
+  // 유입 경로: ?src= / utm_source → 인앱 브라우저 표시 → referrer 호스트 → direct
+  var p = new URLSearchParams(q), ua = navigator.userAgent || '';
+  var src = (p.get('src') || p.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 40);
+  if (p.get('utm_campaign')) src = (src || 'utm') + ':' + p.get('utm_campaign').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 30);
+  if (!src) {
+    try { src = sessionStorage.getItem('pe_src') || ''; } catch (e) {}
+    if (!src) src = /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/i.test(ua) ? 'instagram' : /NAVER/.test(ua) ? 'naver' :
+      (function () { try { var h = new URL(document.referrer).hostname; return h === location.hostname ? 'internal' : h.replace(/^www\./, ''); } catch (e) { return 'direct'; } })();
+  }
+  try { sessionStorage.setItem('pe_src', src); } catch (e) {}
+  if (!ls('pe_src1')) ls('pe_src1', src);           // 처음 들어온 경로(첫 방문 기준)
+  if (!ls('pe_d1')) ls('pe_d1', String(Date.now()));
+  var m = location.pathname.match(/\/play\/([a-z]+)\//), G = m ? m[1] : 'hub';
+  var dsf = Math.floor((Date.now() - (+ls('pe_d1') || Date.now())) / 864e5); // 첫 방문 후 지난 날
+  function send(ev, meta) {
+    if (off) return;
+    meta = meta || {}; meta.g = meta.g || G; meta.d = dsf; if (app) meta.app = 1; if (TEST) meta.test = 1;
+    try {
+      fetch(U, { method: 'POST', keepalive: true,
+        headers: { apikey: K, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ site: 'pung', event: ev, vid: vid, src: src, mobile: /Mobi|Android|iPhone/i.test(ua), meta: meta }) }).catch(function () {});
+    } catch (e) {}
+  }
+  window.__PE = { send: send, src: src, vid: vid };
+  send('visit', { n: isNew, f: ls('pe_src1') });
+
+  // 판 시작·끝: 11개 게임 공통 랭킹 라이브러리(PungRank)에 붙임
+  // 판 시작이 잡히는 게임(풍년이의 모험)은 시작~끝 한 쌍만, 안 잡히는 게임은 3초 간격으로 한 판.
+  // 화면을 벗어날 때의 중간 저장은 판 끝으로 세지 않음(시작만 있고 끝이 없으면 '중간 이탈 판').
+  var t0 = 0, inRun = false, seenStart = false, lastEnd = 0;
+  function hookRank() {
+    var R = window.PungRank; if (!R || R.__pe) return !!R; R.__pe = 1;
+    var st = R.start, sb = R.submit;
+    if (st) R.start = function () { t0 = Date.now(); inRun = true; seenStart = true; send('start'); return st.apply(this, arguments); };
+    if (sb) R.submit = function (game, score, durMs) {
+      var now = Date.now();
+      if (!document.hidden && (seenStart ? inRun : now - lastEnd > 3000)) {
+        var dur = durMs != null ? durMs : (t0 ? now - t0 : null);
+        send('end', { s: Math.floor(+score || 0), dur: dur != null ? Math.round(dur / 1000) : null });
+        inRun = false; lastEnd = now;
+      }
+      return sb.apply(this, arguments);
+    };
+    return true;
+  }
+  // 광고(앱에서만 있음): 보상형·전면 결과 기록
+  function hookAds() {
+    var A = window.PA_ADS; if (!A || A.__pe) return; A.__pe = 1;
+    ['rewarded', 'interstitial'].forEach(function (k) {
+      var f = A[k]; if (typeof f !== 'function') return;
+      A[k] = function () {
+        var r = f.apply(this, arguments), kk = k === 'rewarded' ? 'rv' : 'is';
+        if (r && r.then) r.then(function (x) { send('ad', { k: kk, r: String(x == null ? 'ok' : x).slice(0, 10) }); }, function () { send('ad', { k: kk, r: 'err' }); });
+        else send('ad', { k: kk, r: 'ok' });
+        return r;
+      };
+    });
+  }
+  // 게임 목록·스토어 링크 클릭
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '';
+    var to = /play\.google\.com|apps\.apple\.com/.test(h) ? 'store' : (h.match(/^(?:\.\/|\/play\/)?([a-z]+)\/(?:\?|$)/) || [])[1];
+    if (to) send('click', { to: to });
+  }, true);
+  var tries = 0;
+  (function wait() { var ok = hookRank(); hookAds(); if ((!ok || !window.PA_ADS) && ++tries < 40) setTimeout(wait, 250); })();
+})();</script><!--/PE_TRACK--></body></html>
