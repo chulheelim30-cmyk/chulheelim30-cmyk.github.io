@@ -14,7 +14,7 @@
 /* 익명 이용 통계: 방문·실행·복사 횟수만 기록. 입력값·개인정보·IP는 저장하지 않음. ?me=1 로 열면 이 기기는 집계에서 빠짐 */
 (function(){var U="https://guwnuaeainixryxdxids.supabase.co/rest/v1/page_events",K="sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN",S="suji";
 var off=false;try{if(/[?&]me=1/.test(location.search))localStorage.setItem("pe_me","1");off=localStorage.getItem("pe_me")==="1";}catch(e){}
-if(!/\.github\.io$/.test(location.hostname))off=true;
+if(!/(\.github\.io|^suji\.pungnyeon\.kr)$/.test(location.hostname))off=true;
 var vid;try{vid=localStorage.getItem("pe_vid");if(!vid){vid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("pe_vid",vid);}}catch(e){vid=null}
 var ua=navigator.userAgent||"",src=/KAKAOTALK/i.test(ua)?"kakao":/NAVER/.test(ua)?"naver":/Instagram/.test(ua)?"instagram":(document.referrer?(function(){try{return new URL(document.referrer).hostname}catch(e){return "ref"}})():"direct");
 window.peTrack=function(ev,meta){if(off)return;try{fetch(U,{method:"POST",keepalive:true,headers:{"apikey":K,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({site:S,event:ev,vid:vid,src:src,mobile:/Mobi|Android|iPhone/.test(ua),meta:meta||null})}).catch(function(){});}catch(e){}};
