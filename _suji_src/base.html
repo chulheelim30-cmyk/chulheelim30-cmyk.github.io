@@ -2543,6 +2543,7 @@ const lsAddr = a => String(a).split(/\s+/).reduce((r, w) => {
   return r;
 }, []).join(' ');
 function lsTidy(rows) {
+  rows.forEach(r => { if (/\s산$/.test(r.addr) && /^\d/.test(r.jibun)) { r.addr = r.addr.replace(/\s산$/, ''); r.jibun = '산 ' + r.jibun; } });
   rows.forEach(r => { if (r.ocr) r.addr = lsAddr(r.addr.replace(/^\d*[\s、。.,ㆍ·]+(?=[가-힣])/, '')); });
   // 지도·사진 글자를 필지로 잘못 읽은 줄 빼기: 다른 줄에는 행정구역 이름이 있는데 이 줄만 없는 경우
   const place = r => /[가-힣](시|군|구|읍|면|동|리|가|로)(\s|$)/.test(r.addr);
@@ -2872,13 +2873,18 @@ async function lsPdf(file, onP) {
       let end = null;
       l.a.sort((a, b) => a.x - b.x).forEach(t => {
         const gap = end === null ? 1e9 : t.x - end;
-        if (gap > t.h * 0.9) cells.push(t.s); else cells[cells.length - 1] += (gap > t.h * 0.2 ? ' ' : '') + t.s;
+        if (gap > t.h * 0.6) cells.push(t.s); else cells[cells.length - 1] += (gap > t.h * 0.2 ? ' ' : '') + t.s;
         end = t.x + t.w;
       });
       lines.push(cells.map(t => ({ t: t.replace(/\s+/g, ' ').trim(), c: 100 })));
     });
   }
-  const r = lsParseLines(lines);
+  // 칸 간격이 좁은 표는 지번·면적이 한 칸으로 붙을 수 있어, 띄어쓰기로 나눈 결과와 견줘 필지가 더 많이 읽힌 쪽을 쓴다
+  const rc = lsParseLines(lines), rt = lsParseText(lines.map(l => l.map(x => x.t).join('  ')).join('\n'));
+  const r = rt.rows.length > rc.rows.length ? rt : rc;
+  // 지번과 ㎡가 함께 있는 줄 수보다 적게 읽었으면 빠진 줄로 알린다
+  const like = lines.filter(l => /[동리가로]\s*(산\s?)?\d+.*\d\s*(㎡|m²)/.test(l.map(x => x.t).join(' '))).length;
+  if (r.rows.length) r.missed = Math.max(r.missed, like - r.rows.length);
   if (r.rows.length || chars > 200 * n) return { ...r, pages: doc.numPages, eng: 'pdf' };
   const out = { rows: [], totals: null, site: r.site, missed: 0, pages: doc.numPages, eng: 'ocr' };
   for (let i = 1; i <= n; i++) {
@@ -3184,7 +3190,7 @@ function LandSheet({ f, setF }) {
         chip(nBad === 0, nBad === 0 ? '필지별 용도 합 = 계' : `확인 필요 ${nBad}필지(빨간 줄)`),
         nFlag > 0 && chip(false, `흐릿하게 읽힌 칸 ${nFlag}필지(주황 칸)`),
         site > 0 && Math.abs(site - sumI) <= site * 0.005 && chip(true, `문서의 대지면적 ${fmt(site)}㎡와 일치`),
-        missed > 0 && chip(false, `지번을 못 읽은 줄 ${missed}개`),
+        missed > 0 && chip(false, `못 읽은 줄 ${missed}개 — 원본과 필지 수를 맞춰 보세요`),
         !totals && React.createElement("span", { style: { fontSize: 11, color: '#9AA3AF' } }, "표의 합계 줄이 없어 합계 대조는 못 했습니다")),
       site > 0 && Math.abs(site - sumI) > site * 0.005 && React.createElement("p", { style: { fontSize: 12, color: '#FCA5A5', fontWeight: 700 } }, `문서에 적힌 대지면적은 ${fmt(site)}㎡인데 필지 합계는 ${fmt(sumI)}㎡로 ${fmt(Math.abs(site - sumI))}㎡(${Math.round(Math.abs(site - sumI) / 3.3058).toLocaleString('ko-KR')}평) ${site > sumI ? '모자랍니다. 표에서 빠진 필지가 없는지' : '많습니다. 두 번 들어간 필지가 없는지'} 확인해 주세요.`),
       (totI === false || nBad || nFlag) ? React.createElement("p", { style: { fontSize: 11, color: '#FCD34D' } }, "빨간 줄·주황 칸을 원본과 비교해 고쳐 주세요. 고칠 때마다 합계가 다시 맞춰집니다. 합계가 맞으면 모두 초록으로 바뀝니다.") : null,
