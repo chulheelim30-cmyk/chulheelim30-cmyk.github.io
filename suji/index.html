@@ -3138,6 +3138,35 @@ async function lsShrink(file) {
     return file;
   }
 }
+// PC에 앱처럼 설치 (2026-12-30): 크롬·엣지는 버튼 한 번, 설치창을 못 띄우는 브라우저는 방법을 안내. 폰·안드로이드 앱·이미 설치해 연 창에서는 숨김
+let pcPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pcPrompt = e; window.dispatchEvent(new Event('sj-pc')); });
+window.addEventListener('appinstalled', () => { pcPrompt = null; window.dispatchEvent(new Event('sj-pc-done')); });
+function PcInstall() {
+  const inApp = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches;
+  const [hide, setHide] = useState(() => !!sjNative() || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || inApp());
+  const [help, setHelp] = useState(false);
+  useEffect(() => {
+    const done = () => setHide(true);
+    window.addEventListener('sj-pc-done', done);
+    return () => window.removeEventListener('sj-pc-done', done);
+  }, []);
+  if (hide) return null;
+  const run = async () => {
+    window.peTrack && window.peTrack('pc_install');
+    if (!pcPrompt) return setHelp(h => !h);
+    const e = pcPrompt; pcPrompt = null;
+    try { await e.prompt(); await e.userChoice; } catch { setHelp(true); }
+  };
+  const edge = /Edg\//.test(navigator.userAgent), chrome = !edge && /Chrome\//.test(navigator.userAgent);
+  return React.createElement("div", { style: { marginLeft: 'auto', position: 'relative' } },
+    React.createElement("button", { onClick: run, "aria-expanded": help, style: { fontSize: 12, fontWeight: 800, padding: '6px 12px', borderRadius: 999, border: 0, background: '#10B981', color: '#0E1116', cursor: 'pointer', whiteSpace: 'nowrap' } }, "PC에 설치하기"),
+    help && ReactDOM.createPortal(React.createElement("div", { role: "dialog", "aria-label": "PC에 설치하는 방법", style: { position: 'fixed', right: 16, top: 66, width: 300, maxWidth: 'calc(100vw - 32px)', zIndex: 9999, background: '#13171D', border: '1px solid #2E3541', borderRadius: 12, padding: 14, fontSize: 13, lineHeight: 1.6, color: '#E8EAED', boxShadow: '0 12px 32px rgba(0,0,0,.5)' } },
+      React.createElement("p", { style: { margin: '0 0 6px', fontWeight: 800 } }, "브라우저 메뉴에서 설치해 주세요"),
+      React.createElement("p", { style: { margin: 0, color: '#B0B7C1' } }, edge ? "오른쪽 위 ⋯ → 앱 → 이 사이트를 앱으로 설치" : chrome ? "주소창 오른쪽 설치 아이콘, 또는 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치" : "크롬이나 엣지에서 이 주소를 열면 설치할 수 있어요."),
+      React.createElement("p", { style: { margin: '6px 0 0', fontSize: 11, color: '#7C8592' } }, "이미 설치했다면 바탕화면이나 시작 메뉴의 SuziQ로 여세요."),
+      React.createElement("button", { onClick: () => setHelp(false), style: { marginTop: 10, width: '100%', padding: '8px 0', borderRadius: 8, border: 0, background: '#2E3541', color: '#E8EAED', fontWeight: 700, cursor: 'pointer' } }, "닫기")), document.body));
+}
 function LandSheet({ f, setF }) {
   const [open, setOpen] = useState(false);
   const [sampler, setSampler] = useState(null);
@@ -4431,7 +4460,7 @@ function App() {
     onClick: sujiOwnerTap,
     className: "text-base sm:text-lg font-bold leading-tight",
     style: { fontSize: 18, letterSpacing: '-0.02em' }
-  }, "Suzi", React.createElement("span", { style: { color: "#10B981" } }, "Q")))), React.createElement(SjAuth, { owner: usage.owner }), usage.owner ? /*#__PURE__*/React.createElement("button", {
+  }, "Suzi", React.createElement("span", { style: { color: "#10B981" } }, "Q")))), React.createElement(SjAuth, { owner: usage.owner }), React.createElement(PcInstall), usage.owner ? /*#__PURE__*/React.createElement("button", {
     onClick: () => setAdmin(!admin),
     className: `px-2 py-1 rounded ${admin ? 'bg-amber-500' : 'bg-slate-700'}`,
     style: { fontSize: 11, fontWeight: 700, color: admin ? '#1A1300' : '#E8EAED' }
