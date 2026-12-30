@@ -2498,7 +2498,8 @@ function sjReportWin(f) {
   tip.style.cssText = 'display:none;margin:0;padding:0 12px 10px;background:#09130F;color:#B8C9C1;font:13px/1.5 sans-serif';
   const fr = document.createElement('iframe');
   fr.title = '사업성 검토 보고서'; fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff';
-  const app = sjApp(), inapp = sjInApp();
+  // 예전 앱(1.0.0)은 PDF 보내기 기능이 없어, 입력값을 들고 폰 브라우저로 이어서 연다
+  const app = sjApp(), inapp = sjInApp(), br = sjNative() && sjNative().Plugins && sjNative().Plugins.Browser, old = !!sjNative() && !sjAppHas('sharePdf');
   let html = '', done = false, file = null, live = true;
   const close = () => { live = false; box.remove(); window.sjRepClose = null; };
   window.sjRepClose = close; // 폰 뒤로가기를 누르면 보고서만 닫힘(아래 '뒤로가기' 스크립트가 부름)
@@ -2510,7 +2511,8 @@ function sjReportWin(f) {
     if (snd.disabled) return;
     window.peTrack && window.peTrack('share');
     if (inapp) return out();
-    if (app && sjAppHas('sharePdf')) {
+    if (old) return br.open({ url: SJ_HOME + '#s=' + sjPack(f) + '&go=report' }).catch(() => window.alert('폰 브라우저를 열지 못했어요. PDF 저장으로 저장한 뒤 카톡에서 파일로 보내 주세요.'));
+    if (app) {
       snd.disabled = true; snd.textContent = 'PDF 만드는 중…';
       try { await app.sharePdf({ html, name }); } catch { window.alert("보고서 파일을 보내지 못했어요. 'PDF 저장'으로 저장한 뒤 카톡에서 파일로 보내 주세요."); }
       snd.disabled = false; snd.textContent = '카톡으로 PDF 보내기'; return;
@@ -2533,13 +2535,14 @@ function sjReportWin(f) {
       done = /class="bar"/.test(h);
       html = h;
       const show = done;
-      snd.style.display = show && !(app && !sjAppHas('sharePdf')) ? '' : 'none'; pdf.style.display = show ? '' : 'none';
+      snd.style.display = show && !(old && !br) ? '' : 'none'; pdf.style.display = show ? '' : 'none';
       // srcdoc은 방문 기록이 쌓여 뒤로가기가 꼬이므로 직접 쓴다. 화면 안 인쇄 버튼은 위쪽 버튼으로 대신한다
       const d = fr.contentDocument;
       d.open(); d.write(done ? h.replace('</head>', '<style>.bar{display:none}</style></head>') : h); d.close();
       if (!done) return;
       if (inapp) return say('이 화면에서는 파일을 보낼 수 없어, 버튼을 누르면 크롬으로 이어서 엽니다. 입력값은 그대로 넘어가요.');
-      if (app) return;
+      if (old && br) say('버튼을 누르면 폰 브라우저에서 보고서가 다시 열려요. 거기서 한 번 더 누르면 카톡으로 보낼 수 있어요.');
+      if (app || old) return;
       // 보내기 창은 누른 즉시 열어야 해서 파일을 미리 만들어 둔다
       snd.disabled = true; snd.textContent = 'PDF 준비 중…'; snd.style.opacity = .6;
       sjReportPdf(h).then(b => { file = b; }, () => { file = null; }).then(() => {
