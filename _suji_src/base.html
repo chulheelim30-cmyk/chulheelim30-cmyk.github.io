@@ -1079,6 +1079,35 @@ const CITIES = [{
   },
   note: '2종일반은 정비사업 공동주택 250%. 상업지역 주거복합은 주거비율별 별표 24. 공업지역 산업단지 내 공장은 50%p 높음.'
 }, {
+  id: 'namyangju',
+  n: '경기 남양주시',
+  reg: 'metro',
+  hug: 'gyeonggi',
+  ord: '남양주시 도시계획 조례 제47조(2025.12.29 시행)',
+  far: {
+    g1: 200,
+    g2: 250,
+    g3: 300,
+    sr: 500,
+    ncom: 900,
+    gcom: 900,
+    ccom: 1500,
+    si: 400,
+    gi: 350,
+    pm: 100,
+    gb: 80,
+    gp: 100,
+    gn: 100,
+    mb: 60,
+    mp: 80,
+    ag: 60,
+    ne: 60
+  },
+  // 같은 조 제3·4항(2024.10.2 신설): 주거용(공동주택·준주택·생활숙박, 부대시설 포함) 부분의 상한
+  resFar: { sr: 300, ncom: 400, gcom: 400, ccom: 400 },
+  resSrc: '남양주시 도시계획 조례 제47조 제3·4항(주거용 부분 상한)',
+  note: '2024.10.2부터 주거용 부분은 준주거 300%, 상업지역 400% 이하(심의로 완화 가능). 그 전에 받은 건축허가는 허가 규모가 다를 수 있으니 유효한지 시청에 확인하세요. 준공업 아파트는 300%.'
+}, {
   id: 'local',
   n: '그 밖의 지방 (조례 확인)',
   reg: 'local',
@@ -1250,6 +1279,8 @@ const PERIODS = [{
   id: 'yoy',
   n: '1년(착공~현재 가정)'
 }];
+// 주거용(공동주택·준주택·생활숙박시설)으로 보는 상품
+const RES_USE = ['apt', 'mixed', 'dosi', 'villa', 'dagagu', 'officetel', 'saengsuk', 'jitaek', 'rent', 'lh'];
 const zoneOf = x => ZONES.find(z => z.id === x.zone);
 function farInfo(x) {
   const z = zoneOf(x),
@@ -1266,6 +1297,12 @@ function farInfo(x) {
   };
   let v = c.far?.[x.zone];
   if (v && c.g2Big && x.zone === 'g2' && x.sitePy * 3.3058 > 1000) v = c.g2Big;
+  // 주거용 부분 상한이 따로 있는 조례: 상한 ÷ 주거 비율 = 전체 용적률 (2026-12-30)
+  const rc = c.resFar?.[x.zone], rp = PRODUCTS.find(q => q.id === x.product);
+  if (v && rc && rp && RES_USE.includes(rp.id)) {
+    const t = Math.floor(rc / (1 - (rp.retailShare || 0)));
+    if (t < v) return { far: t, src: `${c.resSrc} ${rc}%${rp.retailShare > 0 ? ` + 상가 ${Math.round(rp.retailShare * 100)}%` : ''}`, ok: true };
+  }
   if (v) return {
     far: v,
     src: c.ord,
@@ -1278,6 +1315,10 @@ function farInfo(x) {
   };
 }
 const farOf = x => farInfo(x).far;
+// 설계·연면적을 직접 넣으면 실제 규모의 용적률(지상 연면적 ÷ 대지)을 보여 준다. 현행 조례를 넘으면 예전 허가 규모일 수 있음 (2026-12-30)
+const farReal = (x, sc) => (sc.arch || x.gfaManual > 0) && sc.net > 0 ? Math.round(sc.above / sc.net * 100) : 0;
+const farOver = (x, sc) => { const r = farReal(x, sc); return r > farOf(x) * 1.1 ? r : 0; };
+const farTxt = (x, sc) => { const r = farReal(x, sc); return r ? `용적률 약 ${r}%(지상 연면적 기준, 조례 ${Math.round(farOf(x))}%)` : `용적률 ${Math.round(sc.far)}%`; };
 // [공공] 공급면적 ÷ 지상 연면적: LH 모집공고 4곳(진접2 A-7, 과천주암 C1, 왕숙2 A-3, 고양장항 S-1)의 공급 ÷ (공급+기타공용) 90.5~93.3%, 중앙 약 92%.
 // 기타공용을 모두 지상으로 본 값이라 실제보다 약간 낮게(보수적으로) 잡힘. 2026-11-19 98%→92%
 const SUPPLY_RES = 0.92;
@@ -1871,6 +1912,7 @@ function UpdateNote({ go }) {
       vwOn() && row("[공공] 지번 반영 시 입력한 토지비를 주변 토지 실거래(국토교통부, 시군구×용도지역 중앙값)와 비교해 차이(%)를 참고로 표시", 'cost', '1.사업개요'),
       vwOn() && row("[공공] 지번 반영 시 아파트·주상복합 분양가를 그 시군구 최근 24개월 실제 분양가(청약홈, 69개 시군구)와 비교·땅값 거꾸로 계산 기본값으로 사용", 'cost', '1.사업개요'),
       row("[공공] HUG 지역 평균 분양가 최신 공표값(서울 6,287만원/평 등)으로 갱신", 'pf', '2.사업수지'),
+      row("[공공] 경기 남양주시 조례 용적률 원문 추가(상업지역 주거용 부분 400% 상한 포함)", 'rule', '5.조례'),
       row("[공공] 인천광역시·경기 용인시 조례 용적률 원문 추가", 'rule', '5.조례'),
       row("모든 기본값에 출처 등급 표시: [공공] 공공통계·법령 [실사업] 실제 수지표 [추정] 직접 확인 권장", 'faq', 'FAQ')));
 }
@@ -1955,6 +1997,7 @@ function cityFromAddr(a) {
   if (/^세종/.test(a)) return 'sejong';
   if (/^인천/.test(a)) return 'incheon';
   if (/^경기\S*\s+용인/.test(a)) return 'yongin';
+  if (/^경기\S*\s+남양주/.test(a)) return 'namyangju';
   if (/^경기/.test(a)) return 'gyeonggi';
   return 'local';
 }
@@ -2117,10 +2160,14 @@ const JimokBox = ({ f }) => {
     by['?'] && React.createElement("p", { style: { color: '#FCA5A5', fontSize: 10, marginTop: 2 } }, "지목을 모르는 필지가 있어요. 토지조서 확인 화면에서 지목을 채우면 부담금이 계산됩니다."));
 };
 // ── 규모·단가 경고 (2026-11-19, 보수적 판단): 숫자는 바꾸지 않고, 이익이 부풀려질 수 있는 조건을 알림 ──
+const overMsg = (f, sc) => { const ov = farOver(f, sc); return ov ? `넣은 규모는 용적률 약 ${ov.toLocaleString('ko-KR')}%로, 지금 적용되는 ${Math.round(farOf(f)).toLocaleString('ko-KR')}%(${farInfo(f).src})를 넘어요. 예전 조례로 받은 허가라면 그 허가가 살아 있을 때만 이 규모로 지을 수 있어요. 건축허가는 받은 날부터 2년(연장 1년) 안에 착공하지 않으면 취소 대상이니(건축법 제11조 제7항) 허가일·착공신고·연장 여부를 먼저 확인하세요.` : ''; };
+const OverWarn = ({ f, sc }) => { const m = overMsg(f, sc); return m ? React.createElement("p", { style: { fontSize: 12, lineHeight: 1.6, color: '#FDE68A', background: 'rgba(250,204,21,.07)', border: '1px solid rgba(250,204,21,.35)', borderRadius: 10, padding: 10, marginTop: 8 } }, '⚠ ', m) : null; };
 const ScaleWarn = ({ f }) => {
   if (!(f.sitePy > 0)) return null;
   const sc = scale(f), ws = [];
   const zn = zoneOf(f);
+  const om = overMsg(f, sc);
+  if (om) ws.push(om);
   if (zn && zn.note) ws.push(zn.note + (zn.ok.includes(f.product) ? '' : ` 지금 고른 상품(${sc.p.name})은 이 용도지역에 지을 수 없어요.`));
   const py = v => Math.round(v).toLocaleString('ko-KR');
   if (!sc.arch && !f.gfaManual && f.sitePy < 300 && sc.far >= 300) ws.push(`대지 ${py(f.sitePy)}평에 용적률 ${py(sc.far)}%(조례·법정 상한)를 그대로 적용했어요. 작은 땅은 주차·코어·대지 모양·가로구역별 높이·지구단위계획 때문에 실제 연면적이 크게 줄 수 있어 이익이 부풀려질 수 있습니다. 가설계 건축개요를 넣거나, 토지이음에서 지구단위계획(기준·허용 용적률)을 확인하세요.`);
@@ -2149,17 +2196,81 @@ const archParse = (t, res = true) => {
   }
   if (!o.archAboveM2 && o.archBsmtM2 && tot > o.archBsmtM2) o.archAboveM2 = Math.round((tot - o.archBsmtM2) * 100) / 100;
   if (!o.archBsmtM2 && o.archAboveM2 && tot > o.archAboveM2) o.archBsmtM2 = Math.round((tot - o.archAboveM2) * 100) / 100;
-  if (!o.archAboveM2 && far) o.archAboveM2 = far; // 지상 연면적이 없으면 용적률 산정 연면적으로
   o.archFloorsDn = g(/지하\s*(\d{1,2})\s*[층춤총촉]/);
   o.archFloorsUp = g(/지상\s*(\d{1,3})\s*[층춤총촉]/);
   const hh = g(/([\d,]+)\s*\(?\s*세대(?!별)/), rm = g(/([\d,]+)\s*(?:호실|실)(?![가-힣])/);
   o.archUnits = res ? hh || rm : rm || hh; // 주거상품은 세대, 그 밖은 호실 우선
   o.archParking = g(/주\s*차[^\d\n]{0,15}([\d,]+)\s*대/) || g(/([\d,]+)\s*대\s*이상\s*설/);
-  o.archRetailM2 = g(new RegExp('근(?:린)?\\s*(?:생활\\s*시설|생)[^\\d\\n]{0,15}' + N));
+  // 상가: 용적률 계산 줄(…÷…=…%)과 주차 줄은 면적이 아니다. 전용·공용이 나란한 표면 둘을 더한 분양면적으로 (2026-12-30)
+  for (const l of s.split('\n')) {
+    const m = l.match(new RegExp('근(?:린)?\\s*(?:생[활황]\\s*시설|생)[^\\d\\n]{0,15}' + N));
+    if (!m || /[÷=]|㎡\s*\+|\d\s*대/.test(l)) continue;
+    const n = [...l.slice(m.index).matchAll(/(\d[\d,]*\.\d{1,2})\s*㎡/g)].map(q => num(q[1]));
+    if (n.length < 3) o.archRetailM2 = num(m[1]); else if (res && n[1] < n[0] * 1.5) o.archRetailM2 = Math.round((n[0] + n[1]) * 100) / 100;
+    if (o.archRetailM2) break;
+  }
   o.archSaleM2 = g(new RegExp('(?:공급|계약|분양)\\s*면적\\s*(?:합계|계)?[^\\d\\n]{0,12}' + N));
+  archTable(s, o, res);
+  if (!o.archAboveM2 && far) o.archAboveM2 = far; // 지상 연면적이 없으면 용적률 산정 연면적으로
   Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; });
   return o;
 };
+// 스캔 개요표는 '지상층'·'합계' 같은 이름칸을 자주 놓친다. 숫자끼리 맞는지로 빈 칸을 채운다 (2026-12-30)
+function archTable(s, o, res) {
+  const near = (a, b, t) => Math.abs(a - b) <= (t || 1.5), r2 = v => Math.round(v * 100) / 100;
+  const nums = l => [...l.matchAll(/\d[\d,]*\.\d{1,2}(?!\d)/g)].map(m => parseFloat(m[0].replace(/,/g, '')));
+  // "1,000.00㎡ (302.50평)"처럼 ㎡÷3.3058=평이 맞는 값만 모아 지하+지상=합계를 찾는다
+  if (!o.archAboveM2 || !o.archBsmtM2) {
+    const L = [];
+    for (const m of s.matchAll(/(\d[\d,]*\.\d{2})\s*㎡?[^\d\n]{0,4}(\d[\d,]*\.\d{1,2})/g)) {
+      const a = parseFloat(m[1].replace(/,/g, '')), b = parseFloat(m[2].replace(/,/g, ''));
+      if (a > 100 && near(a / 3.3058, b, Math.max(0.6, b * 0.0003))) L.push({ v: a, pre: s.slice(Math.max(0, m.index - 14), m.index) });
+    }
+    let hit = null;
+    for (const c of L) for (const a of L) for (const b of L) if (!hit && a !== b && L.indexOf(a) < L.indexOf(b) && c !== a && c !== b && near(a.v + b.v, c.v)) hit = [a, b];
+    const far = L.find(q => /산정|용적/.test(q.pre)), top = Math.max(0, ...L.map(q => q.v));
+    // 지상층 줄을 통째로 놓쳤으면: 가장 큰 값(합계) − 지하 ≥ 용적률 산정용 연면적인 짝으로 되짚는다
+    if (!hit && far && top > far.v * 1.1) {
+      const c = L.filter(q => q !== far && q.v < top && top - q.v >= far.v - 1 && top - q.v <= far.v * 1.3).sort((a, b) => b.v - a.v)[0];
+      if (c) { o.archBsmtM2 = o.archBsmtM2 || c.v; o.archAboveM2 = o.archAboveM2 && !near(o.archAboveM2, far.v) ? o.archAboveM2 : r2(top - c.v); }
+    }
+    if (hit) {
+      const swap = /지상/.test(hit[0].pre) || /지하/.test(hit[1].pre) || (!/지하/.test(hit[0].pre) && far && far.v <= hit[0].v + 1 && far.v > hit[1].v);
+      o.archBsmtM2 = swap ? hit[1].v : hit[0].v; o.archAboveM2 = swap ? hit[0].v : hit[1].v;
+    }
+  }
+  // 용도별 면적표 "공동주택 전용 공용 … 합계": 마지막 = 앞의 합인 줄만 믿는다. 공급 = 전용 + 공용, 계약 = 합계
+  const row = re => {
+    for (const l of s.split('\n')) {
+      const m = l.match(re);
+      if (!m) continue;
+      const n = nums(l.slice(m.index + m[0].length));
+      let sum = n[0] || 0;
+      for (let i = 1; i < n.length; i++) {
+        if (i >= 3 && near(n[i], sum)) return { sup: r2(n[0] + n[1]), con: n[i] };
+        sum += n[i];
+      }
+    }
+    return null;
+  };
+  if (/전\s*용\s*면\s*적/.test(s)) {
+    const h = row(/공\s*[동돔돋]\s*주\s*택|아파트|오피스텔|업무시설/), g = row(/근\s*린\s*생\s*[활황]\s*시\s*설|근생|판매시설/);
+    if (h) o.archSaleM2 = res ? h.sup : h.con;
+    if (g) o.archRetailM2 = res ? g.sup : g.con;
+  }
+  // 이름칸을 놓친 용도별 면적표: 합이 맞는 줄(주 용도)과 '전체 연면적 − 주 용도'로 끝나는 줄(상가)을 숫자로 짝짓는다
+  const tot = (o.archAboveM2 || 0) + (o.archBsmtM2 || 0);
+  if (!o.archSaleM2 && o.archAboveM2 && o.archBsmtM2) {
+    const R = s.split('\n').map(nums).filter(n => n.length >= 4);
+    const ver = R.map(n => { let sum = n[0]; for (let i = 1; i < n.length; i++) { if (i >= 3 && near(n[i], sum)) return { sup: r2(n[0] + n[1]), con: n[i] }; sum += n[i]; } return null; }).filter(Boolean);
+    const h = ver.filter(v => v.con > tot * 0.5 && v.con < tot * 0.995).sort((a, b) => b.con - a.con)[0];
+    const rest = h ? r2(tot - h.con) : 0;
+    const g = h && R.map(n => { const i = n.findIndex((v, k) => k >= 2 && near(v, rest)); if (i < 0) return null; const p = n.slice(0, i), sm = p.reduce((a, b) => a + b, 0); return near(sm, rest) ? r2(p[0] + p[1]) : rest - sm > p[0] ? r2(rest - sm + p[0]) : null; }).find(v => v);
+    if (h && g) { o.archSaleM2 = res ? h.sup : h.con; if (!o.archRetailM2) o.archRetailM2 = res ? g : rest; }
+  }
+  const pk = [...s.matchAll(/(\d[\d,]*)\s*대\s*\(\s*설치/g)];
+  if (pk.length) o.archParking = Math.max(...pk.map(m => parseFloat(m[1].replace(/,/g, ''))));
+}
 // ── 로그인 (2026-11-23 준비, 미공개): 카카오·구글·이메일 인증번호. 가입일 기준 14일 무료(suji_profiles.trial_until)
 // 개인정보처리방침 개정(회원 정보 항목 추가) 시행 전까지는 SJ_LOGIN_ON=false → 관리자 또는 주소에 ?login=1 일 때만 보임
 const SJ_LOGIN_ON = false;
@@ -2566,6 +2677,7 @@ const ArchBox = ({ f, setF }) => {
         !sc.whole && React.createElement("div", null, `분양면적 ${py(sc.mainPy)}평${sc.retailPy > 0 ? ` + 근생 ${py(sc.retailPy)}평` : ''}`, tag(sc.archSale)),
         React.createElement("div", null, `${p.res ? '세대' : '호실'} ${py(sc.units)}`, tag(f.archUnits > 0)),
         f.archParking > 0 && sc.gfa > sc.above && React.createElement("div", { style: { color: '#9AA3AF' } }, `지하 연면적 ÷ 주차대수 = 대당 ${(((sc.gfa - sc.above) * 3.3058) / f.archParking).toFixed(1)}㎡ (참고)`),
+        React.createElement(OverWarn, { f, sc }),
         (f.archFloorsUp > 0 || f.archFloorsDn > 0) && React.createElement("div", { style: { color: '#9AA3AF' } }, `지하 ${f.archFloorsDn || 0}층 / 지상 ${f.archFloorsUp || 0}층 (참고 · 계산에는 아직 쓰지 않음)`))));
 };
 // ── 토지조서 → 필지 일괄 입력 (사진: 무료 OCR, 붙여넣기: 엑셀 표) ──
@@ -2775,7 +2887,17 @@ function lsParseLines(lines0) {
     const t = l.map(x => x.t).join('').replace(/\s/g, '');
     if (/용도지역/.test(t)) Object.keys(ZONE_BY_NAME).forEach(n => { if (t.includes(n)) zs.add(ZONE_BY_NAME[n]); });
   });
-  return { rows: lsTidy(rows), totals, site, missed, zone: zs.size === 1 ? [...zs][0] : '' };
+  // 매각안내문: '매각금액 ○○억원', '허가대지면적 ○○㎡' (한 가지 값으로만 적혀 있을 때) (2026-12-30)
+  const ps = new Set(), pm = new Set();
+  lines0.forEach(l => {
+    const t = l.map(x => x.t).join(' ').replace(/(\d)\s+(?=[\d,.억만])/g, '$1');
+    const a = t.match(/(?:매각|매매|매도|매입|희망|토지)\s*(?:희망\s*)?(?:금액|가격|대금|가|비)\s*[:：]?\s*(?:총|약|일금)?\s*([\d,]+(?:\.\d+)?)\s*억\s*(?:([\d,]+)\s*만)?/);
+    if (a) ps.add(Math.round((lsNum(a[1]) + (a[2] ? lsNum(a[2]) / 1e4 : 0)) * 100) / 100);
+    const b = t.match(/허가\s*대지\s*면적\s*[:：]?\s*([\d,]+(?:\.\d+)?)\s*(?:㎡|m)/);
+    if (b) pm.add(lsNum(b[1]));
+  });
+  const one = q => q.size === 1 && [...q][0] > 0 ? [...q][0] : 0;
+  return { rows: lsTidy(rows), totals, site, missed, zone: zs.size === 1 ? [...zs][0] : '', price: one(ps), permit: one(pm) };
 }
 function lsParseText(txt) {
   const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -2936,6 +3058,8 @@ async function lsTesseract(img, onP) {
       out.totals = r.totals || out.totals;
       out.site = r.site || out.site;
       out.zone = r.zone || out.zone;
+      out.price = r.price || out.price;
+      out.permit = r.permit || out.permit;
       out.missed += r.missed;
     }
   } finally {
@@ -3021,13 +3145,13 @@ async function lsPdf(file, onP) {
   const like = lines.filter(l => /[동리가로]\s*(산\s?)?\d+.*\d\s*(㎡|m²)/.test(l.map(x => x.t).join(' '))).length;
   if (r.rows.length) r.missed = Math.max(r.missed, like - r.rows.length);
   if (r.rows.length || chars > 200 * n) return { ...r, pages: doc.numPages, eng: 'pdf' };
-  const out = { rows: [], totals: null, site: r.site, zone: r.zone, missed: 0, pages: doc.numPages, eng: 'ocr' };
+  const out = { rows: [], totals: null, site: r.site, zone: r.zone, price: r.price, permit: r.permit, missed: 0, pages: doc.numPages, eng: 'ocr' };
   for (let i = 1; i <= n; i++) {
     const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2.5 });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     const q = await lsTesseract(c, t => onP(`스캔 PDF ${i}/${n}쪽 · ${t}`));
-    out.rows.push(...q.rows); out.totals = q.totals || out.totals; out.site = q.site || out.site; out.zone = q.zone || out.zone; out.missed += q.missed;
+    out.rows.push(...q.rows); out.totals = q.totals || out.totals; out.site = q.site || out.site; out.zone = q.zone || out.zone; out.price = q.price || out.price; out.permit = q.permit || out.permit; out.missed += q.missed;
   }
   out.rows = lsTidy(out.rows);
   return out;
@@ -3037,38 +3161,100 @@ async function archOcr(img, onP) {
   const r = await lsTessWorker.recognize(await lsPrep(img));
   return r.data.text || '';
 }
+// 표가 있는 그림: 선을 지우고 흩어진 글자 방식으로 읽은 뒤, 같은 높이의 글자를 한 줄로 다시 묶는다 (2026-12-30)
+async function archSheet(c, onP) {
+  await lsTessReady(onP);
+  lsDeline(c);
+  await lsTessWorker.setParameters({ tessedit_pageseg_mode: '11' });
+  try {
+    const { data } = await lsTessWorker.recognize(c, {}, { blocks: true, text: true });
+    const ws = [];
+    (data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => l.words.forEach(w => { if (w.text.trim()) ws.push({ t: w.text, x: w.bbox.x0, x1: w.bbox.x1, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }); }))));
+    if (!ws.length) return data.text || '';
+    const mh = ws.map(w => w.h).sort((a, b) => a - b)[ws.length >> 1] || 20;
+    ws.sort((a, b) => a.y - b.y);
+    const rows = [];
+    ws.forEach(w => { const r = rows[rows.length - 1]; if (r && w.y - r.y < mh * 0.55) r.a.push(w); else rows.push({ y: w.y, a: [w] }); });
+    return rows.map(r => { let e = null; return r.a.sort((a, b) => a.x - b.x).map(w => { const g = e === null || w.x - e < mh * 0.3 ? '' : w.x - e > mh * 1.5 ? '  ' : ' '; e = w.x1; return g + w.t; }).join(''); }).join('\n');
+  } finally { await lsTessWorker.setParameters({ tessedit_pageseg_mode: '6' }); }
+}
+const ARCH_HEAD = /(설계|건축|사업|공사|계획)\s*개\s*요|층별\s*개\s*요|동별\s*개\s*요|용도별\s*면적/;
+// 도면집처럼 큰 PDF는 통째로 메모리에 올리지 않고 필요한 쪽만 읽는다
+async function archOpen(lib, file) {
+  if (file.size < 2e7 || !lib.PDFDataRangeTransport) return lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const t = new lib.PDFDataRangeTransport(file.size, new Uint8Array(await file.slice(0, 65536).arrayBuffer()));
+  t.requestDataRange = (a, b) => { file.slice(a, b).arrayBuffer().then(d => t.onDataRange(a, new Uint8Array(d))); };
+  return lib.getDocument({ range: t, disableAutoFetch: true, disableStream: true, rangeChunkSize: 262144 }).promise;
+}
 async function archFileText(file, onP) {
   if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
     const lib = await archPdfLib(onP);
-    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
-    const n = Math.min(3, doc.numPages);
-    let txt = '';
-    for (let i = 1; i <= n; i++) {
+    onP('PDF 여는 중…');
+    const doc = await archOpen(lib, file), N = doc.numPages;
+    const pageText = async i => {
       const tc = await (await doc.getPage(i)).getTextContent();
-      let lastY = null, lastX = 0;
+      let txt = '', lastY = null, lastX = 0;
       for (const it of tc.items) {
         if (!it.str) continue;
         const y = Math.round(it.transform[5]), x = it.transform[4];
         const sep = lastY === null ? '' : Math.abs(y - lastY) > 3 ? '\n' : x - lastX > Math.max(2, Math.abs(it.transform[0]) * 0.25) ? ' ' : '';
         txt += sep + it.str; lastY = y; lastX = x + (it.width || 0);
       }
-      txt += '\n';
+      return txt + '\n';
+    };
+    const digits = t => (t.match(/\d/g) || []).length;
+    const T = [];
+    for (let i = 1; i <= Math.min(3, N); i++) T.push(await pageText(i));
+    if (digits(T.join('')) >= 10) {
+      // 글자가 있는 PDF: 앞 3쪽에 개요가 없으면 30쪽까지 찾는다
+      const good = t => ARCH_HEAD.test(t) && /연\s*면\s*적/.test(t) && digits(t) >= 30;
+      if (N > 3 && !T.some(good)) for (let i = 4; i <= Math.min(30, N); i++) {
+        onP(`개요 쪽 찾는 중… ${i}/${Math.min(30, N)}쪽`);
+        const t = await pageText(i);
+        if (good(t)) return t + (i < N ? await pageText(i + 1) : '');
+      }
+      return T.join('');
     }
-    if ((txt.match(/\d/g) || []).length >= 10) return txt;
+    const draw = async (i, scale, top) => {
+      const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 });
+      const k = Math.min(scale, 3600 / Math.max(v0.width, v0.height)), vp = pg.getViewport({ scale: k });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height * (top || 1));
+      const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      return c;
+    };
+    // 스캔·도면 PDF: 쪽마다 위쪽 제목 띠만 읽어 개요 쪽을 찾는다(15쪽까지)
+    let hits = [];
+    const M = Math.min(15, N);
+    if (N > 1) for (let i = 1; i <= M; i++) {
+      onP(`개요 쪽 찾는 중… ${i}/${M}쪽`);
+      if (ARCH_HEAD.test(await archOcr(await draw(i, 2, 0.12), () => {}))) hits.push(i); else if (hits.length) break;
+      if (hits.length === 2) break;
+    }
+    const found = hits.length > 0;
+    if (!found) hits = [1, 2, 3].filter(i => i <= N);
     let out = '';
-    for (let i = 1; i <= n; i++) {
-      onP(`스캔 PDF ${i}/${n}쪽 읽는 중…`);
-      const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2 });
-      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      out += await archOcr(c, onP) + '\n';
+    for (const i of hits) {
+      onP(`${i}쪽 ${found ? '개요표 ' : ''}읽는 중… (20초~1분)`);
+      out += archOcrFix(await archSheet(await draw(i, 3), onP)) + '\n';
+      const o = archParse(out);
+      if (o.archAboveM2 && o.archBsmtM2 && o.archUnits && o.archSaleM2) break;
     }
-    return archOcrFix(out);
+    return out;
   }
-  return archOcrFix(await archOcr(file, onP));
+  await lsTessReady(onP);
+  const bmp = await createImageBitmap(file), k = Math.min(3, Math.max(1, 2800 / bmp.width));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  onP('개요표 읽는 중… (10초~1분)');
+  const t = archOcrFix(await archSheet(c, onP));
+  // 한 방식으로 다 못 찾으면 예전 방식으로도 읽어 서로 채운다
+  if (Object.keys(archParse(t)).length >= 7) return t;
+  const t2 = archOcrFix(await archOcr(file, onP));
+  return Object.keys(archParse(t2)).length > Object.keys(archParse(t)).length ? t2 + '\n' + t : t + '\n' + t2;
 }
 // OCR이 ㎡를 m2·rn2 등으로 읽거나 빼먹는 것을 바로잡는다(소수 둘째 자리 숫자는 면적으로 본다)
-const archOcrFix = t => String(t).replace(/(\d)\s*(?:m\s*[²2]|rn\s*2|m')/gi, '$1㎡').replace(/(\d[\d,]*\.\d{2})(?!\d|\s*(?:㎡|%|평|m|\(?\s*[PpFf][yY]))/g, '$1㎡');
+const archOcrFix = t => String(t).replace(/(\d[\d,]*\.\d{2})(?:0{0,2}7|0{1,2})?\s?(?:m|rn)?\s?['’‘"”“*²]{0,3}(?=[\s()÷+=/|]|$)(?!\s*(?:%|㎡|평|대))/gm, '$1㎡').replace(/(\d)\s*(?:m\s*[²2]|rn\s*2|m')/gi, '$1㎡').replace(/(\d[\d,]*\.\d{2})(?!\d|\s*(?:㎡|%|평|m|\(?\s*[PpFf][yY]))/g, '$1㎡');
 // 정밀 인식: SuziQ 서버 함수(Supabase)가 대표 Gemini 키로 읽는다. 키 미설정·한도 초과·오류면 무료 OCR로 넘어간다
 const LS_SERVER = 'https://guwnuaeainixryxdxids.supabase.co/functions/v1/suji-ocr';
 // 2026-11-18 법무: Gemini 무료 등급은 Google이 입력을 서비스 개선에 쓸 수 있어 소유자 성명이 담긴 토지조서는 제3자 제공·국외 이전 동의 문제가 생김
@@ -3176,6 +3362,8 @@ function LandSheet({ f, setF }) {
   const [site, setSite] = useState(0);
   const [missed, setMissed] = useState(0);
   const [docZone, setDocZone] = useState('');
+  const [docPrice, setDocPrice] = useState(0);
+  const [docPermit, setDocPermit] = useState(0);
   const headRef = useRef(null);
   useEffect(() => {
     let alive = true;
@@ -3201,7 +3389,7 @@ function LandSheet({ f, setF }) {
     setNote('');
     setUsedEng(engine);
     try { if (srcUrl) URL.revokeObjectURL(srcUrl); setSrcUrl(isPdf(files[0]) ? '' : URL.createObjectURL(files[0])); } catch {}
-    let st = 0, ms = 0, zn = '';
+    let st = 0, ms = 0, zn = '', pr = 0, pt = 0;
     const all = [];
     let tot = null;
     try {
@@ -3213,7 +3401,7 @@ function LandSheet({ f, setF }) {
           setUsedEng(q.eng);
           all.push(...q.rows);
           if (q.totals) tot = q.totals;
-          zn = q.zone || zn; st = q.site || st; ms += q.missed;
+          zn = q.zone || zn; st = q.site || st; ms += q.missed; pr = q.price || pr; pt = q.permit || pt;
           if (q.pages > 20) setNote(`PDF가 ${q.pages}쪽이라 앞 20쪽만 읽었습니다. 필지 표가 뒤에 있으면 그 쪽만 캡처해 올려 주세요.`);
           setRows([...all]);
           continue;
@@ -3235,7 +3423,7 @@ function LandSheet({ f, setF }) {
         }
         all.push(...res.rows);
         if (res.totals) tot = res.totals;
-        zn = res.zone || zn; st = res.site || st; ms += res.missed || 0;
+        zn = res.zone || zn; st = res.site || st; ms += res.missed || 0; pr = res.price || pr; pt = res.permit || pt;
         setRows([...all]);
       }
       const fin = lsTidy(all);
@@ -3244,6 +3432,8 @@ function LandSheet({ f, setF }) {
       setSite(st);
       setMissed(ms);
       setDocZone(zn);
+      setDocPrice(pr);
+      setDocPermit(pt);
       // 폰에서 아래쪽 '다음' 버튼에 가려지지 않게 결과를 화면 가운데로
       if (fin.length) setTimeout(() => headRef.current && headRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100);
       if (!fin.length) setMsg('필지 줄을 찾지 못했습니다. 지번과 면적이 있는 표가 화면에 꽉 차게, 반듯하게 찍거나 캡처해 다시 올려 주세요. PDF 파일이 있으면 그대로 올리는 편이 가장 정확합니다.');
@@ -3273,6 +3463,8 @@ function LandSheet({ f, setF }) {
     setSite(r.site);
     setMissed(r.missed);
     setDocZone(r.zone);
+    setDocPrice(r.price || 0);
+    setDocPermit(r.permit || 0);
     setMsg(r.rows.length ? '' : '필지 줄을 찾지 못했습니다. 엑셀에서 머리글부터 합계까지 표를 통째로 복사해 붙여넣어 주세요.');
   };
   const edit = (i, k, v) => setRows(rs => rs.map((r, j) => j === i ? { ...r, [k]: v, flags: { ...(r.flags || {}), [k]: 0 } } : r));
@@ -3298,6 +3490,7 @@ function LandSheet({ f, setF }) {
   // 지금 입력된 대지면적이 읽은 합계와 같을 때만 '넣었어요'로 보여 준다
   const applied = rows.length > 0 && py > 0 && Math.round(+f.sitePy || 0) === Math.round(py);
   const city = Object.keys(cityVotes).sort((a, b) => cityVotes[b] - cityVotes[a])[0] || '';
+  const docSgg = (rows.map(r => sggFromAddr(r.addr)).find(Boolean)) || '';
   const lastRef = useRef(0);
   const apply = () => {
     lastRef.current = Math.round(py);
@@ -3307,7 +3500,9 @@ function LandSheet({ f, setF }) {
       ...(docZone ? { zone: docZone } : {}),
       jigaEok: 0, // 다른 땅의 공시지가가 남지 않게 (2026-11-19)
       ...ljSum(rows, r => r.incl, r => isPublicOwner(r.owner)),
-      ...(city ? { city, region: (CITIES.find(c => c.id === city) || {}).reg || o.region } : {})
+      ...(city ? { city, region: (CITIES.find(c => c.id === city) || {}).reg || o.region } : {}),
+      ...(docSgg ? { sgg: docSgg } : {}),
+      ...(docPrice > 0 && (!(o.landEok > 0) || o.landEst) ? { landEok: docPrice, landEst: false } : {})
     }));
   };
   // 필지를 읽으면 대지면적이 비어 있을 때 바로 넣는다. 한 번 넣은 뒤 칸을 고치면 따라 바뀐다. 직접 넣은 면적은 덮지 않는다 (2026-12-30)
@@ -3368,7 +3563,9 @@ function LandSheet({ f, setF }) {
       React.createElement("div", { ref: headRef, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, background: applied ? 'rgba(16,185,129,.14)' : 'rgba(245,158,11,.12)', border: '1px solid ' + (applied ? 'rgba(16,185,129,.5)' : 'rgba(245,158,11,.5)') } },
         React.createElement("p", { style: { flex: 1, margin: 0, fontSize: 14, fontWeight: 800, color: applied ? '#6EE7B7' : '#FCD34D' } },
           applied ? `✓ ${rows.length}필지 · 대지면적 ${Math.round(py).toLocaleString('ko-KR')}평${docZone && f.zone === docZone ? ' · ' + ((ZONES.find(z => z.id === docZone) || {}).n || '') : ''}을 넣었어요` : `${rows.length}필지 ${Math.round(py).toLocaleString('ko-KR')}평을 읽었어요. 지금 입력된 대지면적은 ${Math.round(+f.sitePy || 0).toLocaleString('ko-KR')}평이에요`),
-        !applied && React.createElement("button", { onClick: apply, style: { background: '#F59E0B', color: '#0E1116', border: 0, borderRadius: 8, padding: '8px 12px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' } }, "이 면적으로 바꾸기")),
+        !applied && React.createElement("button", { type: "button", onClick: apply, style: { background: '#F59E0B', color: '#0E1116', border: 0, borderRadius: 8, padding: '8px 12px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' } }, "이 면적으로 바꾸기")),
+      docPrice > 0 && React.createElement("p", { style: { fontSize: 12, color: '#E8EAED', margin: 0 } }, Math.abs(+f.landEok - docPrice) < 0.005 ? `✓ 문서의 매각금액 ${fmt(docPrice)}억을 토지비에 넣었어요(취득세 등은 따로 계산).` : `문서의 매각금액은 ${fmt(docPrice)}억이에요. 지금 토지비는 ${fmt(f.landEok)}억입니다.`),
+      docPermit > 0 && Math.abs(docPermit - sumI) > 1 && React.createElement("p", { style: { fontSize: 12, color: '#FCD34D', margin: 0 } }, `문서의 허가 대지면적은 ${fmt(docPermit)}㎡(${fmt(Math.round(docPermit / 3.3058))}평)로, 필지 합계보다 ${fmt(sumI - docPermit)}㎡ 작아요(도로 기부채납 등). 설계가 있으면 다음 단계의 '건축개요 입력'에 넣어야 허가 규모로 계산돼요.`),
       React.createElement("div", null,
         totG !== null && chip(totG, `공부면적 합계 ${totG ? '일치' : `불일치(표 ${fmt(totals.gongbu)} / 읽은 값 ${fmt(sumG)})`}`),
         totI !== null && chip(totI, `편입면적 합계 ${totI ? '일치' : `불일치(표 ${fmt(totals.incl)} / 읽은 값 ${fmt(sumI)}, 차이 ${fmt(Math.abs(totals.incl - sumI))}㎡)`}`),
@@ -3681,7 +3878,7 @@ ${cmp ? ''  : `<div style="margin-top:8px;font-size:12px;color:#C05621">이 자�
       `- 원가: 공사비 ${eok1(gC)}(매출 대비 ${(gC / S * 100).toFixed(0)}%, 평당 ${fmt(R.unit)}만), 공사비 5% 상승 시 이익률 ${c5.toFixed(1)}%`,
       `- 금융: PF ${eok1(R.pf || 0)}, 금융비 ${eok1(gF)}(매출 대비 ${(gF / S * 100).toFixed(1)}%)`,
       SEOUL_CORE.test(f.sgg || '') && R.p.res && ['apt', 'mixed'].includes(R.p.id) ? `- 규제: <b style="color:#E67700">민간택지 분양가상한제 적용 지역(${esc(f.sgg.split('|')[1])}, 2026.10 기준)</b> — 일반분양가는 택지비(감정평가액)+기본형건축비+가산비로 제한되어 입력·필요 분양가를 받지 못할 수 있음. 분양가심사 기준으로 확인 필요` : '',
-      farWarn ? `- 인허가: <b style="color:#E67700">용적률 ${fmt(R.sc.far)}%는 ${esc(fi.src)} 기준 추정 — 시 조례 확인 필요</b>` : '- 인허가: 지구단위계획·주차·일조 등 개별 규제 미반영',
+      farOver(f, R.sc) ? `- 인허가: <b style="color:#E67700">넣은 규모(용적률 약 ${fmt(farOver(f, R.sc))}%)가 현행 조례 ${fmt(farOf(f))}%를 넘음 — 기존 허가의 유효 여부(착공 기한 2년+연장 1년, 건축법 제11조 제7항) 확인 필수</b>` : farWarn ? `- 인허가: <b style="color:#E67700">용적률 ${fmt(R.sc.far)}%는 ${esc(fi.src)} 기준 추정 — 시 조례 확인 필요</b>` : '- 인허가: 지구단위계획·주차·일조 등 개별 규제 미반영',
       nEst ? `- 추정 항목 ${nEst}개(${esc(estNames)}) 포함 — 설계 개요·실매입가 반영 필요` : ''
     ].filter(Boolean).join('<br>'),
     H('후속 확인') + '- 감정평가 · 인근 분양 사례 · 시공사 개략 견적 · 조례·지구단위계획'
@@ -3700,7 +3897,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 4px
 <div class="bar"><button onclick="print()">PDF로 저장 · 인쇄</button></div>
 <section class="pg"><div class="hd"><b>SuziQ 사업성 검토 보고서 <span class="fv">SuziQ 무료판</span></b><span>${today} · 1/4</span></div>
 <div class="sub">대상</div><h1>${esc(f.name || '이름 없는 사업')}</h1>
-<div class="sub">${esc(R.p.name)} · ${esc(zoneOf(f).n)} · 대지 ${fmt(f.sitePy)}평 · 용적률 ${fmt(R.sc.far)}% · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)}${mixOf(f) ? ` (${mixTxt(f, R.units)})` : ''}</div>
+<div class="sub">${esc(R.p.name)} · ${esc(zoneOf(f).n)} · 대지 ${fmt(f.sitePy)}평 · ${farTxt(f, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)}${mixOf(f) ? ` (${mixTxt(f, R.units)})` : ''}</div>
 <div class="vd"><span class="dot" style="background:${v[1]}"></span><div><div class="sub">핵심 결과</div><div style="font-size:20px;font-weight:800">${v[0]}</div><div style="font-size:12.5px">${v[2]}</div></div></div>${estBanner}
 <h2><span>01</span>핵심 숫자</h2><div class="kp">
 <div class="k h"><div class="l">필요 분양가 (이익률 ${tm}%)</div><div class="v">평당 ${fmt(R.t10)}만</div><div class="s">${esc(pu)} 기준</div></div>
@@ -4158,7 +4355,7 @@ function App() {
   const text = () => {
     if (!R) return '';
     const rows = pro || sjTasteUntil() ? R.lines.map(l => `${l.g}\t${l.n}\t${eok1(l.v)}\t${(l.v / R.S * 100).toFixed(1)}%\t${l.basis}`) : Object.keys(R.groups).map(g => `${g}\t\t${eok1(R.groups[g])}\t${(R.groups[g] / R.S * 100).toFixed(1)}%\t`);
-    return [`[사업수지 검토]  ${result.name}`, `${R.p.name} · 토지비 ${fmt(result.landEok)}억 · 대지 ${fmt(result.sitePy)}평 · ${zoneOf(result).n} 용적률 ${fmt(R.sc.far)}% · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)} · 공사비 평당 ${fmt(R.unit)}만 · 사업기간 ${R.totalMonths}개월(인허가 ${R.permitM} + 공사 ${R.months} + 정산 3)`, `손익분기 분양가 ${fmt(R.be)}만/평 · 이익률 ${result.targetMargin}% 분양가 ${fmt(R.t10)}만 · ${result.targetMargin + 5}% 분양가 ${fmt(R.t15)}만 (${R.p.priceUnit} 기준, 분양률 ${result.saleRate}%)`, `분양가 범위(이익률 ${result.targetMargin}~${result.targetMargin + 5}%): 평당 ${fmt(R.t10)}~${fmt(R.t15)}만${!R.sc.whole ? ` (전용률 ${Math.round(R.sc.eff * 100)}% · 전용 평당 ${fmt(R.t10 / R.sc.eff)}~${fmt(R.t15 / R.sc.eff)}만)` : ''} · ${R.p.res ? '세대' : '호'}당 ${(R.sc.unitPy * R.t10 / 1e4).toFixed(2)}~${(R.sc.unitPy * R.t15 / 1e4).toFixed(2)}억 · 총 외형 ${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t10 / 1e4)}~${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t15 / 1e4)}억`, R.priced ? `분양가 ${fmt(R.price)}만 기준: 매출 ${eok1(R.S)} / 총사업비 ${eok1(R.cost)} / 사업수지 ${sEok1(R.profit)} (${R.margin.toFixed(1)}%) / 손익분기 분양률 ${R.beRate.toFixed(1)}%` : `분양가 미입력 → 이익률 ${result.targetMargin}% 분양가로 수지표 작성`, '', '구분\t항목\t금액\t매출대비\t산출근거', ...rows, '', `* 참고용 개략 추정치(세전)로 시세·감정평가·투자자문이 아니며 실제 결과를 보장하지 않습니다. ${ACC}. 용적률 근거: ${farInfo(result).src}.`].join('\n');
+    return [`[사업수지 검토]  ${result.name}`, `${R.p.name} · 토지비 ${fmt(result.landEok)}억 · 대지 ${fmt(result.sitePy)}평 · ${zoneOf(result).n} ${farTxt(result, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)} · 공사비 평당 ${fmt(R.unit)}만 · 사업기간 ${R.totalMonths}개월(인허가 ${R.permitM} + 공사 ${R.months} + 정산 3)`, `손익분기 분양가 ${fmt(R.be)}만/평 · 이익률 ${result.targetMargin}% 분양가 ${fmt(R.t10)}만 · ${result.targetMargin + 5}% 분양가 ${fmt(R.t15)}만 (${R.p.priceUnit} 기준, 분양률 ${result.saleRate}%)`, `분양가 범위(이익률 ${result.targetMargin}~${result.targetMargin + 5}%): 평당 ${fmt(R.t10)}~${fmt(R.t15)}만${!R.sc.whole ? ` (전용률 ${Math.round(R.sc.eff * 100)}% · 전용 평당 ${fmt(R.t10 / R.sc.eff)}~${fmt(R.t15 / R.sc.eff)}만)` : ''} · ${R.p.res ? '세대' : '호'}당 ${(R.sc.unitPy * R.t10 / 1e4).toFixed(2)}~${(R.sc.unitPy * R.t15 / 1e4).toFixed(2)}억 · 총 외형 ${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t10 / 1e4)}~${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t15 / 1e4)}억`, R.priced ? `분양가 ${fmt(R.price)}만 기준: 매출 ${eok1(R.S)} / 총사업비 ${eok1(R.cost)} / 사업수지 ${sEok1(R.profit)} (${R.margin.toFixed(1)}%) / 손익분기 분양률 ${R.beRate.toFixed(1)}%` : `분양가 미입력 → 이익률 ${result.targetMargin}% 분양가로 수지표 작성`, '', '구분\t항목\t금액\t매출대비\t산출근거', ...rows, '', `* 참고용 개략 추정치(세전)로 시세·감정평가·투자자문이 아니며 실제 결과를 보장하지 않습니다. ${ACC}. 용적률 근거: ${farInfo(result).src}.`].join('\n');
   };
   // 엑셀용 표: 금액(억원)·비율(%)은 숫자 칸
   const table = () => {
@@ -4709,7 +4906,7 @@ function App() {
     className: "text-blue-700 font-bold inline-flex items-center gap-0.5"
   }, "\uD1A0\uC9C0\uC774\uC74C\uC5D0\uC11C \uD655\uC778", /*#__PURE__*/React.createElement(ExternalLink, {
     size: 11
-  }))))), !live.sc.zoneOk && /*#__PURE__*/React.createElement("p", {
+  }))))), React.createElement(OverWarn, { f, sc: live.sc }), !live.sc.zoneOk && /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2"
   }, zoneOf(f).n, "\uC5D0\uC11C\uB294 ", live.p.name, "\uC774 \uC77C\uBC18\uC801\uC73C\uB85C \uC5B4\uB835\uAC70\uB098 \uC870\uAC74\uBD80\uC785\uB2C8\uB2E4. \uC9C0\uAD6C\uB2E8\uC704\uACC4\uD68D\xB7\uC870\uB840\uB97C \uD655\uC778\uD558\uC138\uC694."), /*#__PURE__*/React.createElement("div", {
     className: "rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1.5"
@@ -5029,7 +5226,7 @@ function App() {
     }, "\uC9C0\uC2DD\uC0B0\uC5C5\uC13C\uD130\uB294 2026\uB144 \uC218\uB3C4\uAD8C \uACF5\uC2E4\uC774 \uB192\uC544 \uBD84\uC591\uB960\uC744 \uBCF4\uC218\uC801\uC73C\uB85C \uC7A1\uACE0, PF \uAE08\uB9AC\uC5D0 1.0%p\uB97C \uB354\uD588\uC2B5\uB2C8\uB2E4. \uBE44\uC8FC\uAC70 PF\uB294 2027\uB144\uBD80\uD130 \uC790\uAE30\uC790\uBCF8\uBE44\uC728 \uADDC\uC81C\uAC00 \uBA3C\uC800 \uC801\uC6A9\uB429\uB2C8\uB2E4."));
   })(), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-slate-400"
-  }, "\uCD1D\uC0AC\uC5C5\uBE44 ", eok1(R.cost), " \xB7 ", R.fs.s, " \xB7 PF ", eok1(R.pf), "(\uCD1D\uC0AC\uC5C5\uBE44 ", R.pfPct, "%, \uAE08\uB9AC ", R.rate, "%) \xB7 ", R.fs.trust ? "신탁계정대·분양대금·자기자본 " : R.fs.pf < 80 ? "분양대금·자기자본 " : "자기자본 등 ", eok1(R.cost - R.pf), " \xB7 \uC6A9\uC801\uB960 ", fmt(R.sc.far), "% \xB7 \uC5F0\uBA74\uC801 ", fmt(R.sc.gfa), "\uD3C9 \xB7 사업기간 ", R.totalMonths, "개월(인허가 ", R.permitM, " + 공사 ", R.months, " + 정산 3)")), R.priced && /*#__PURE__*/React.createElement("div", {
+  }, "\uCD1D\uC0AC\uC5C5\uBE44 ", eok1(R.cost), " \xB7 ", R.fs.s, " \xB7 PF ", eok1(R.pf), "(\uCD1D\uC0AC\uC5C5\uBE44 ", R.pfPct, "%, \uAE08\uB9AC ", R.rate, "%) \xB7 ", R.fs.trust ? "신탁계정대·분양대금·자기자본 " : R.fs.pf < 80 ? "분양대금·자기자본 " : "자기자본 등 ", eok1(R.cost - R.pf), " \xB7 ", farTxt(result || f, R.sc), " \xB7 \uC5F0\uBA74\uC801 ", fmt(R.sc.gfa), "\uD3C9 \xB7 사업기간 ", R.totalMonths, "개월(인허가 ", R.permitM, " + 공사 ", R.months, " + 정산 3)")), R.priced && /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-2 sm:grid-cols-4 gap-2"
   }, [[`사업수지 (분양가 ${fmt(R.price)}만)`, sEok1(R.profit), R.profit >= 0 ? 'text-emerald-700' : 'text-red-600'], ['매출 대비 이익률', `${R.margin.toFixed(1)}%`, R.margin >= 10 ? 'text-emerald-700' : R.margin >= 0 ? 'text-amber-600' : 'text-red-600'], ['손익분기 분양률', `${R.beRate.toFixed(1)}%`, R.beRate <= 80 ? 'text-slate-900' : 'text-red-600'], ['손익분기 대비 여유', `${((R.price / R.be - 1) * 100).toFixed(1)}%`, R.price >= R.be ? 'text-slate-900' : 'text-red-600']].map(([k, v, c]) => /*#__PURE__*/React.createElement("div", {
     key: k,
