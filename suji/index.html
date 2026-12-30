@@ -2562,7 +2562,112 @@ const ownerCount = o => {
 };
 // 줄 = 칸 배열 [{t, c(신뢰도 0~100)}]. 엑셀 붙여넣기·OCR 결과를 같은 규칙으로 필지 행으로 바꾼다
 const LS_JIBUN = /^(산\s?)?\d+(-\d+)?$/;
-function lsParseLines(lines) {
+// ㎡·평이 붙은 표(매각안내문 필지목록 등) 정리 (2026-12-30): "소재지 지번"이 한 칸이면 나누고, 단위를 떼고, 평 칸은 ㎡ 검산에만 쓰고 뺀다
+const LS_PY = 3.3058;
+const LS_ADDR_JI = /^(.*[가-힣].*?)\s+((?:산\s?)?\d+(?:[-.]\d+)?)(?:번지)?[\s_。.,]*$/;
+function lsNorm(lines) {
+  const ocr = lines.some(l => l.some(x => x.c != null && x.c < 100));
+  const numOf = t => String(t).replace(/\s/g, '').match(/^(\d[\d,]*(?:\.\d+)?)(.*)$/);
+  const isM2 = s => /^(㎡|m|rn|n|²|['’‘"”])/i.test(s), isPy = s => /^(평|坪|py)/i.test(s);
+  const out = lines.map(l => {
+    const r = [];
+    let ji = -1;
+    // "산 12-3"이 띄어쓰기로 갈라진 경우 다시 붙인다
+    l = l.reduce((a, x) => { const p = a[a.length - 1]; if (p && a.length > 1 && p.t === '산' && /^\d+(-\d+)?$/.test(x.t)) a[a.length - 1] = { t: '산 ' + x.t, c: Math.min(p.c == null ? 100 : p.c, x.c == null ? 100 : x.c) }; else a.push(x); return a; }, []);
+    l.forEach(x => {
+      let t = String(x.t).trim();
+      if (ocr) { t = t.replace(/^[\s"'’‘“”^.,·ㆍ:;。]+(?=[가-힣\d])/, ''); if (!/[가-힣A-Za-z\d]/.test(t) && !/^[-=~_—–−]$/.test(t) || /^[ㅇㅁㅣ]$/.test(t)) return; }
+      const m = ji < 0 && t.match(LS_ADDR_JI);
+      // 앞 칸에 지번이 이미 있으면(소유자 "홍길동 외 2" 등) 나누지 않는다
+      if (m && /[가-힣](시|군|구|읍|면|동|리|가|로)(\s|$)/.test(m[1]) && !/합\s*계|소\s*계|면적|전화|연락/.test(m[1])) {
+        const ws = m[1].split(/\s+/);
+        while (ws.length > 1 && !/[가-힣]$/.test(ws[ws.length - 1])) ws.pop();
+        r.push({ t: ws.join(' '), c: x.c }, { t: m[2].replace('.', '-'), c: x.c });
+        ji = r.length - 1;
+        return;
+      }
+      if (ji < 0 && r.length && LS_JIBUN.test(t) && /[가-힣]$/.test(r[r.length - 1].t) && !/계$/.test(r[r.length - 1].t)) ji = r.length;
+      r.push({ t, c: x.c });
+    });
+    return { r, ji };
+  });
+  const after = o => o.r.slice(o.ji + 1);
+  const sfx = out.flatMap(o => after(o).map(x => numOf(x.t)).filter(Boolean));
+  const unit = sfx.some(m => isM2(m[2])) || sfx.some(m => isPy(m[2]));
+  const hasPy = sfx.some(m => isPy(m[2]));
+  // 소수 자릿수 최빈값: OCR이 "167.0㎡"를 "167.007", "1670m"로 읽은 것을 바로잡는 기준
+  const cnt = {};
+  sfx.filter(m => isM2(m[2])).forEach(m => { const d = (m[1].split('.')[1] || '').length; if (d < 3) cnt[d] = (cnt[d] || 0) + 1; });
+  const D = +(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0);
+  const near = (v, p) => Math.abs(v / LS_PY - p) <= 0.6 || Math.abs(v / LS_PY - p) <= p * 0.002;
+  if (unit) return out.map(({ r, ji }) => {
+    const res = r.slice(0, ji + 1);
+    let last = null;
+    for (const x of r.slice(ji + 1)) {
+      const m = numOf(x.t);
+      if (!m || /^[-~]/.test(m[2]) || /[가-힣]{2}/.test(m[2])) { res.push(x); continue; }
+      const raw = m[1].replace(/,/g, '');
+      if (isPy(m[2]) || hasPy && last && !last.py && !isM2(m[2])) {
+        if (!last || last.py) continue;
+        last.py = true;
+        // '평'을 숫자로 잘못 읽었으면(288평→2884) 끝자리를 뺀 값도 본다
+        const ps = [+raw].concat(ocr && !isPy(m[2]) && raw.length > 1 ? [+raw.slice(0, -1)] : []);
+        const hit = last.cand.find(v => ps.some(p => near(v, p)));
+        if (hit != null) { last.t = hit.toFixed(2); last.c = 100; last.bad = false; } else last.bad = true;
+        continue;
+      }
+      if (!isM2(m[2]) && !(ocr && hasPy && ji >= 0)) { res.push(x); continue; }
+      const dec = raw.split('.')[1];
+      let cand = [+raw];
+      if (ocr && dec && D && dec.length > D) cand = [+raw.slice(0, raw.length - dec.length + D), +raw];
+      if (ocr && !dec && D) cand = [+raw / 10 ** D, +raw];
+      if (ocr && raw.length > 2) cand.push(+raw.slice(0, -1));
+      last = { t: cand[0].toFixed(2), c: 100, u: 'm2', cand, bad: ocr && (x.c < 75 || !dec && D > 0) };
+      res.push(last);
+    }
+    return res;
+  });
+  // 단위 글자 없이 "167.0 | 51"처럼 면적 옆에 평 칸이 있는 표: 60% 넘는 줄에서 비율이 맞으면 평 칸을 뺀다
+  const pair = r => { for (let i = 1; i < r.length; i++) if (LS_NUM.test(r[i].t) && LS_NUM.test(r[i - 1].t) && lsNum(r[i].t) > 0 && near(lsNum(r[i - 1].t), lsNum(r[i].t))) return i; return -1; };
+  const cand = out.filter(o => o.ji >= 0 && after(o).filter(x => LS_NUM.test(x.t)).length > 1);
+  const pyMode = cand.length > 0 && cand.filter(o => pair(after(o)) > 0).length / cand.length > 0.6;
+  return out.map(({ r, ji }) => {
+    if (!pyMode || ji < 0 && !/합\s*계|^계$/.test(r.map(x => x.t).join(''))) return r;
+    const a = r.slice(ji + 1), i = pair(a);
+    return i > 0 ? r.slice(0, ji + 1).concat(a.filter((_, k) => k !== i)) : r;
+  });
+}
+// 여러 줄을 견줘 OCR 흔들림을 바로잡고(주황 표시), 소유자 칸이 없는 표의 헛경고를 지운다
+// 한글을 조각조각 띄어 읽은 주소를 붙인다: "마 석 우리" → "마석우리", "가나 시" → "가나시"
+const lsAddr = a => String(a).split(/\s+/).reduce((r, w) => {
+  const p = r[r.length - 1];
+  if (p && /^[가-힣]+$/.test(p) && /^[가-힣]+$/.test(w) && (p.length === 1 || /^[시군구읍면동리가로]$/.test(w) || !/[도시군구읍면동리가로]$/.test(p))) r[r.length - 1] = p + w; else r.push(w);
+  return r;
+}, []).join(' ');
+function lsTidy(rows) {
+  rows.forEach(r => { if (r.ocr) r.addr = lsAddr(r.addr.replace(/^\d*[\s、。.,ㆍ·]+(?=[가-힣])/, '')); });
+  // 지도·사진 글자를 필지로 잘못 읽은 줄 빼기: 다른 줄에는 행정구역 이름이 있는데 이 줄만 없는 경우
+  const place = r => /[가-힣](시|군|구|읍|면|동|리|가|로)(\s|$)/.test(r.addr);
+  if (rows.filter(place).length > 1) rows = rows.filter(r => !r.ocr || place(r));
+  const vote = k => { const c = {}; rows.forEach(r => { c[r[k]] = (c[r[k]] || 0) + 1; }); const t = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return c[t] / rows.length >= 0.5 && c[t] > 1 ? t : ''; };
+  const top = vote('addr');
+  const mains = {};
+  rows.forEach(r => { const m = r.jibun.match(/^(\d+)-\d+$/); if (m) mains[m[1]] = (mains[m[1]] || 0) + 1; });
+  const seen = {};
+  rows.forEach(r => {
+    if (r.ocr && top && r.addr !== top && top.split(' ').filter(w => r.addr.split(' ').includes(w)).length * 2 >= top.split(' ').length && (/[^가-힣\d\s]/.test(r.addr) || top.startsWith(r.addr))) { r.addr = top; r.flags.jibun = 1; }
+    if (r.ocr && /^\d{4,}$/.test(r.jibun)) { const m = Object.keys(mains).find(k => mains[k] > 1 && r.jibun.startsWith(k)); if (m) { r.jibun = m + '-' + r.jibun.slice(m.length); r.flags.jibun = 1; } }
+    const k = r.addr + ' ' + r.jibun;
+    if (seen[k]) r.flags.jibun = seen[k].flags.jibun = 1;
+    seen[k] = r;
+  });
+  if (rows.length && rows.every(r => !r.owner)) rows.forEach(r => { delete r.flags.owner; });
+  return rows;
+}
+function lsParseLines(lines0) {
+  const ocr = lines0.some(l => l.some(x => x.c != null && x.c < 100));
+  const lines = lsNorm(lines0);
+  let site = 0, missed = 0, pend = 0;
   const rows = [];
   let totals = null,
     partNames = [];
@@ -2576,9 +2681,11 @@ function lsParseLines(lines) {
     return { v: parseFloat(s) || 0, fixed: false };
   };
   for (const tk0 of lines) {
-    const tk = tk0.map(x => ({ t: String(x.t).replace(/^[|ㅣ!]+|[|ㅣ!]+$/g, '').replace(/^[=~_—–−]$/, '-').trim(), c: x.c == null ? 100 : x.c })).filter(x => x.t !== '');
+    const tk = tk0.map(x => ({ u: x.u, bad: x.bad, t: String(x.t).replace(/^[|ㅣ!]+|[|ㅣ!]+$/g, '').replace(/^[=~_—–−]$/, '-').trim(), c: x.c == null ? 100 : x.c })).filter(x => x.t !== '');
     if (!tk.length) continue;
     const T = tk.map(x => x.t);
+    // 안내문에 따로 적힌 대지면적 → 필지 합계와 대조
+    if (!site && /^(대지|부지|토지|사업)\s*면적/.test(T[0])) { const a = tk.find(x => x.u === 'm2'); if (a) { site = +a.t; continue; } }
     if (/합\s*계|^계$|소\s*계/.test(T.slice(0, 3).join(''))) {
       const ns = T.filter(t => LS_NUM.test(t)).map(t => fixNum(t).v);
       if (ns.length) totals = { gongbu: ns[0], incl: ns[ns.length - 1] };
@@ -2589,7 +2696,9 @@ function lsParseLines(lines) {
       continue;
     }
     let ji = T.findIndex((t, i) => i > 0 && LS_JIBUN.test(t) && /[가-힣]$/.test(T[i - 1]) && !/^\d+$/.test(T[i - 1]));
-    if (ji < 0) continue;
+    // 면적은 있는데 지번을 못 읽은 줄: 뒤에 필지가 더 나오면 표 중간에서 놓친 줄이다
+    if (ji < 0) { if (rows.length && tk.some(x => x.u === 'm2')) pend++; continue; }
+    missed += pend; pend = 0;
     const first = /^\d+$/.test(T[0]) && ji > 0 ? 1 : 0;
     const flags = {};
     const addr = T.slice(first, ji).join(' ').replace(/^[A-Za-z]{2,4}\s+/, '').trim();
@@ -2605,13 +2714,15 @@ function lsParseLines(lines) {
     }
     let type = '';
     if (T[p] && !isNumT(T[p]) && T[p] !== '-') {
-      type = T[p];
+      type = ocr ? T[p].replace(/\s/g, '') : T[p];
       if (!/편입|제척|완전|부분|일부|전부/.test(type)) flags.type = 1;
       p++;
     }
+    let badNum = false;
     const ns = [],
       nf = [];
     while (p < T.length && (isNumT(T[p]) || T[p] === '-')) {
+      if (tk[p].bad) badNum = true;
       if (T[p] === '-') { ns.push(null); nf.push(false); } else { const r = fixNum(T[p]); ns.push(r.v); nf.push(r.fixed || tk[p].c < 75); }
       p++;
     }
@@ -2628,9 +2739,10 @@ function lsParseLines(lines) {
     const sumP = parts.reduce((x, q) => x + q.m2, 0);
     if ((!parts.length || Math.abs(sumP - incl) < 0.02) && incl <= gongbu + 0.01 && !(/완전/.test(type) && Math.abs(incl - gongbu) > 0.01)) { delete flags.incl; delete flags.gongbu; }
     if (/완전/.test(type) && Math.abs(incl - gongbu) > 0.01) flags.incl = 1;
-    rows.push({ addr: addr.replace(/^서물/, '서울'), jibun: T[ji], jimok, type, gongbu, incl, parts, owner, flags });
+    if (badNum) flags.gongbu = flags.incl = 1;
+    rows.push({ ocr, addr: addr.replace(/^서물/, '서울'), jibun: T[ji], jimok, type, gongbu, incl, parts, owner, flags });
   }
-  return { rows, totals };
+  return { rows: lsTidy(rows), totals, site, missed };
 }
 function lsParseText(txt) {
   const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -2638,9 +2750,23 @@ function lsParseText(txt) {
   return lsParseLines(lines);
 }
 // OCR 줄 텍스트(칸 사이 공백 2칸 이상)를 칸으로 나누고, 단어 신뢰도를 칸에 붙인다
-function lsOcrLines(data) {
+function lsOcrLines(data, xs) {
   const out = [];
   (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(pg => (pg.lines || []).forEach(l => {
+    // 세로선 위치를 알면 단어를 칸별로 모은다(좁은 칸이 한 덩어리로 붙는 것 방지)
+    if (xs && (l.words || []).every(w => w.bbox)) {
+      const cells = [];
+      l.words.flatMap(w => w.symbols && w.symbols.length && w.symbols.every(q => q.bbox) ? w.symbols.map((q, i) => ({ text: q.text, bbox: q.bbox, confidence: Math.min(w.confidence, q.confidence), first: !i })) : [w]).forEach(w => {
+        const t = String(w.text || '').replace(/[|ㅣ_]/g, '').trim(), mid = (w.bbox.x0 + w.bbox.x1) / 2;
+        if (!t) return;
+        const i = xs.filter(x => x < mid).length, q = cells[i];
+        // 한글을 한 글자씩 끊어 읽은 경우 붙인다
+        const sp = q && w.first !== false && w.bbox.x0 - q.x > (w.bbox.y1 - w.bbox.y0) * 0.3 ? ' ' : '';
+        cells[i] = { t: (q ? q.t + sp : '') + t, c: q ? Math.min(q.c, w.confidence) : w.confidence, x: w.bbox.x1 };
+      });
+      out.push(cells.filter(Boolean));
+      return;
+    }
     const toks = String(l.text || '').replace(/\s*[|ㅣ]\s*/g, '   ').trim().split(/\s{2,}/).filter(Boolean);
     const ws = (l.words || []).map(w => ({ t: String(w.text || '').replace(/[|ㅣ]/g, ''), c: w.confidence })).filter(w => w.t);
     let wi = 0;
@@ -2653,17 +2779,144 @@ function lsOcrLines(data) {
   })));
   return out;
 }
-let lsTessWorker = null;
+// 표 선 지우기: 길고 얇은 가로·세로 검은 줄만 흰색으로. 굵은 선이 있으면 OCR이 표 전체를 한 줄로 뭉개 읽는다 (2026-12-30)
+function lsDeline(c) {
+  const g = c.getContext('2d'), w = c.width, h = c.height;
+  const im = g.getImageData(0, 0, w, h), d = im.data, n = w * h;
+  const dark = new Uint8Array(n), hit = new Uint8Array(n);
+  for (let i = 0; i < n; i++) dark[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11 < 150 ? 1 : 0;
+  const minRun = Math.max(40, Math.round(w * 0.06)), thick = Math.max(4, Math.round(w * 0.006));
+  const scan = (outer, inner, at, side) => {
+    for (let o = 0; o < outer; o++) {
+      let s = -1;
+      for (let i = 0; i <= inner; i++) {
+        const on = i < inner && dark[at(o, i)];
+        if (on && s < 0) s = i;
+        if (!on && s >= 0) {
+          if (i - s >= minRun) {
+            // 색칠한 칸·사진처럼 두꺼운 면은 선이 아니다. 교차점·글자가 닿은 곳은 두꺼워도 줄의 대부분이 얇으면 선으로 본다
+            let thin = 0;
+            for (let k = s; k < i; k++) {
+              let t = 1;
+              for (let a = o - 1; a >= 0 && t <= thick && dark[at(a, k)]; a--) t++;
+              for (let a = o + 1; a < outer && t <= thick && dark[at(a, k)]; a++) t++;
+              if (t <= thick) thin++;
+            }
+            if (thin >= (i - s) * 0.7) for (let k = s; k < i; k++) hit[at(o, k)] |= side;
+          }
+          s = -1;
+        }
+      }
+    }
+  };
+  scan(h, w, (o, i) => o * w + i, 1);
+  scan(w, h, (o, i) => i * w + o, 2);
+  const wipe = i => { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!hit[i]) continue;
+    wipe(i);
+    if (hit[i] & 1) { if (y) wipe(i - w); if (y < h - 1) wipe(i + w); }
+    if (hit[i] & 2) { if (x) wipe(i - 1); if (x < w - 1) wipe(i + 1); }
+  }
+  g.putImageData(im, 0, 0);
+  // 가로선이 3줄 이상 고르게 이어진 구역 = 표. 가로선·세로선 위치를 돌려준다(기울어진 사진이면 빈 목록)
+  const ys = [];
+  for (let y = 0; y < h; y++) {
+    let m = 0;
+    for (let x = 0; x < w; x++) m += hit[y * w + x] & 1;
+    if (m > w * 0.25 && (!ys.length || y - ys[ys.length - 1] > thick + 2)) ys.push(y);
+  }
+  const areas = [];
+  const gaps = ys.slice(1).map((y, i) => y - ys[i]).sort((a, b) => a - b), mid = gaps[gaps.length >> 1] || 0;
+  let from = 0;
+  for (let i = 1; i <= ys.length; i++) if (i === ys.length || ys[i] - ys[i - 1] > mid * 3) { if (i - from >= 3) areas.push(ys.slice(from, i)); from = i; }
+  // 표마다 세로선 위치(높이의 절반 넘게 이어진 줄) = 칸 경계
+  return areas.map(rowYs => {
+    const xs = [], y0 = rowYs[0], y1 = rowYs[rowYs.length - 1];
+    for (let x = 0; x < w; x++) {
+      let m = 0;
+      for (let y = y0; y < y1; y++) m += hit[y * w + x] >> 1;
+      if (m > (y1 - y0) * 0.5 && (!xs.length || x - xs[xs.length - 1] > thick + 2)) xs.push(x);
+    }
+    return { ys: rowYs, xs };
+  });
+}
+let lsTessWorker = null, lsQuiet = false;
+// 기울어진 사진 바로 세우기: 글자 줄이 가장 또렷하게 나뉘는 각도(±5도)를 찾는다
+function lsDeskew(bmp) {
+  const k = Math.min(1, 700 / bmp.width), a = document.createElement('canvas');
+  a.width = Math.round(bmp.width * k); a.height = Math.round(bmp.height * k);
+  const g = a.getContext('2d');
+  g.drawImage(bmp, 0, 0, a.width, a.height);
+  const d = g.getImageData(0, 0, a.width, a.height).data, pts = [];
+  for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) { const i = (y * a.width + x) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 140) pts.push(x, y); }
+  const score = deg => {
+    const t = Math.tan(deg * Math.PI / 180), off = Math.ceil(a.width * 0.1), H = new Float64Array(a.height + off * 2 + 2);
+    for (let i = 0; i < pts.length; i += 2) H[Math.round(pts[i + 1] - pts[i] * t) + off]++;
+    let q = 0;
+    for (let i = 1; i < H.length; i++) q += (H[i] - H[i - 1]) ** 2;
+    return q;
+  };
+  const zero = score(0);
+  let best = 0, top = zero;
+  for (let v = -5; v <= 5.01; v += 0.2) { const q = score(v); if (q > top) { top = q; best = v; } }
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  const h = c.getContext('2d');
+  h.fillStyle = '#fff'; h.fillRect(0, 0, c.width, c.height);
+  if (Math.abs(best) >= 0.3 && top > zero * 1.15) { h.translate(c.width / 2, c.height / 2); h.rotate(-best * Math.PI / 180); h.translate(-c.width / 2, -c.height / 2); }
+  h.drawImage(bmp, 0, 0);
+  return c;
+}
 async function lsTesseract(img, onP) {
   await lsTessReady(onP);
+  const bmp = await createImageBitmap(img);
+  const ocr = async (c, xs) => lsOcrLines((await lsTessWorker.recognize(c, {}, { blocks: true, text: true })).data, xs);
+  // 표 선을 지우고 → 표를 한 줄씩 → 안 되면 전체 → 그래도 안 되면 원본 그대로 순서로 읽는다 (2026-12-30)
+  const src = lsDeskew(bmp);
+  const areas = lsDeline(src);
+  const c = await lsPrep(src, 3.5), k = c.width / src.width;
+  const out = { rows: [], totals: null, site: 0, missed: 0 };
+  const nRow = areas.reduce((a, t) => a + t.ys.length - 1, 0);
+  let done = 0;
+  lsQuiet = true;
+  try {
+    await lsTessWorker.setParameters({ tessedit_pageseg_mode: '7' });
+    for (const { ys, xs } of areas) {
+      const lines = [];
+      for (let i = 1; i < ys.length; i++) {
+        onP(`표 읽는 중… ${++done}/${nRow}줄`);
+        const top = Math.round(ys[i - 1] * k) + 3, height = Math.round(ys[i] * k) + 3 - top;
+        if (height < 20) continue;
+        // 줄 하나를 표 너비만큼 잘라 흰 여백을 두고 읽는다
+        const x0 = xs.length > 2 ? Math.round(xs[0] * k) + 3 : 0, x1 = xs.length > 2 ? Math.round(xs[xs.length - 1] * k) : c.width;
+        const line = document.createElement('canvas'), g = line.getContext('2d');
+        line.width = x1 - x0 + 40; line.height = Math.min(height, c.height - top) + 20;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, line.width, line.height);
+        g.drawImage(c, x0, top, x1 - x0, line.height - 20, 20, 10, x1 - x0, line.height - 20);
+        const ls = await ocr(line, xs.length > 2 ? xs.map(x => x * k - x0 + 20) : null);
+        lines.push(...ls);
+      }
+      const r = lsParseLines(lines);
+      out.rows.push(...r.rows);
+      out.totals = r.totals || out.totals;
+      out.site = r.site || out.site;
+      out.missed += r.missed;
+    }
+  } finally {
+    lsQuiet = false;
+    await lsTessWorker.setParameters({ tessedit_pageseg_mode: '6' });
+  }
+  if (out.rows.length) return out;
+  const r2 = lsParseLines(await ocr(c));
+  if (r2.rows.length) return r2;
   // 작은 캡처는 2배 키우고 흑백으로 바꿔 인식률을 높인다
-  const c = await lsPrep(img);
-  const r = await lsTessWorker.recognize(c, {}, { blocks: true, text: true });
-  return lsParseLines(lsOcrLines(r.data));
+  return lsParseLines(await ocr(await lsPrep(bmp)));
 }
-async function lsPrep(img) {
+async function lsPrep(img, max = 2.5) {
   const bmp = img instanceof HTMLCanvasElement ? img : await createImageBitmap(img);
-  const k = Math.max(1, Math.min(2.5, 2400 / bmp.width));
+  const k = Math.max(1, Math.min(max, 2400 / bmp.width));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k);
   c.height = Math.round(bmp.height * k);
@@ -2685,7 +2938,7 @@ async function lsTessReady(onP) {
   }
   if (!lsTessWorker) {
     lsTessWorker = await window.Tesseract.createWorker(['kor', 'eng'], 1, {
-      logger: m => { if (m && m.status) onP(`${/recogniz/.test(m.status) ? '글자 읽는 중' : '한글 인식 데이터 준비 중'} ${Math.round((m.progress || 0) * 100)}%`); }
+      logger: m => { if (m && m.status && !lsQuiet) onP(`${/recogniz/.test(m.status) ? '글자 읽는 중' : '한글 인식 데이터 준비 중'} ${Math.round((m.progress || 0) * 100)}%`); }
     });
     await lsTessWorker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '6' });
   }
@@ -2703,6 +2956,42 @@ async function archPdfLib(onP) {
   });
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   return window.pdfjsLib;
+}
+// 토지조서 PDF (2026-12-30): 글자층을 좌표로 줄·칸으로 되살려 읽는다(OCR 없이 정확). 글자층에 필지가 없으면 스캔본으로 보고 쪽마다 OCR. 서버로 보내지 않음
+async function lsPdf(file, onP) {
+  const lib = await archPdfLib(onP);
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const n = Math.min(20, doc.numPages), lines = [];
+  let chars = 0;
+  for (let i = 1; i <= n; i++) {
+    onP(`PDF ${i}/${n}쪽 읽는 중…`);
+    const its = (await (await doc.getPage(i)).getTextContent()).items.filter(t => t.str && t.str.trim())
+      .map(t => ({ s: t.str, x: t.transform[4], y: t.transform[5], w: t.width || 0, h: Math.abs(t.transform[3]) || Math.abs(t.transform[0]) || 10 })).sort((a, b) => b.y - a.y);
+    const ls = [];
+    its.forEach(t => { chars += t.s.length; const l = ls[ls.length - 1]; if (l && Math.abs(l.y - t.y) < t.h * 0.5) l.a.push(t); else ls.push({ y: t.y, a: [t] }); });
+    ls.forEach(l => {
+      const cells = [];
+      let end = null;
+      l.a.sort((a, b) => a.x - b.x).forEach(t => {
+        const gap = end === null ? 1e9 : t.x - end;
+        if (gap > t.h * 0.9) cells.push(t.s); else cells[cells.length - 1] += (gap > t.h * 0.2 ? ' ' : '') + t.s;
+        end = t.x + t.w;
+      });
+      lines.push(cells.map(t => ({ t: t.replace(/\s+/g, ' ').trim(), c: 100 })));
+    });
+  }
+  const r = lsParseLines(lines);
+  if (r.rows.length || chars > 200 * n) return { ...r, pages: doc.numPages, eng: 'pdf' };
+  const out = { rows: [], totals: null, site: r.site, missed: 0, pages: doc.numPages, eng: 'ocr' };
+  for (let i = 1; i <= n; i++) {
+    const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2.5 });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const q = await lsTesseract(c, t => onP(`스캔 PDF ${i}/${n}쪽 · ${t}`));
+    out.rows.push(...q.rows); out.totals = q.totals || out.totals; out.site = q.site || out.site; out.missed += q.missed;
+  }
+  out.rows = lsTidy(out.rows);
+  return out;
 }
 async function archOcr(img, onP) {
   await lsTessReady(onP);
@@ -2817,6 +3106,8 @@ function LandSheet({ f, setF }) {
   const [usedEng, setUsedEng] = useState('');
   const [drag, setDrag] = useState(false);
   const [note, setNote] = useState('');
+  const [site, setSite] = useState(0);
+  const [missed, setMissed] = useState(0);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -2833,20 +3124,32 @@ function LandSheet({ f, setF }) {
   }, []);
   // 인식 방식: claude.ai 아티팩트 안이면 Claude(외부 스크립트가 막힘), 그 밖에는 기기 안 무료 OCR(Tesseract)
   const engine = sampler ? 'claude' : 'ocr';
-  const ENG = { claude: 'Claude', server: '정밀 인식', ocr: '무료 OCR(기기 안)' };
+  const ENG = { claude: 'Claude', server: '정밀 인식', ocr: '무료 OCR(기기 안)', pdf: 'PDF 글자' };
+  const isPdf = x => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name || '');
   const fromPhotos = async files => {
     if (!files || !files.length || busy) return;
     setMsg('');
     setNote('');
     setApplied(false);
     setUsedEng(engine);
-    try { if (srcUrl) URL.revokeObjectURL(srcUrl); setSrcUrl(URL.createObjectURL(files[0])); } catch {}
+    try { if (srcUrl) URL.revokeObjectURL(srcUrl); setSrcUrl(isPdf(files[0]) ? '' : URL.createObjectURL(files[0])); } catch {}
+    let st = 0, ms = 0;
     const all = [];
     let tot = null;
     try {
       for (let i = 0; i < files.length; i++) {
         const head = files.length > 1 ? `사진 ${i + 1}/${files.length} · ` : '';
         setBusy(head + (engine === 'ocr' ? '준비 중…' : '읽는 중… (30초~1분)'));
+        if (isPdf(files[i])) {
+          const q = await lsPdf(files[i], t => setBusy(head + t));
+          setUsedEng(q.eng);
+          all.push(...q.rows);
+          if (q.totals) tot = q.totals;
+          st = q.site || st; ms += q.missed;
+          if (q.pages > 20) setNote(`PDF가 ${q.pages}쪽이라 앞 20쪽만 읽었습니다. 필지 표가 뒤에 있으면 그 쪽만 캡처해 올려 주세요.`);
+          setRows([...all]);
+          continue;
+        }
         const img = await lsShrink(files[i]);
         let res;
         if (engine === 'claude') res = lsFromJson(await sampler.json(LS_PROMPT, { images: [img], modelTier: 'complex', cache: false }));
@@ -2864,10 +3167,15 @@ function LandSheet({ f, setF }) {
         }
         all.push(...res.rows);
         if (res.totals) tot = res.totals;
+        st = res.site || st; ms += res.missed || 0;
         setRows([...all]);
       }
+      const fin = lsTidy(all);
+      setRows([...fin]);
       setTotals(tot);
-      if (!all.length) setMsg('표를 찾지 못했습니다. 표가 화면에 꽉 차게, 반듯하게 찍거나 캡처해 다시 올려 주세요.');
+      setSite(st);
+      setMissed(ms);
+      if (!fin.length) setMsg('필지 줄을 찾지 못했습니다. 지번과 면적이 있는 표가 화면에 꽉 차게, 반듯하게 찍거나 캡처해 다시 올려 주세요. PDF 파일이 있으면 그대로 올리는 편이 가장 정확합니다.');
     } catch (e) {
       setMsg(e && e.code === 'rate_limited' ? '잠시 후 다시 시도해 주세요(사용량 제한).' : e && e.code === 'not_granted' ? 'Claude 사용 허용이 필요합니다. 다시 눌러 허용해 주세요.' : '사진을 읽지 못했습니다: ' + (e && e.message || e));
     }
@@ -2875,7 +3183,7 @@ function LandSheet({ f, setF }) {
   };
   const photoRef = useRef(null);
   photoRef.current = fromPhotos;
-  const imgFiles = dt => [...(dt && dt.files || [])].filter(x => /^image\//.test(x.type));
+  const imgFiles = dt => [...(dt && dt.files || [])].filter(x => /^image\//.test(x.type) || isPdf(x));
   useEffect(() => {
     const onPaste = e => {
       const fs = imgFiles(e.clipboardData);
@@ -2892,6 +3200,8 @@ function LandSheet({ f, setF }) {
     setUsedEng('');
     setRows(r.rows);
     setTotals(r.totals);
+    setSite(r.site);
+    setMissed(r.missed);
     setMsg(r.rows.length ? '' : '필지 줄을 찾지 못했습니다. 엑셀에서 머리글부터 합계까지 표를 통째로 복사해 붙여넣어 주세요.');
   };
   const edit = (i, k, v) => setRows(rs => rs.map((r, j) => j === i ? { ...r, [k]: v, flags: { ...(r.flags || {}), [k]: 0 } } : r));
@@ -2936,7 +3246,7 @@ function LandSheet({ f, setF }) {
   const td = { padding: '3px 4px', borderTop: '1px solid #232933', color: '#E8EAED', fontSize: 12, whiteSpace: 'nowrap' };
   const chip = (ok, label) => React.createElement("span", { style: { display: 'inline-block', marginRight: 6, marginBottom: 4, padding: '1px 6px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: ok ? 'rgba(52,211,153,.12)' : 'rgba(248,113,113,.14)', color: ok ? '#6EE7B7' : '#FCA5A5', border: '1px solid ' + (ok ? 'rgba(52,211,153,.35)' : 'rgba(248,113,113,.4)') } }, (ok ? '✓ ' : '✗ ') + label);
   if (!open) return React.createElement("button", { onClick: () => setOpen(true), className: "w-full rounded-lg p-3 text-left", style: { ...box, color: '#E8EAED' } },
-    React.createElement("p", { className: "font-bold", style: { fontSize: 15 } }, "📷 필지가 여러 개면 — 토지조서 사진·표로 한 번에 입력 ›"));
+    React.createElement("p", { className: "font-bold", style: { fontSize: 15 } }, "📷 필지가 여러 개면 — 토지조서·필지목록 사진·PDF로 한 번에 입력 ›"));
   return React.createElement("div", {
     className: "rounded-lg p-3 space-y-2",
     style: { ...box, ...(drag ? { border: '2px dashed #10B981' } : {}) },
@@ -2950,15 +3260,15 @@ function LandSheet({ f, setF }) {
     React.createElement("label", {
       className: "w-full py-3 rounded-md text-sm font-bold",
       style: { display: 'block', textAlign: 'center', background: '#10B981', color: '#0E1116', cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.6 : 1 }
-    }, busy || '📷 토지조서 사진·캡처 올리기 (여러 장 가능)', React.createElement("input", {
-      type: "file", accept: "image/*", multiple: true, disabled: !!busy, style: { display: 'none' },
+    }, busy || '📷 토지조서·필지목록 사진·PDF 올리기 (여러 장 가능)', React.createElement("input", {
+      type: "file", accept: "image/*,.pdf,application/pdf", multiple: true, disabled: !!busy, style: { display: 'none' },
       onChange: e => { const fs = [...(e.target.files || [])]; e.target.value = ''; fromPhotos(fs); }
     })),
     !busy && React.createElement("p", { style: { fontSize: 11, color: '#9AA3AF', textAlign: 'center' } },
-      "핸드폰: 버튼 → 사진 보관함·촬영 · PC: 캡처 후 Ctrl+V, 또는 이미지를 이 칸에 끌어놓기"),
+      "핸드폰: 버튼 → 사진 보관함·촬영 · PC: 캡처 후 Ctrl+V, 또는 이미지·PDF를 이 칸에 끌어놓기"),
     sampler ? React.createElement("p", { style: { fontSize: 11, color: '#9AA3AF', textAlign: 'center' } }, "인식: Claude (claude.ai 요금제 안에서 무료)") :
       React.createElement("p", { style: { fontSize: 10, color: '#7C8592', textAlign: 'center' } },
-        LS_GEMINI_ON ? "인식: 정밀 인식(구글 Gemini로 사진을 보내 읽음, 1인 하루 30장) → 안 되면 기기 안 무료 OCR로 자동 전환. 결과는 주황·빨간 칸을 원본과 맞춰 보세요." : "인식: 기기 안 무료 OCR — 사진이 밖으로 나가지 않습니다. 결과는 주황·빨간 칸을 원본과 맞춰 보세요."),
+        LS_GEMINI_ON ? "인식: 정밀 인식(구글 Gemini로 사진을 보내 읽음, 1인 하루 30장) → 안 되면 기기 안 무료 OCR로 자동 전환. 결과는 주황·빨간 칸을 원본과 맞춰 보세요." : "인식: 기기 안 무료 OCR — 사진·PDF가 밖으로 나가지 않습니다. 결과는 주황·빨간 칸을 원본과 맞춰 보세요."),
     React.createElement("textarea", {
       className: "w-full rounded-md px-2.5 py-2",
       style: { background: '#12161C', border: '1px solid #2E3541', color: '#E8EAED', borderRadius: 10, minHeight: 48, fontSize: 13 },
@@ -2975,7 +3285,10 @@ function LandSheet({ f, setF }) {
         totI !== null && chip(totI, `편입면적 합계 ${totI ? '일치' : `불일치(표 ${fmt(totals.incl)} / 읽은 값 ${fmt(sumI)}, 차이 ${fmt(Math.abs(totals.incl - sumI))}㎡)`}`),
         chip(nBad === 0, nBad === 0 ? '필지별 용도 합 = 계' : `확인 필요 ${nBad}필지(빨간 줄)`),
         nFlag > 0 && chip(false, `흐릿하게 읽힌 칸 ${nFlag}필지(주황 칸)`),
+        site > 0 && Math.abs(site - sumI) <= site * 0.005 && chip(true, `문서의 대지면적 ${fmt(site)}㎡와 일치`),
+        missed > 0 && chip(false, `지번을 못 읽은 줄 ${missed}개`),
         !totals && React.createElement("span", { style: { fontSize: 11, color: '#9AA3AF' } }, "표의 합계 줄이 없어 합계 대조는 못 했습니다")),
+      site > 0 && Math.abs(site - sumI) > site * 0.005 && React.createElement("p", { style: { fontSize: 12, color: '#FCA5A5', fontWeight: 700 } }, `문서에 적힌 대지면적은 ${fmt(site)}㎡인데 필지 합계는 ${fmt(sumI)}㎡로 ${fmt(Math.abs(site - sumI))}㎡(${Math.round(Math.abs(site - sumI) / 3.3058).toLocaleString('ko-KR')}평) ${site > sumI ? '모자랍니다. 표에서 빠진 필지가 없는지' : '많습니다. 두 번 들어간 필지가 없는지'} 확인해 주세요.`),
       (totI === false || nBad || nFlag) ? React.createElement("p", { style: { fontSize: 11, color: '#FCD34D' } }, "빨간 줄·주황 칸을 원본과 비교해 고쳐 주세요. 고칠 때마다 합계가 다시 맞춰집니다. 합계가 맞으면 모두 초록으로 바뀝니다.") : null,
       srcUrl && usedEng && React.createElement("div", null,
         React.createElement("button", { onClick: () => setShowSrc(v => !v), style: { fontSize: 11, color: '#93C5FD', textDecoration: 'underline' } }, showSrc ? '원본 사진 닫기' : `원본 사진 보며 확인하기 (인식: ${ENG[usedEng]})`),
@@ -2998,8 +3311,8 @@ function LandSheet({ f, setF }) {
         React.createElement("p", { className: "tabular-nums", style: { color: '#E8EAED', fontWeight: 800, fontSize: 14 } },
           rows.length, "필지 · 편입면적 ", fmt(sumI), "㎡ = ", Math.round(py).toLocaleString('ko-KR'), "평", React.createElement("span", { style: { color: '#9AA3AF', fontWeight: 400, fontSize: 12 } }, " (공부면적 ", fmt(sumG), "㎡)")),
         React.createElement("p", { className: "tabular-nums", style: { color: '#B0B7C1', fontSize: 12 } },
-          "사유지 ", priv.length, "필지 ", fmt(privM2), "㎡(", sumI ? (privM2 / sumI * 100).toFixed(1) : 0, "%) · 소유자 약 ", nOwners, "명",
-          " · 국공유지·공기업 ", pub.length, "필지 ", fmt(pubM2), "㎡(", sumI ? (pubM2 / sumI * 100).toFixed(1) : 0, "%)"),
+          rows.every(r => !r.owner) ? "소유자 칸이 없는 표라 사유지·국공유지는 나누지 않았습니다" : React.createElement(React.Fragment, null, "사유지 ", priv.length, "필지 ", fmt(privM2), "㎡(", sumI ? (privM2 / sumI * 100).toFixed(1) : 0, "%) · 소유자 약 ", nOwners, "명",
+          " · 국공유지·공기업 ", pub.length, "필지 ", fmt(pubM2), "㎡(", sumI ? (pubM2 / sumI * 100).toFixed(1) : 0, "%)")),
         React.createElement("p", { style: { fontSize: 10, color: '#7C8592' } }, "[추정] 국공유지 구분은 소유자 이름(국·시·구·공사 등)으로 나눈 것입니다. 노란 줄을 확인하세요. 소유자 수는 '외N'을 더한 값이라 실제 공유자 수와 다를 수 있습니다."),
         React.createElement("div", { style: { display: 'flex', gap: 6, marginTop: 4 } },
           React.createElement("button", { onClick: apply, className: "py-2 rounded-md text-xs font-bold", style: { flex: 2, background: '#10B981', color: '#0E1116' } },
