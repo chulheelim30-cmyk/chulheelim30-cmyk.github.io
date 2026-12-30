@@ -2274,6 +2274,7 @@ function archTable(s, o, res) {
 // ── 로그인 (2026-11-23 준비, 미공개): 카카오·구글·이메일 인증번호. 가입일 기준 14일 무료(suji_profiles.trial_until)
 // 개인정보처리방침 개정(회원 정보 항목 추가) 시행 전까지는 SJ_LOGIN_ON=false → 관리자 또는 주소에 ?login=1 일 때만 보임
 const SJ_LOGIN_ON = false;
+const SJ_MORE_LOGIN = false; // 카카오·이메일 로그인: 실제 로그인 확인 뒤 연다. 지금은 구글만
 const SJ_SB_URL = 'https://guwnuaeainixryxdxids.supabase.co', SJ_SB_KEY = 'sb_publishable_hv3vbXs_oAme0P-Dbcus2Q_1p5u90SN';
 let sjSbP = null;
 function sjSb() {
@@ -2459,25 +2460,131 @@ function sjReportWin() {
 const SJ_GOOGLE_ID = '1023223916572-992asva5hr168cjknpc3hiq7ojtugkgd.apps.googleusercontent.com';
 const SJ_HOME = 'https://suji.pungnyeon.kr/';
 const sjRand = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+const sjHex = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join('');
+const sjGoogleUrl = (hash, state) => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: SJ_GOOGLE_ID, redirect_uri: SJ_HOME, response_type: 'id_token', scope: 'openid email', nonce: hash, state, prompt: 'select_account' });
 async function sjGoogleGo() {
   const nonce = sjRand(), state = sjRand();
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))), b => b.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('sj_g', JSON.stringify({ nonce, state, t: Date.now() }));
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: SJ_GOOGLE_ID, redirect_uri: SJ_HOME, response_type: 'id_token', scope: 'openid email', nonce: hash, state, prompt: 'select_account' });
+  location.href = sjGoogleUrl(await sjHex(nonce), state);
+}
+// 앱(2026-12-30): 구글이 앱 안 화면의 로그인을 막으므로 폰 브라우저로 연다. 원본 nonce는 앱 안에만 두어, 돌아오는 주소를 다른 앱이 가로채도 로그인할 수 없다
+async function sjGoogleApp(cap) {
+  const nonce = sjRand(), state = 'app.' + sjRand();
+  localStorage.setItem('sj_ga', JSON.stringify({ nonce, state, t: Date.now() }));
+  await cap.Browser.open({ url: sjGoogleUrl(await sjHex(nonce), state) });
+}
+// 앱이 받은 주소(kr.pungnyeon.sujiq://login-callback?...)를 확인해 토큰을 꺼낸다
+function sjGoogleAppBack(u) {
+  const q = new URLSearchParams(String(u).split('?').slice(1).join('?').split('#')[0]);
+  if (!/^app\./.test(q.get('state') || '')) return null;
+  const saved = JSON.parse(localStorage.getItem('sj_ga') || 'null');
+  if (!saved || saved.state !== q.get('state')) return { error: '로그인을 다시 시작해 주세요.' };
+  localStorage.removeItem('sj_ga');
+  if (q.get('error')) return { error: q.get('error') === 'access_denied' ? '구글 로그인을 취소했어요.' : '구글 로그인을 마치지 못했어요. 다시 시도해 주세요.' };
+  if (Date.now() - saved.t > 6e5) return { error: '로그인 시간이 지났어요. 다시 눌러 주세요.' };
+  return { token: q.get('id_token'), nonce: saved.nonce };
 }
 // 구글에서 돌아온 주소를 읽고 바로 지운다(토큰이 주소창·방문 기록에 남지 않게)
 const sjGoogleBack = (() => {
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     if (!h.get('state') || !(h.get('id_token') || h.get('error'))) return null;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (/^app\./.test(h.get('state'))) {
+      // 앱에서 시작한 로그인: SuziQ 앱만 받도록 패키지를 지정해 넘긴다. 자동으로 안 넘어가면 버튼을 누른다
+      const q = new URLSearchParams({ state: h.get('state') });
+      q.set(h.get('error') ? 'error' : 'id_token', h.get('error') || h.get('id_token'));
+      const go = 'intent://login-callback?' + q + '#Intent;scheme=kr.pungnyeon.sujiq;package=kr.pungnyeon.sujiq;end';
+      const show = () => {
+        const d = document.createElement('div');
+        d.id = 'sj-toapp';
+        d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#09130F;color:#EEF5F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:sans-serif';
+        d.innerHTML = '<b style="font-size:20px">SuziQ 앱으로 돌아가는 중이에요</b><p style="margin:0;color:#98B0A7;font-size:14px">자동으로 넘어가지 않으면 아래 버튼을 눌러 주세요.</p>';
+        const a = document.createElement('a');
+        a.href = go; a.textContent = 'SuziQ 앱으로 돌아가기';
+        a.style.cssText = 'background:#10B981;color:#04130E;font-weight:800;font-size:16px;padding:14px 22px;border-radius:12px;text-decoration:none';
+        d.appendChild(a); document.body.appendChild(d);
+        let went = 0; const jump = () => { if (!went++) location.href = go; };
+        document.readyState === 'complete' ? jump() : (window.addEventListener('load', jump), setTimeout(jump, 1500));
+      };
+      document.body ? show() : document.addEventListener('DOMContentLoaded', show);
+      return null;
+    }
     const saved = JSON.parse(sessionStorage.getItem('sj_g') || 'null');
     sessionStorage.removeItem('sj_g');
-    history.replaceState(history.state, '', location.pathname + location.search);
     if (h.get('error')) return { error: h.get('error') === 'access_denied' ? '구글 로그인을 취소했어요.' : '구글 로그인을 마치지 못했어요. 다시 시도해 주세요.' };
     if (!saved || saved.state !== h.get('state') || Date.now() - saved.t > 6e5) return { error: '로그인 시간이 지났어요. 다시 눌러 주세요.' };
     return { token: h.get('id_token'), nonce: saved.nonce };
   } catch { return null; }
 })();
+// ── 계정 저장 사업지 (2026-12-30): 로그인한 사람이 '저장'을 누른 사업지만 서버(suji_sites)에 둔다. 로그인 안 하면 전처럼 이 기기에만
+// 기기 목록의 항목 = {id, name, at, t, m, f} + 계정 것이면 u(계정 id), 아직 못 올린 것은 d:1
+const SITES_KEY = 'suji_sites_v1';
+const sjSites = {
+  state: '', // '' | 'busy' | 'err' | 'full'
+  read() { try { const a = JSON.parse(localStorage.getItem(SITES_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.id && x.f) : []; } catch { return []; } },
+  write(a) { try { localStorage.setItem(SITES_KEY, JSON.stringify(a)); } catch {} this.ping(); },
+  ping() { window.dispatchEvent(new Event('sj-sites')); },
+  // 처리방침 시행(로그인 공개) 전에는 서버에 저장하지 않는다. 운영자 시험만 localStorage sj_cloud=1
+  uid() { let t = ''; try { t = localStorage.getItem('sj_cloud'); } catch {} return window.sjUser && (SJ_LOGIN_ON || t === '1') ? window.sjUser.id : ''; },
+  // 보이는 목록: 이 기기 것 + 지금 로그인한 계정 것
+  list() { const u = this.uid(); return this.read().filter(x => !x.u || x.u === u).sort((a, b) => (b.t || 0) - (a.t || 0)); },
+  local() { return this.read().filter(x => !x.u); },
+  row(x) { return { id: x.id, name: String(x.name).slice(0, 80), margin: x.m == null ? null : x.m, data: x.f }; },
+  async push(x) {
+    const sb = await sjSb();
+    const { error } = await sb.from('suji_sites').upsert(this.row(x), { onConflict: 'user_id,id' });
+    if (error) throw error;
+  },
+  async save(x) {
+    const u = this.uid();
+    if (u) { x.u = u; x.d = 1; }
+    const same = y => y.id === x.id;
+    this.write([x, ...this.read().filter(y => !same(y))]);
+    if (!u) return '이 기기에 저장했어요';
+    try { await this.push(x); this.write(this.read().map(y => same(y) && y.t === x.t ? { ...y, d: 0 } : y)); this.state = ''; this.ping(); return '내 계정에 저장했어요'; }
+    catch (e) { this.state = /SITES_FULL/.test(String(e && e.message)) ? 'full' : 'err'; this.ping(); return this.state === 'full' ? '계정에는 50개까지 저장돼요. 이 기기에는 저장했어요' : '이 기기에 저장했어요. 연결되면 계정에도 올릴게요'; }
+  },
+  async del(x) {
+    if (x.u) {
+      const sb = await sjSb();
+      const { error } = await sb.from('suji_sites').delete().eq('id', x.id);
+      if (error) throw error;
+    }
+    this.write(this.read().filter(y => y.id !== x.id));
+  },
+  // 못 올린 것을 올리고, 계정 목록을 받아 온다. 다른 기기에서 지운 것은 여기서도 없앤다
+  async sync() {
+    const u = this.uid();
+    if (!u || this.busy) return;
+    this.busy = true; this.state = 'busy'; this.ping();
+    let full = false;
+    try {
+      const sb = await sjSb();
+      for (const x of this.read().filter(y => y.u === u && y.d)) {
+        try { await this.push(x); this.write(this.read().map(y => y.id === x.id && y.t === x.t ? { ...y, d: 0 } : y)); } catch (e) { if (/SITES_FULL/.test(String(e && e.message))) full = true; else throw e; }
+      }
+      const { data, error } = await sb.from('suji_sites').select('id,name,margin,data,updated_at').order('updated_at', { ascending: false });
+      if (error) throw error;
+      if (this.uid() !== u) return;
+      const keep = this.read().filter(y => y.u !== u || y.d), has = new Set(keep.filter(y => y.u === u).map(y => y.id));
+      this.write([...keep, ...data.filter(r => !has.has(r.id)).map(r => ({ id: r.id, name: r.name, at: new Date(r.updated_at).toLocaleDateString('ko-KR'), t: Date.parse(r.updated_at), m: r.margin == null ? null : +r.margin, f: r.data, u, d: 0 }))]);
+      this.state = full ? 'full' : '';
+    } catch (e) { this.state = 'err'; }
+    finally { this.busy = false; this.ping(); }
+  },
+  // 이 기기에만 있던 사업지를 계정으로(이용자가 버튼을 눌렀을 때만)
+  async adopt() {
+    const u = this.uid();
+    if (!u) return;
+    this.write(this.read().map(y => y.u ? y : { ...y, u, d: 1 }));
+    await this.sync();
+  },
+  // 로그아웃·탈퇴: 여럿이 쓰는 기기에 계정 사업지가 남지 않게 지운다. 아직 못 올린 것은 남긴다
+  leave(all) { this.write(this.read().filter(y => !y.u || !all && y.d)); }
+};
+window.addEventListener('online', () => sjSites.sync());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sjSites.sync(); });
 const SjAuth = ({ owner }) => {
   const [had] = useState(() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch { return false; } }); // 이미 로그인한 사람
   const show = SJ_LOGIN_ON || owner || had || !!sjGoogleBack || /[?&]login=1/.test(location.search) || /[?&#](code|access_token)=/.test(location.href);
@@ -2499,8 +2606,10 @@ const SjAuth = ({ owner }) => {
         if (error) { setOpen(true); setMsg(error.ours ? error.message : '구글 로그인을 마치지 못했어요. 다시 시도해 주세요. (' + error.message + ')'); }
       }
       const load = async u => {
+        const was = window.sjUser && window.sjUser.id;
         setUser(u || null); window.sjUser = u || null;
-        if (!u) { setProf(null); return; }
+        if (!u) { if (was) sjSites.leave(); sjSites.ping(); setProf(null); return; }
+        if (was !== u.id) setTimeout(() => sjSites.sync(), 0);
         const { data } = await sb.from('suji_profiles').select('trial_until,plan,pro_until').eq('id', u.id).maybeSingle();
         setProf(data || null); window.sjProfile = data || null;
       };
@@ -2518,6 +2627,18 @@ const SjAuth = ({ owner }) => {
     Promise.resolve(cap.App.addListener('appUrlOpen', async ev => {
       const u = String(ev && ev.url || '');
       if (!/login-callback/.test(u)) return;
+      const g = sjGoogleAppBack(u);
+      if (g) {
+        try { cap.Browser && await cap.Browser.close(); } catch (e) {}
+        try {
+          if (g.error) throw { ours: g.error };
+          const sb = await sjSb();
+          const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: g.token, nonce: g.nonce });
+          if (error) throw error;
+        } catch (e) { setOpen(true); setMsg(e.ours || '구글 로그인을 마치지 못했어요. 다시 시도해 주세요. (' + (e.message || e) + ')'); }
+        setBusy(false);
+        return;
+      }
       const code = (u.match(/[?&]code=([^&#]+)/) || [])[1];
       try { const sb = await sjSb(); if (code) await sb.auth.exchangeCodeForSession(decodeURIComponent(code)); } catch (e) { setMsg('로그인을 마치지 못했어요. 다시 시도해 주세요.'); }
       try { cap.Browser && cap.Browser.close(); } catch (e) {}
@@ -2527,7 +2648,16 @@ const SjAuth = ({ owner }) => {
   }, [show]);
   const oauth = async provider => {
     if (provider === 'google') {
-      if (cap) return setMsg('앱의 구글 로그인은 준비 중이에요. 로그인 없이도 모두 쓸 수 있어요.');
+      if (cap) {
+        if (!cap.Browser) return setMsg('앱을 최신 버전으로 업데이트한 뒤 로그인해 주세요.');
+        setMsg('');
+        try { await sjGoogleApp(cap); } catch (e) { setMsg('폰 브라우저를 열지 못했어요. 다시 시도해 주세요.'); }
+        return;
+      }
+      // 카카오톡·네이버 등 앱 안 화면에서는 구글이 로그인을 막는다
+      const ua = navigator.userAgent;
+      if (/KAKAOTALK/i.test(ua)) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(SJ_HOME + '?login=1'); return; }
+      if (/NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(ua)) return setMsg('이 화면에서는 구글 로그인이 막혀 있어요. 크롬·사파리로 suji.pungnyeon.kr 을 열어 주세요.');
       // 옛 주소(github.io)에서는 구글이 받아 주지 않아 새 주소에서 로그인한다
       if (location.origin + '/' !== SJ_HOME) { location.href = SJ_HOME + '?login=1'; return; }
       setMsg(''); setBusy(true);
@@ -2566,10 +2696,14 @@ const SjAuth = ({ owner }) => {
     } catch (e) { setMsg('인증번호가 맞지 않거나 만료됐어요.'); }
     setBusy(false);
   };
-  const logout = async () => { const sb = await sjSb(); await sb.auth.signOut(); setOpen(false); };
+  const logout = async () => {
+    const n = sjSites.list().filter(x => x.u && x.d).length;
+    if (n && !window.confirm(`아직 계정에 올리지 못한 사업지 ${n}개는 이 기기에 남아요. 로그아웃할까요?`)) return;
+    const sb = await sjSb(); await sb.auth.signOut({ scope: 'local' }); setOpen(false);
+  };
   // 회원 탈퇴: 서버 함수가 본인 계정과 연결 자료를 즉시 삭제(되돌릴 수 없음)
   const withdraw = async () => {
-    if (!window.confirm('탈퇴하면 계정과 이용 기록(무료 체험·구독 정보)이 바로 삭제되고 되돌릴 수 없어요. 탈퇴할까요?')) return;
+    if (!window.confirm('탈퇴하면 SuziQ 계정에 저장한 사업지와 이용 정보가 바로 삭제되고 되돌릴 수 없어요. 탈퇴할까요?')) return;
     setBusy(true); setMsg('');
     try {
       const sb = await sjSb();
@@ -2579,7 +2713,8 @@ const SjAuth = ({ owner }) => {
       const r = await fetch(SJ_SB_URL + '/functions/v1/suji-account-delete', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, apikey: SJ_SB_KEY } });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      await sb.auth.signOut();
+      sjSites.leave(true);
+      await sb.auth.signOut({ scope: 'local' });
       setOpen(false); window.alert('탈퇴가 완료됐어요. 그동안 이용해 주셔서 감사합니다.');
     } catch (e) { setMsg(String(e.message || e)); }
     setBusy(false);
@@ -2588,7 +2723,7 @@ const SjAuth = ({ owner }) => {
   if (!show) return null; // 훅은 모두 위에서 호출(React 규칙)
   const daysLeft = prof ? Math.ceil((new Date(prof.trial_until) - Date.now()) / 864e5) : null;
   const isPro = prof && prof.plan === 'pro' && (!prof.pro_until || new Date(prof.pro_until) > new Date());
-  const chip = user ? (isPro ? '프로' : daysLeft > 0 ? `무료 체험 D-${daysLeft}` : '무료') : '로그인';
+  const chip = user ? (isPro ? '프로' : BETA_OPEN ? '내 계정' : daysLeft > 0 ? `무료 체험 D-${daysLeft}` : '무료') : '로그인';
   const btn = (bg, fg, label, onClick, extra) => React.createElement("button", { type: "button", onClick, disabled: busy, style: { width: '100%', minHeight: 48, borderRadius: 12, border: 0, background: bg, color: fg, fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', ...extra } }, label);
   return React.createElement(React.Fragment, null,
     React.createElement("button", { type: "button", className: "sj-auth", onClick: () => { setOpen(true); setMsg(''); } }, chip),
@@ -2599,17 +2734,17 @@ const SjAuth = ({ owner }) => {
           React.createElement("button", { type: "button", "aria-label": "닫기", onClick: () => setOpen(false), style: { width: 40, height: 40, border: 0, background: 'transparent', color: '#98B0A7', fontSize: 22, cursor: 'pointer' } }, '×')),
         user ? React.createElement(React.Fragment, null,
           React.createElement("p", { style: { fontSize: 14, color: '#98B0A7', margin: 0 } }, user.email || '소셜 로그인'),
-          React.createElement("p", { style: { fontSize: 15, margin: '4px 0 8px' } }, isPro ? '프로 이용 중' : daysLeft > 0 ? `가입일부터 14일 무료 체험 · ${daysLeft}일 남음` : '무료 체험이 끝났어요'),
+          React.createElement("p", { style: { fontSize: 15, margin: '4px 0 8px' } }, isPro ? '프로 이용 중' : BETA_OPEN ? '저장한 사업지는 다른 기기에서도 볼 수 있어요.' : daysLeft > 0 ? `가입일부터 14일 무료 체험 · ${daysLeft}일 남음` : '무료 체험이 끝났어요'),
           btn('transparent', '#EEF5F2', '로그아웃', logout, { border: '1px solid rgba(150,210,185,.22)' }),
           React.createElement("button", { type: "button", onClick: withdraw, disabled: busy, style: { marginTop: 4, minHeight: 44, border: 0, background: 'transparent', color: '#98B0A7', fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' } }, '회원 탈퇴'))
         : React.createElement(React.Fragment, null,
-          React.createElement("p", { style: { fontSize: 13, color: '#98B0A7', margin: '0 0 6px' } }, '가입하면 14일 동안 모든 기능을 무료로 써요.'),
-          btn('#FEE500', '#191600', '카카오로 시작하기', () => oauth('kakao')),
+          React.createElement("p", { style: { fontSize: 13, color: '#98B0A7', margin: '0 0 6px' } }, BETA_OPEN ? '로그인하면 저장한 사업지가 계정에 보관돼 폰과 PC에서 함께 볼 수 있어요. 로그인하지 않아도 계산은 모두 쓸 수 있어요.' : '가입하면 14일 동안 모든 기능을 무료로 써요.'),
+          SJ_MORE_LOGIN && btn('#FEE500', '#191600', '카카오로 시작하기', () => oauth('kakao')),
           btn('#FFFFFF', '#1F1F1F', '구글로 시작하기', () => oauth('google')),
-          React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0', color: '#98B0A7', fontSize: 12 } }, React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } }), '또는 이메일', React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } })),
-          React.createElement("label", { style: { fontSize: 12, color: '#98B0A7' } }, '이메일', React.createElement("input", { type: "email", value: email, onChange: e => setEmail(e.target.value), placeholder: "name@company.com", autoComplete: "email", style: { display: 'block', width: '100%', marginTop: 4, minHeight: 46, borderRadius: 12, border: '1px solid rgba(150,210,185,.22)', background: '#08110E', color: '#EEF5F2', padding: '0 12px', fontSize: 15, boxSizing: 'border-box' } })),
+          SJ_MORE_LOGIN && React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0', color: '#98B0A7', fontSize: 12 } }, React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } }), '또는 이메일', React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } })),
+          SJ_MORE_LOGIN && React.createElement("label", { style: { fontSize: 12, color: '#98B0A7' } }, '이메일', React.createElement("input", { type: "email", value: email, onChange: e => setEmail(e.target.value), placeholder: "name@company.com", autoComplete: "email", style: { display: 'block', width: '100%', marginTop: 4, minHeight: 46, borderRadius: 12, border: '1px solid rgba(150,210,185,.22)', background: '#08110E', color: '#EEF5F2', padding: '0 12px', fontSize: 15, boxSizing: 'border-box' } })),
           sent && React.createElement("label", { style: { fontSize: 12, color: '#98B0A7' } }, '인증번호', React.createElement("input", { inputMode: "numeric", value: code, onChange: e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8)), placeholder: "6자리", autoComplete: "one-time-code", style: { display: 'block', width: '100%', marginTop: 4, minHeight: 46, borderRadius: 12, border: '1px solid rgba(150,210,185,.22)', background: '#08110E', color: '#EEF5F2', padding: '0 12px', fontSize: 18, letterSpacing: 4, boxSizing: 'border-box' } })),
-          sent ? btn('#10B981', '#04130E', '인증하고 시작하기', verify) : btn('#10B981', '#04130E', '인증번호 받기', sendCode),
+          !SJ_MORE_LOGIN ? null : sent ? btn('#10B981', '#04130E', '인증하고 시작하기', verify) : btn('#10B981', '#04130E', '인증번호 받기', sendCode),
           React.createElement("p", { style: { fontSize: 11, color: '#98B0A7', margin: '4px 0 0', lineHeight: 1.6 } }, '만 14세 이상만 가입할 수 있어요. 시작하면 ', React.createElement("a", { href: "terms.html", target: "_blank" }, '이용약관'), '과 ', React.createElement("a", { href: "privacy.html", target: "_blank" }, '개인정보처리방침'), '에 동의하는 것으로 봅니다.')),
         msg && React.createElement("p", { role: "status", style: { fontSize: 13, color: '#6EE7B7', margin: 0 } }, msg))), document.body));
 };
@@ -4169,36 +4304,53 @@ function loadForm() {
 }
 
 // 내 사업지 저장·불러오기 (2026-11-19): 이 브라우저에만 저장(서버로 보내지 않음), 최대 50개
-const SITES_KEY = 'suji_sites_v1';
+// 처리방침 변경 예고(시행 7일 전부터 시행일까지, 닫으면 다시 안 뜸)
+const SJ_NOTE = { id: 'pv20270107', until: '2027-01-08T00:00:00+09:00' };
+function PrivacyNote() {
+  const [hide, setHide] = useState(() => { try { return localStorage.getItem('sj_note') === SJ_NOTE.id; } catch { return false; } });
+  if (hide || Date.now() > Date.parse(SJ_NOTE.until)) return null;
+  return React.createElement("div", { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, padding: '8px 10px', borderRadius: 10, background: '#13171D', border: '1px solid #2E3541' } },
+    React.createElement("span", { style: { flex: 1, fontSize: 12, color: '#C9CED6', lineHeight: 1.5 } }, "1월 7일부터 구글 로그인과 사업지 계정 저장이 생기고 개인정보처리방침이 바뀌어요. ", React.createElement("a", { href: "privacy-20270107.html", target: "_blank", rel: "noreferrer", style: { color: '#6EE7B7', textDecoration: 'underline' } }, "바뀌는 내용 보기")),
+    React.createElement("button", { type: "button", "aria-label": "공지 닫기", onClick: () => { try { localStorage.setItem('sj_note', SJ_NOTE.id); } catch {} setHide(true); }, style: { width: 32, height: 32, border: 0, background: 'transparent', color: '#9AA3AF', fontSize: 18 } }, "×"));
+}
 function SavedSites({ f, setF, live }) {
-  const read = () => { try { const a = JSON.parse(localStorage.getItem(SITES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
-  const [list, setList] = useState(read);
+  const [list, setList] = useState(() => sjSites.list());
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
-  const write = a => { try { localStorage.setItem(SITES_KEY, JSON.stringify(a)); } catch {} setList(a); };
-  const save = () => {
-    const name = (f.name || '').trim() || '이름 없는 사업';
-    const item = { id: Date.now().toString(36), name, at: new Date().toLocaleDateString('ko-KR'), m: live && isFinite(live.margin) ? +live.margin.toFixed(1) : null, f };
+  useEffect(() => { const h = () => setList(sjSites.list()); window.addEventListener('sj-sites', h); h(); return () => window.removeEventListener('sj-sites', h); }, []);
+  const uid = sjSites.uid(), loc = list.filter(x => !x.u).length;
+  const say = (t, ms) => { setMsg(t); setTimeout(() => setMsg(m => m === t ? '' : m), ms || 2500); };
+  const save = async () => {
+    const name = (f.name || '').trim().slice(0, 80) || '이름 없는 사업';
     const ex = list.find(x => x.name === name);
     if (ex && !window.confirm(`'${name}'이(가) 이미 있습니다. 덮어쓸까요?`)) return;
-    write([item, ...list.filter(x => x.name !== name)].slice(0, 50));
-    setMsg('저장했습니다'); setTimeout(() => setMsg(''), 1500);
+    if (!ex && list.filter(x => (x.u || '') === uid).length >= 50) return say(uid ? '계정에는 50개까지 저장돼요. 안 쓰는 사업지를 지워 주세요.' : '이 기기에는 50개까지 저장돼요. 안 쓰는 사업지를 지워 주세요.', 4000);
+    const now = Date.now();
+    say(await sjSites.save({ id: ex ? ex.id : now.toString(36) + Math.random().toString(36).slice(2, 6), name, at: new Date().toLocaleDateString('ko-KR'), t: now, m: live && live.sc && live.sc.gfa > 0 && isFinite(live.margin) ? +live.margin.toFixed(1) : null, f }));
   };
   const load = x => { if (!window.confirm(`'${x.name}'을(를) 불러올까요? 지금 입력값은 바뀝니다.`)) return; setF({ ...DEFAULT, ...x.f, bases: { ...DEFAULT.bases, ...((x.f && x.f.bases) || {}) } }); setOpen(false); };
-  const del = x => { if (window.confirm(`'${x.name}'을(를) 삭제할까요?`)) write(list.filter(y => y.id !== x.id)); };
+  const del = async x => {
+    if (!window.confirm(`'${x.name}'을(를) 삭제할까요?${x.u ? ' 내 계정에서 지워져 다른 기기에서도 사라집니다.' : ''}`)) return;
+    try { await sjSites.del(x); } catch (e) { say('지우지 못했어요. 인터넷 연결을 확인해 주세요.', 4000); }
+  };
   const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border';
+  const st = sjSites.state;
   return React.createElement("div", { className: "col-span-2" },
-    React.createElement("div", { className: "flex gap-2 items-center" },
+    React.createElement("div", { className: "flex gap-2 items-center", style: { flexWrap: 'wrap' } },
       React.createElement("button", { type: "button", className: btn + ' bg-slate-900 text-white border-slate-900', onClick: save }, "이 사업지 저장"),
-      React.createElement("button", { type: "button", className: btn + ' bg-white text-slate-700 border-slate-300', onClick: () => { setList(read()); setOpen(!open); } }, `검토한 사업지 불러오기 (${list.length})`),
-      msg && React.createElement("span", { className: "text-[11px] text-emerald-600 font-bold" }, msg)),
+      React.createElement("button", { type: "button", className: btn + ' bg-white text-slate-700 border-slate-300', onClick: () => { if (!open) sjSites.sync(); setList(sjSites.list()); setOpen(!open); } }, `검토한 사업지 불러오기 (${list.length})`),
+      msg && React.createElement("span", { role: "status", className: "text-[11px] text-emerald-600 font-bold" }, msg)),
+    React.createElement(PrivacyNote),
+    uid && loc > 0 && React.createElement("div", { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(16,185,129,.1)', border: '1px solid rgba(16,185,129,.35)' } },
+      React.createElement("span", { style: { flex: 1, fontSize: 12, color: '#D5E3DD', lineHeight: 1.5 } }, `이 기기에만 저장된 사업지가 ${loc}개 있어요.`),
+      React.createElement("button", { type: "button", disabled: st === 'busy', onClick: () => sjSites.adopt(), style: { background: '#10B981', color: '#04130E', border: 0, borderRadius: 8, padding: '8px 12px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' } }, "내 계정에 보관")),
     open && React.createElement("div", { className: "mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-72 overflow-auto" },
-      list.length ? list.map(x => React.createElement("div", { key: x.id, className: "flex items-center gap-2 px-2.5 py-2 text-[12px]" },
-        React.createElement("div", { className: "flex-1 min-w-0" }, React.createElement("div", { className: "font-bold truncate" }, x.name), React.createElement("div", { className: "text-[10.5px] text-slate-500" }, `${x.at}${x.m != null ? ` · 저장 당시 이익률 ${x.m}%` : ''}`)),
+      list.length ? list.map(x => React.createElement("div", { key: (x.u || '') + x.id, className: "flex items-center gap-2 px-2.5 py-2 text-[12px]" },
+        React.createElement("div", { className: "flex-1 min-w-0" }, React.createElement("div", { className: "font-bold truncate" }, x.name), React.createElement("div", { className: "text-[10.5px] text-slate-500" }, `${x.at}${x.m != null ? ` · 저장 당시 이익률 ${x.m}%` : ''}${uid ? x.u ? x.d ? ' · 올리기 대기' : ' · 내 계정' : ' · 이 기기' : ''}`)),
         React.createElement("button", { type: "button", className: btn + ' bg-white border-slate-300', onClick: () => load(x) }, "불러오기"),
         React.createElement("button", { type: "button", className: btn + ' bg-white border-red-200 text-red-600', onClick: () => del(x) }, "삭제"))) :
-        React.createElement("p", { className: "px-2.5 py-3 text-[11px] text-slate-500" }, "저장한 사업지가 없습니다. 입력 후 '이 사업지 저장'을 누르세요."),
-      React.createElement("p", { className: "px-2.5 py-2 text-[10.5px] text-slate-400" }, "이 기기의 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 지워집니다.")));
+        React.createElement("p", { className: "px-2.5 py-3 text-[11px] text-slate-500" }, st === 'busy' ? '계정에서 불러오는 중이에요…' : "저장한 사업지가 없습니다. 입력 후 '이 사업지 저장'을 누르세요."),
+      React.createElement("p", { className: "px-2.5 py-2 text-[10.5px] text-slate-400" }, uid ? (st === 'err' ? '지금은 계정과 연결되지 않아 이 기기에 있는 목록만 보여요. 연결되면 자동으로 맞춥니다.' : st === 'full' ? '계정에 50개가 모두 찼어요. 안 쓰는 사업지를 지우면 나머지도 올라갑니다.' : "저장한 사업지는 내 계정에 보관돼 다른 기기에서도 볼 수 있어요. 로그아웃하면 이 기기에서는 지워집니다.") : "이 기기의 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 지워집니다.")));
 }
 function App() {
   const [f, setF] = useState(loadForm);
@@ -4460,11 +4612,11 @@ function App() {
     onClick: () => setAdmin(!admin),
     className: `px-2 py-1 rounded ${admin ? 'bg-amber-500' : 'bg-slate-700'}`,
     style: { fontSize: 11, fontWeight: 700, color: admin ? '#1A1300' : '#E8EAED' }
-  }, admin ? '관리자 · 항목 열림' : '관리자 · 항목 닫힘') : BETA_OPEN ? /*#__PURE__*/React.createElement("button", {
+  }, admin ? '관리자 · 항목 열림' : '관리자 · 항목 닫힘') : BETA_OPEN ? sjApp() ? null : /*#__PURE__*/React.createElement("button", {
     onClick: () => setPay(true),
     className: "text-[11px] px-2 py-1 rounded font-bold",
-    style: { border: '1px solid #2E3541', color: '#9AA3AF', borderRadius: 999, background: 'transparent', cursor: 'pointer' }
-  }, "요금 변경 공지") : usage.owner ? /*#__PURE__*/React.createElement("button", {
+    style: { border: '1px solid #2E3541', color: '#9AA3AF', borderRadius: 999, background: 'transparent', cursor: 'pointer', whiteSpace: 'nowrap' }
+  }, "요금 공지") : usage.owner ? /*#__PURE__*/React.createElement("button", {
     onClick: () => setAdmin(!admin),
     className: `px-2 py-1 rounded ${admin ? 'bg-amber-500' : 'bg-slate-700'}`,
     style: { fontSize: 11, fontWeight: 700, color: admin ? '#1A1300' : '#E8EAED' }
