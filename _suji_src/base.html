@@ -2257,6 +2257,49 @@ function sjRepQuota(pro) {
 }
 // 앱 전용 기능(PDF 저장·공유). 옛 앱이나 웹에서는 null (2026-12-30)
 function sjApp() { const C = sjNative(); return C && C.Plugins && C.isPluginAvailable && C.isPluginAvailable('SujiNative') ? C.Plugins.SujiNative : null; }
+// 앱에 그 기능이 있는지(옛 앱에는 print·share만 있음)
+function sjAppHas(m) { const C = sjNative(); try { return !!sjApp() && (C.PluginHeaders || []).some(h => h.name === 'SujiNative' && h.methods.some(x => x.name === m)); } catch { return false; } }
+// 엑셀 파일(.xlsx) 만들기: rows = [[칸, ...]], 숫자는 숫자 칸으로. 결과는 base64
+function sjXlsx(rows, head) {
+  const esc = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const col = i => String.fromCharCode(65 + i);
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="13" customWidth="1"/><col min="5" max="5" width="90" customWidth="1"/></cols><sheetData>' +
+    rows.map((r, y) => `<row r="${y + 1}">` + r.map((c, x) => c === '' || c == null ? '' : typeof c === 'number' ? `<c r="${col(x)}${y + 1}" s="${x === 3 ? 3 : 2}"><v>${c}</v></c>` : `<c r="${col(x)}${y + 1}" t="inlineStr"${y === 0 || y === head ? ' s="1"' : ''}><is><t xml:space="preserve">${esc(c)}</t></is></c>`).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', M = 'http://schemas.openxmlformats.org/', O = 'application/vnd.openxmlformats-';
+  const files = [
+    ['[Content_Types].xml', `${X}<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="${O}package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${O}officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${O}officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${O}officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${M}officeDocument/2006/relationships"><sheets><sheet name="사업수지" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${M}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', sheet]];
+  const crc = b => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+  const le = (...a) => a.flatMap(([v, n]) => Array.from({ length: n }, (_, i) => Math.floor(v / 256 ** i) % 256));
+  const te = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [n, t] of files) {
+    const nb = te.encode(n), d = te.encode(t), h = [[20, 2], [2048, 2], [0, 2], [0, 2], [0x5C21, 2], [crc(d), 4], [d.length, 4], [d.length, 4], [nb.length, 2], [0, 2]];
+    const lo = [...le([0x04034b50, 4], ...h), ...nb];
+    parts.push(Uint8Array.from(lo), d);
+    cen.push(Uint8Array.from([...le([0x02014b50, 4], [20, 2], ...h, [0, 2], [0, 2], [0, 2], [0, 4], [off, 4]), ...nb]));
+    off += lo.length + d.length;
+  }
+  const cl = cen.reduce((a, b) => a + b.length, 0);
+  let bin = '';
+  for (const p of [...parts, ...cen, Uint8Array.from(le([0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [cl, 4], [off, 4], [0, 2]))]) for (let i = 0; i < p.length; i += 4096) bin += String.fromCharCode(...p.subarray(i, i + 4096));
+  return btoa(bin);
+}
+// 표·글 복사: 앱 → 브라우저(표 형식 포함) → 글만 → 옛 방식 순서로 시도. 성공하면 true
+async function sjCopy(text, html) {
+  if (sjAppHas('copy')) { try { await sjApp().copy(html ? { text, html } : { text }); return true; } catch {} }
+  try {
+    if (html && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]); return true; }
+  } catch {}
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const a = document.createElement('textarea');
+  a.value = text; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  a.remove(); return ok;
+}
 const sjCanShare = () => typeof navigator !== 'undefined' && !!navigator.share || !!sjApp();
 // 보고서 창: 웹은 새 창, 앱(웹뷰)은 새 창이 안 열리므로 화면 위에 덮어 보여 준다
 function sjReportWin() {
@@ -2276,15 +2319,23 @@ function sjReportWin() {
   const close = () => { box.remove(); window.sjRepClose = null; };
   window.sjRepClose = close; // 폰 뒤로가기를 누르면 보고서만 닫힘(아래 '뒤로가기' 스크립트가 부름)
   const app = sjApp(), pdf = document.createElement('button');
-  pdf.textContent = 'PDF로 저장·인쇄'; pdf.style.cssText = 'display:none;font:700 15px sans-serif;color:#0E1116;background:#10B981;border:0;border-radius:10px;padding:8px 16px;margin-right:8px';
+  pdf.textContent = sjAppHas('sharePdf') ? 'PDF 저장' : 'PDF로 저장·인쇄'; pdf.style.cssText = 'display:none;font:700 15px sans-serif;color:#0E1116;background:#10B981;border:0;border-radius:10px;padding:8px 16px;margin-right:8px';
   pdf.onclick = () => app.print({ html, name: 'SuziQ_보고서_' + sjDay() }).catch(() => window.alert('인쇄 창을 열지 못했어요. 잠시 후 다시 눌러 주세요.'));
+  const snd = document.createElement('button');
+  snd.textContent = '카톡·메일로 보내기'; snd.style.cssText = 'display:none;font:700 15px sans-serif;color:#191919;background:#FEE500;border:0;border-radius:10px;padding:8px 14px;margin-right:8px';
+  snd.onclick = async () => {
+    if (snd.disabled) return; snd.disabled = true; snd.textContent = 'PDF 만드는 중…';
+    try { await app.sharePdf({ html, name: 'SuziQ_보고서_' + sjDay() }); }
+    catch { window.alert("보고서 파일을 보내지 못했어요. 'PDF 저장'으로 저장한 뒤 카톡에서 파일로 보내 주세요."); }
+    snd.disabled = false; snd.textContent = '카톡·메일로 보내기';
+  };
   x.onclick = () => close();
-  bar.appendChild(pdf); bar.appendChild(x); box.appendChild(bar); box.appendChild(fr); document.body.appendChild(box);
+  bar.appendChild(snd); bar.appendChild(pdf); bar.appendChild(x); box.appendChild(bar); box.appendChild(fr); document.body.appendChild(box);
   return {
     write: h => {
       // 화면 안 인쇄 버튼은 웹뷰에서 안 되므로 숨기고 위쪽 버튼으로 대신한다
       const done = /class="bar"/.test(h);
-      html = h; pdf.style.display = done && app ? '' : 'none';
+      html = h; pdf.style.display = done && app ? '' : 'none'; snd.style.display = done && sjAppHas('sharePdf') ? '' : 'none';
       // srcdoc은 방문 기록이 쌓여 뒤로가기가 꼬이므로 직접 쓴다
       const d = fr.contentDocument;
       d.open(); d.write(done ? h.replace('</head>', '<style>.bar{display:none}</style></head>') : h); d.close();
@@ -3267,7 +3318,7 @@ function LandSheet({ f, setF }) {
   }, [rows, busy]);
   const copyAddr = () => {
     const t = rows.map(r => `${r.addr} ${r.jibun}`.trim()).join('\n');
-    try { navigator.clipboard.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); } catch {}
+    sjCopy(t).then(ok => { if (!ok) return window.alert('복사하지 못했어요.'); setCopied(true); setTimeout(() => setCopied(false), 1500); });
   };
   const box = { background: '#13171D', border: '1px solid #2E3541', borderRadius: 12 };
   const inp = { background: '#0E1116', border: '1px solid #2E3541', color: '#E8EAED', borderRadius: 6, padding: '2px 4px', fontSize: 12, width: '100%', textAlign: 'right' };
@@ -3966,9 +4017,9 @@ function App() {
   const [admin, setAdmin0] = useState(() => { try { return localStorage.getItem('suji_admin') !== '0'; } catch { return true; } });
   const setAdmin = v => { setAdmin0(v); try { localStorage.setItem('suji_admin', v ? '1' : '0'); } catch {} }; // 소유자도 기본은 고객 화면. 관리자 모드를 켤 때만 전체 보기
   const owner = usage.owner && admin;
-  const pro = owner || tasteUntil > Date.now(); // 프로 맛보기 중이면 프로 화면
+  const pro = owner || BETA_OPEN || tasteUntil > Date.now(); // 베타(1/10까지 모두 무료 고지) 또는 프로 맛보기 중이면 프로 화면
   useEffect(() => {
-    if (owner || !tasteUntil) { sjTastePill(0); return; }
+    if (owner || BETA_OPEN || !tasteUntil) { sjTastePill(0); return; }
     sjTastePill(tasteUntil);
     const iv = setInterval(() => sjTastePill(tasteUntil), 60000);
     const t = setTimeout(() => { setTasteUntil(0); sjTastePill(0); }, Math.max(0, tasteUntil - Date.now()));
@@ -4106,25 +4157,25 @@ function App() {
   const profitBase = (R ? R.profit : live.profit) * 1e8;
   const text = () => {
     if (!R) return '';
-    const rows = pro ? R.lines.map(l => `${l.g}\t${l.n}\t${eok1(l.v)}\t${(l.v / R.S * 100).toFixed(1)}%\t${l.basis}`) : Object.keys(R.groups).map(g => `${g}\t\t${eok1(R.groups[g])}\t${(R.groups[g] / R.S * 100).toFixed(1)}%\t`);
+    const rows = pro || sjTasteUntil() ? R.lines.map(l => `${l.g}\t${l.n}\t${eok1(l.v)}\t${(l.v / R.S * 100).toFixed(1)}%\t${l.basis}`) : Object.keys(R.groups).map(g => `${g}\t\t${eok1(R.groups[g])}\t${(R.groups[g] / R.S * 100).toFixed(1)}%\t`);
     return [`[사업수지 검토]  ${result.name}`, `${R.p.name} · 토지비 ${fmt(result.landEok)}억 · 대지 ${fmt(result.sitePy)}평 · ${zoneOf(result).n} 용적률 ${fmt(R.sc.far)}% · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)} · 공사비 평당 ${fmt(R.unit)}만 · 사업기간 ${R.totalMonths}개월(인허가 ${R.permitM} + 공사 ${R.months} + 정산 3)`, `손익분기 분양가 ${fmt(R.be)}만/평 · 이익률 ${result.targetMargin}% 분양가 ${fmt(R.t10)}만 · ${result.targetMargin + 5}% 분양가 ${fmt(R.t15)}만 (${R.p.priceUnit} 기준, 분양률 ${result.saleRate}%)`, `분양가 범위(이익률 ${result.targetMargin}~${result.targetMargin + 5}%): 평당 ${fmt(R.t10)}~${fmt(R.t15)}만${!R.sc.whole ? ` (전용률 ${Math.round(R.sc.eff * 100)}% · 전용 평당 ${fmt(R.t10 / R.sc.eff)}~${fmt(R.t15 / R.sc.eff)}만)` : ''} · ${R.p.res ? '세대' : '호'}당 ${(R.sc.unitPy * R.t10 / 1e4).toFixed(2)}~${(R.sc.unitPy * R.t15 / 1e4).toFixed(2)}억 · 총 외형 ${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t10 / 1e4)}~${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t15 / 1e4)}억`, R.priced ? `분양가 ${fmt(R.price)}만 기준: 매출 ${eok1(R.S)} / 총사업비 ${eok1(R.cost)} / 사업수지 ${sEok1(R.profit)} (${R.margin.toFixed(1)}%) / 손익분기 분양률 ${R.beRate.toFixed(1)}%` : `분양가 미입력 → 이익률 ${result.targetMargin}% 분양가로 수지표 작성`, '', '구분\t항목\t금액\t매출대비\t산출근거', ...rows, '', `* 참고용 개략 추정치(세전)로 시세·감정평가·투자자문이 아니며 실제 결과를 보장하지 않습니다. ${ACC}. 용적률 근거: ${farInfo(result).src}.`].join('\n');
+  };
+  // 엑셀용 표: 금액(억원)·비율(%)은 숫자 칸
+  const table = () => {
+    const n1 = v => Math.round(v * 10) / 10;
+    const head = text().split('\n'), i = head.findIndex(l => l.startsWith('구분\t'));
+    const rows = pro || sjTasteUntil() ? R.lines.map(l => [l.g, l.n, n1(l.v), n1(l.v / R.S * 100), l.basis]) : Object.keys(R.groups).map(g => [g, '', n1(R.groups[g]), n1(R.groups[g] / R.S * 100), '']);
+    const note = head.slice(i + 1 + rows.length).filter(Boolean).map(l => [l]);
+    return { rows: [...head.slice(0, i).map(l => [l]), ['구분', '항목', '금액(억원)', '매출대비(%)', '산출근거'], ...rows, [''], ...note], head: i };
   };
   const copy = async () => {
     if (!pro && !askPro()) return;
-    try {
-      window.peTrack && window.peTrack("copy");
-      await navigator.clipboard.writeText(text());
-      setCopied('ok');
-    } catch {
-      const a = document.createElement('textarea');
-      a.value = text();
-      document.body.appendChild(a);
-      a.select();
-      const ok = document.execCommand && document.execCommand('copy');
-      a.remove();
-      setCopied(ok ? 'ok' : 'fail');
-    }
-    setTimeout(() => setCopied(''), 2000);
+    if (!text()) return;
+    window.peTrack && window.peTrack("copy");
+    const { rows } = table(), esc = c => String(c).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = '<table>' + rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table>';
+    setCopied(await sjCopy(rows.map(r => r.join('\t')).join('\n'), html) ? 'ok' : 'fail');
+    setTimeout(() => setCopied(''), 2500);
   };
   const report = async () => {
     // 베타(BETA_OPEN) 동안은 누구나(무료판 표시). 유료 전환 후: 프로 무제한, 무료는 체험 3건 → 광고 1번에 하루 1건(sjRepQuota)
@@ -4162,13 +4213,13 @@ function App() {
     const t = text();
     if (!t) return;
     window.peTrack && window.peTrack("share");
-    const csv = '\ufeff' + t.split('\n').map(r => r.split('\t').map(c => /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\r\n');
-    const name = `SuziQ_${(result && result.name || '사업수지').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)}.csv`;
+    const name = `SuziQ_${(result && result.name || '사업수지').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)}`;
+    // 웹은 카톡이 파일을 못 받는 경우가 있어 요약 글로 보낸다. 앱은 엑셀 파일(옛 앱은 글)
+    const brief = t.split('\n').filter(l => l && !l.includes('\t')).join('\n');
     try {
-      if (sjApp()) return await sjApp().share({ title: 'SuziQ 사업수지', fileName: name, fileText: csv });
-      const file = new File([csv], name, { type: 'text/csv' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: 'SuziQ 사업수지', text: 'SuziQ 사업수지 (엑셀로 열기)' });
-      if (navigator.share) return await navigator.share({ title: 'SuziQ 사업수지', text: t.replace(/\t+/g, ' · ') + '\n' + location.href.split('#')[0] });
+      if (sjAppHas('sharePdf')) { const { rows, head } = table(); return await sjApp().share({ title: 'SuziQ 사업수지', fileName: name + '.xlsx', fileBase64: sjXlsx(rows, head), mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+      if (sjApp()) return await sjApp().share({ title: 'SuziQ 사업수지', text: brief + '\n' + SJ_HOME });
+      if (navigator.share) return await navigator.share({ title: 'SuziQ 사업수지', text: brief + '\n' + SJ_HOME });
     } catch (e) { if (e && e.name === 'AbortError') return; }
     copy();
   };
@@ -5151,7 +5202,7 @@ function App() {
   }), "엑셀로 복사")), /*#__PURE__*/React.createElement("p", {
     className: "col-span-2",
     style: { margin: 0, fontSize: 11, color: '#7C8592', textAlign: 'center' }
-  }, "보내기는 엑셀 파일(.csv)로, 복사는 엑셀에 바로 붙여 넣기용입니다"), /*#__PURE__*/React.createElement("button", {
+  }, (sjAppHas('sharePdf') ? "보내기는 엑셀 파일(.xlsx)로 가요" : "보내기는 요약 글로 가요") + " · 복사는 엑셀에 붙여 넣으면 칸이 나뉩니다"), /*#__PURE__*/React.createElement("button", {
     onClick: () => go('sens'),
     className: "col-span-2 rounded-xl",
     style: { background: 'transparent', color: '#C5F04A', border: 0, padding: '6px 0', fontSize: 13, fontWeight: 700 }
