@@ -1837,17 +1837,17 @@ function Group({
 }
 // 폰에서 키보드가 떠 있는 동안 아래 '다음' 버튼과 메뉴를 숨긴다(입력칸을 가리고 잘못 눌림, 2026-12-30)
 (() => {
-  const vv = window.visualViewport; if (!vv || !window.matchMedia('(pointer: coarse)').matches) return;
+  const vv = window.visualViewport; if (!vv || !(navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches)) return;
   let w = 0, full = 0;
   const upd = () => {
     if (w !== window.innerWidth) { w = window.innerWidth; full = 0; }
-    const h = vv.height * vv.scale; full = Math.max(full, h);
+    const h = Math.min(vv.height * vv.scale, window.innerHeight); full = Math.max(full, h);
     const a = document.activeElement, on = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && full - h > 120;
     const was = document.documentElement.classList.contains('sj-kb');
     document.documentElement.classList.toggle('sj-kb', on);
     if (on && !was) setTimeout(() => { const r = a.getBoundingClientRect(); if (r.top < 70 || r.bottom > vv.height - 20) a.scrollIntoView({ block: 'center' }); }, 60);
   };
-  vv.addEventListener('resize', upd); document.addEventListener('focusin', upd); document.addEventListener('focusout', () => setTimeout(upd, 50)); upd();
+  vv.addEventListener('resize', upd); window.addEventListener('resize', upd); document.addEventListener('focusin', upd); document.addEventListener('focusout', () => setTimeout(upd, 50)); upd();
 })();
 // 설치된 앱(홈 화면)은 브라우저와 저장소가 따로라 비밀 링크가 안 통함 → 제목 'SuziQ'을 3초 안에 5번 누르면 키 입력
 let _sujiTaps = [];
@@ -3816,7 +3816,7 @@ h1{font-size:24px;margin:4px 0}h2{font-size:16px;margin:18px 0 8px}h2 span{color
 table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 4px;border-bottom:1px solid #E3E4E8;vertical-align:top}.r{text-align:right;white-space:nowrap}.c{text-align:center;border-radius:4px}.gh td{font-weight:800;background:#F6F7F9}.ind{padding-left:12px}.bs{font-size:10.5px;color:#868A92}
 .tg{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px}.box{background:#F6F7F9;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7}.op{background:#E8F7F0;border-left:3px solid #047857}.warn{background:#FFF5F5}
 .fv{font-weight:600;font-size:10px;color:#047857;border:1px solid #047857;border-radius:4px;padding:0 5px;margin-left:4px}.nt{font-size:10.5px;color:#868A92;line-height:1.6;margin-top:14px}.bar{position:sticky;top:0;background:#030407;padding:10px;text-align:center}.bar button{background:#10B981;color:#0E1116;border:0;border-radius:8px;padding:10px 18px;font-weight:800;font-size:14px}
-@media print{body{background:#fff}.pg{margin:0;max-width:none;padding:0}.bar{display:none}}</style></head><body>
+@media print{@page{margin:10mm 11mm}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;max-width:none;padding:0;zoom:.9}.bar+.pg{zoom:.8}.bar{display:none}.hd{margin-bottom:9px}h2{margin:11px 0 6px}.vd{margin:9px 0;padding:9px 12px}.k{padding:8px 10px}.box{padding:8px 12px;line-height:1.5}td,th{padding:3.5px 4px}tr,.k,.vd{break-inside:avoid}.nt{margin-top:8px}}</style></head><body>
 <div class="bar"><button onclick="print()">PDF로 저장 · 인쇄</button></div>
 <section class="pg"><div class="hd"><b>SuziQ 사업성 검토 보고서 <span class="fv">SuziQ 무료판</span></b><span>${today} · 1/4</span></div>
 <div class="sub">대상</div><h1>${esc(f.name || '이름 없는 사업')}</h1>
