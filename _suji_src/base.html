@@ -1854,7 +1854,7 @@ const VW_KEY = 'E979BB52-FB12-4789-AAF7-B151FD5E003A'; // 개발키, 만료 2027
 const VW_DOMAIN = 'https://chulheelim30-cmyk.github.io';
 const vwOn = () => {
   try {
-    return !!VW_KEY && !VW_KEY.startsWith('__') && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+    return !!VW_KEY && !VW_KEY.startsWith('__') && /(^|\.)github\.io$|^suji\.pungnyeon\.kr$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   } catch {
     return false;
   }
@@ -1883,6 +1883,13 @@ function vwJsonp(base, params, ms = 7000) {
     }, ms);
     window[cb] = d => {
       done();
+      // 인증키·서비스 URL 오류를 '필지 없음'이나 빈칸으로 숨기지 않는다 (2026-12-30: 새 주소가 키에 등록되지 않아 절반 넘게 거절됐는데 빈칸으로만 보였음)
+      const er = d && d.response && d.response.status === 'ERROR' && d.response.error;
+      if (er) {
+        const e = new Error(/KEY/.test(er.code || '') ? '공공지도(브이월드) 연결 준비 중이에요. 대지면적과 용도지역을 직접 넣거나 필지목록 PDF를 올려 주세요' : '브이월드 오류: ' + (er.text || er.code));
+        e.vwKey = /KEY/.test(er.code || '');
+        return rej(e);
+      }
       res(d);
     };
     sc.onerror = () => {
@@ -1948,23 +1955,19 @@ function geomArea(g) {
   return a;
 }
 let vwStep = () => {};
-// 도형 안쪽의 점: 주소 좌표가 필지 밖(도로·옆 땅)에 찍히는 경우가 있어 용도지역은 이 점으로 묻는다 (2026-12-30)
-function vwInside(geom, x0, y0) {
+// 필지 안쪽의 점 여러 개: 주소 좌표는 필지 밖(도로·옆 땅)에 찍히기도 하고, 한 필지가 두 용도지역에 걸치기도 한다 (2026-12-30)
+function vwInside(geom, x0, y0, want = 7) {
   const polys = geom.type === 'MultiPolygon' ? geom.coordinates : [geom.coordinates];
-  const ring = polys.map(p => p[0]).sort((a, b) => b.length - a.length)[0];
+  const pts = polys.flatMap(p => p[0]);
   const hit = (x, y) => polys.some(p => p.reduce((c, r) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }, false));
-  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), ax = Math.min(...xs), bx = Math.max(...xs), ay = Math.min(...ys), by = Math.max(...ys);
-  let best = null, far = -1;
-  for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) {
-    const x = ax + (bx - ax) * i / 16, y = ay + (by - ay) * j / 16;
-    if (!hit(x, y)) continue;
-    const d = Math.min(...ring.map(p => (p[0] - x) ** 2 + (p[1] - y) ** 2));
-    if (d > far) { far = d; best = [x, y]; }
-  }
-  return best || [x0, y0];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), ax = Math.min(...xs), bx = Math.max(...xs), ay = Math.min(...ys), by = Math.max(...ys);
+  const all = [];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const x = ax + (bx - ax) * (i + 0.5) / 12, y = ay + (by - ay) * (j + 0.5) / 12; if (hit(x, y)) all.push([x, y]); }
+  if (!all.length) return [[x0, y0]];
+  return Array.from({ length: Math.min(want, all.length) }, (_, k) => all[Math.floor((k + 0.5) * all.length / Math.min(want, all.length))]);
 }
 // 브이월드가 가끔 응답을 안 줄 때 한 번 더 묻는다
-const vwTry = async (u, q) => { try { return await vwJsonp(u, q); } catch (e) { await new Promise(r => setTimeout(r, 600)); return vwJsonp(u, q); } };
+const vwTry = async (u, q) => { for (let n = 0; ; n++) { try { return await vwJsonp(u, q); } catch (e) { if (e.vwKey || n >= 2) throw e; await new Promise(r => setTimeout(r, 500 * (n + 1))); } } };
 async function vwLookup(addr) {
   vwStep('① 주소 → 좌표 찾는 중');
   let pt = null, pnu = '',
@@ -2002,7 +2005,6 @@ async function vwLookup(addr) {
   if (!ft) throw new Error('필지(연속지적도)를 찾지 못했습니다');
   const pr = ft.properties || {};
   const inn = vwInside(ft.geometry, pt.x, pt.y);
-  P = `POINT(${inn[0]} ${inn[1]})`;
   // 최신 연도 공시지가 (2026-11-19). 개별공시지가는 매년 5월 31일까지 공시(부동산공시법 시행령 제21조) → 6월부터 올해 값
   let jiga = Number(pr.jiga) || 0, jigaYear = String(pr.gosi_year || ''), jigaChk = '';
   const nowD = new Date(), latestY = nowD.getMonth() >= 5 ? nowD.getFullYear() : nowD.getFullYear() - 1;
@@ -2018,25 +2020,18 @@ async function vwLookup(addr) {
       } catch (e) { break; }
     }
   }
-  let zoneName = '';
+  let zoneName = '', zoneMix = '';
   vwStep('③ 용도지역 찾는 중');
   for (const layer of ['LT_C_UQ111', 'LT_C_UQ112', 'LT_C_UQ113']) {
-    const z = await vwTry('https://api.vworld.kr/req/data', {
-      service: 'data',
-      request: 'GetFeature',
-      data: layer,
-      geomFilter: P,
-      crs: 'EPSG:4326',
-      geometry: 'false',
-      attribute: 'true',
-      size: '10'
-    });
-    const fs = z && z.response && z.response.result && z.response.result.featureCollection && z.response.result.featureCollection.features || [];
-    const nm = fs.map(x => x.properties && x.properties.uname).find(Boolean);
-    if (nm) {
-      zoneName = nm;
-      break;
-    }
+    const names = await Promise.all(inn.map(async q => {
+      const z = await vwTry('https://api.vworld.kr/req/data', { service: 'data', request: 'GetFeature', data: layer, geomFilter: `POINT(${q[0]} ${q[1]})`, crs: 'EPSG:4326', geometry: 'false', attribute: 'true', size: '10' });
+      const fs = z && z.response && z.response.result && z.response.result.featureCollection && z.response.result.featureCollection.features || [];
+      return fs.map(x => x.properties && x.properties.uname).find(Boolean) || '';
+    }));
+    const c = {};
+    names.filter(Boolean).forEach(n => { c[n] = (c[n] || 0) + 1; });
+    const o = Object.keys(c).sort((x, y) => c[y] - c[x]);
+    if (o.length) { zoneName = o[0]; zoneMix = o.slice(1).join('·'); break; }
   }
   return {
     input: addr,
@@ -2048,7 +2043,8 @@ async function vwLookup(addr) {
     jigaChk,
     jimok: (String(pr.jibun || '').match(/[가-힣]$/) || [''])[0],
     jigaYear,
-    zoneName
+    zoneName,
+    zoneMix
   };
 }
 // 지목별 면적 → 부담금 계산용 (2026-11-19)
@@ -3412,7 +3408,7 @@ function LandLookup({ f, setF }) {
           React.createElement(React.Fragment, null,
             React.createElement("p", { className: "font-bold text-slate-800" }, r.addr),
             React.createElement("p", { className: "text-slate-600 tabular-nums" },
-              fmt0(r.m2), "㎡(", fmt0(r.m2 / 3.3058), "평) · ", r.zoneName || '용도지역 미확인',
+              fmt0(r.m2), "㎡(", fmt0(r.m2 / 3.3058), "평) · ", (r.zoneName || '용도지역 미확인') + (r.zoneMix ? ` (일부 ${r.zoneMix})` : ''),
               r.jiga ? ` · 공시지가 ${fmt0(r.jiga)}원/㎡${r.jigaYear ? '(' + r.jigaYear + ')' : ''}${r.jigaStale ? ' ⚠ 최신 연도 아님 — 토지비 추정이 낮을 수 있음' : ''}` : '')))),
       ok.length > 0 && React.createElement("div", { className: "rounded bg-white px-2 py-2 space-y-1", style: { border: '1px solid #2E3541' } },
         React.createElement("p", { className: "font-extrabold text-slate-900 tabular-nums" },
