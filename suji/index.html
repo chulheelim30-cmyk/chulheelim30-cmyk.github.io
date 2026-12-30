@@ -2357,7 +2357,7 @@ function sjReportWin() {
   window.sjRepClose = close; // 폰 뒤로가기를 누르면 보고서만 닫힘(아래 '뒤로가기' 스크립트가 부름)
   const app = sjApp(), pdf = document.createElement('button');
   pdf.textContent = 'PDF로 저장·인쇄'; pdf.style.cssText = 'display:none;font:700 15px sans-serif;color:#0E1116;background:#10B981;border:0;border-radius:10px;padding:8px 16px;margin-right:8px';
-  pdf.onclick = () => app.print({ html, name: '수지Q_보고서_' + sjDay() }).catch(() => window.alert('인쇄 창을 열지 못했어요. 잠시 후 다시 눌러 주세요.'));
+  pdf.onclick = () => app.print({ html, name: 'SuziQ_보고서_' + sjDay() }).catch(() => window.alert('인쇄 창을 열지 못했어요. 잠시 후 다시 눌러 주세요.'));
   x.onclick = () => close();
   bar.appendChild(pdf); bar.appendChild(x); box.appendChild(bar); box.appendChild(fr); document.body.appendChild(box);
   return {
@@ -2761,7 +2761,13 @@ function lsParseLines(lines0) {
     if (badNum) flags.gongbu = flags.incl = 1;
     rows.push({ ocr, addr: addr.replace(/^서물/, '서울'), jibun: T[ji], jimok, type, gongbu, incl, parts, owner, flags });
   }
-  return { rows: lsTidy(rows), totals, site, missed };
+  // 문서에 '용도지역 | 일반상업지역'처럼 한 가지로 적혀 있으면 함께 돌려준다(여러 곳에 걸치면 넣지 않음)
+  const zs = new Set();
+  lines0.forEach(l => {
+    const t = l.map(x => x.t).join('').replace(/\s/g, '');
+    if (/용도지역/.test(t)) Object.keys(ZONE_BY_NAME).forEach(n => { if (t.includes(n)) zs.add(ZONE_BY_NAME[n]); });
+  });
+  return { rows: lsTidy(rows), totals, site, missed, zone: zs.size === 1 ? [...zs][0] : '' };
 }
 function lsParseText(txt) {
   const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
@@ -2896,7 +2902,7 @@ async function lsTesseract(img, onP) {
   const src = lsDeskew(bmp);
   const areas = lsDeline(src);
   const c = await lsPrep(src, 3.5), k = c.width / src.width;
-  const out = { rows: [], totals: null, site: 0, missed: 0 };
+  const out = { rows: [], totals: null, site: 0, missed: 0, zone: '' };
   const nRow = areas.reduce((a, t) => a + t.ys.length - 1, 0);
   let done = 0;
   lsQuiet = true;
@@ -2921,6 +2927,7 @@ async function lsTesseract(img, onP) {
       out.rows.push(...r.rows);
       out.totals = r.totals || out.totals;
       out.site = r.site || out.site;
+      out.zone = r.zone || out.zone;
       out.missed += r.missed;
     }
   } finally {
@@ -3006,13 +3013,13 @@ async function lsPdf(file, onP) {
   const like = lines.filter(l => /[동리가로]\s*(산\s?)?\d+.*\d\s*(㎡|m²)/.test(l.map(x => x.t).join(' '))).length;
   if (r.rows.length) r.missed = Math.max(r.missed, like - r.rows.length);
   if (r.rows.length || chars > 200 * n) return { ...r, pages: doc.numPages, eng: 'pdf' };
-  const out = { rows: [], totals: null, site: r.site, missed: 0, pages: doc.numPages, eng: 'ocr' };
+  const out = { rows: [], totals: null, site: r.site, zone: r.zone, missed: 0, pages: doc.numPages, eng: 'ocr' };
   for (let i = 1; i <= n; i++) {
     const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2.5 });
     const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
     await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
     const q = await lsTesseract(c, t => onP(`스캔 PDF ${i}/${n}쪽 · ${t}`));
-    out.rows.push(...q.rows); out.totals = q.totals || out.totals; out.site = q.site || out.site; out.missed += q.missed;
+    out.rows.push(...q.rows); out.totals = q.totals || out.totals; out.site = q.site || out.site; out.zone = q.zone || out.zone; out.missed += q.missed;
   }
   out.rows = lsTidy(out.rows);
   return out;
@@ -3123,7 +3130,6 @@ function LandSheet({ f, setF }) {
   const [totals, setTotals] = useState(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
-  const [applied, setApplied] = useState(false);
   const [copied, setCopied] = useState(false);
   const [srcUrl, setSrcUrl] = useState('');
   const [showSrc, setShowSrc] = useState(false);
@@ -3132,6 +3138,8 @@ function LandSheet({ f, setF }) {
   const [note, setNote] = useState('');
   const [site, setSite] = useState(0);
   const [missed, setMissed] = useState(0);
+  const [docZone, setDocZone] = useState('');
+  const headRef = useRef(null);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -3154,10 +3162,9 @@ function LandSheet({ f, setF }) {
     if (!files || !files.length || busy) return;
     setMsg('');
     setNote('');
-    setApplied(false);
     setUsedEng(engine);
     try { if (srcUrl) URL.revokeObjectURL(srcUrl); setSrcUrl(isPdf(files[0]) ? '' : URL.createObjectURL(files[0])); } catch {}
-    let st = 0, ms = 0;
+    let st = 0, ms = 0, zn = '';
     const all = [];
     let tot = null;
     try {
@@ -3169,7 +3176,7 @@ function LandSheet({ f, setF }) {
           setUsedEng(q.eng);
           all.push(...q.rows);
           if (q.totals) tot = q.totals;
-          st = q.site || st; ms += q.missed;
+          zn = q.zone || zn; st = q.site || st; ms += q.missed;
           if (q.pages > 20) setNote(`PDF가 ${q.pages}쪽이라 앞 20쪽만 읽었습니다. 필지 표가 뒤에 있으면 그 쪽만 캡처해 올려 주세요.`);
           setRows([...all]);
           continue;
@@ -3191,7 +3198,7 @@ function LandSheet({ f, setF }) {
         }
         all.push(...res.rows);
         if (res.totals) tot = res.totals;
-        st = res.site || st; ms += res.missed || 0;
+        zn = res.zone || zn; st = res.site || st; ms += res.missed || 0;
         setRows([...all]);
       }
       const fin = lsTidy(all);
@@ -3199,6 +3206,9 @@ function LandSheet({ f, setF }) {
       setTotals(tot);
       setSite(st);
       setMissed(ms);
+      setDocZone(zn);
+      // 폰에서 아래쪽 '다음' 버튼에 가려지지 않게 결과를 화면 가운데로
+      if (fin.length) setTimeout(() => headRef.current && headRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100);
       if (!fin.length) setMsg('필지 줄을 찾지 못했습니다. 지번과 면적이 있는 표가 화면에 꽉 차게, 반듯하게 찍거나 캡처해 다시 올려 주세요. PDF 파일이 있으면 그대로 올리는 편이 가장 정확합니다.');
     } catch (e) {
       setMsg(e && e.code === 'rate_limited' ? '잠시 후 다시 시도해 주세요(사용량 제한).' : e && e.code === 'not_granted' ? 'Claude 사용 허용이 필요합니다. 다시 눌러 허용해 주세요.' : '사진을 읽지 못했습니다: ' + (e && e.message || e));
@@ -3220,12 +3230,12 @@ function LandSheet({ f, setF }) {
   }, []);
   const fromText = () => {
     const r = lsParseText(txt);
-    setApplied(false);
     setUsedEng('');
     setRows(r.rows);
     setTotals(r.totals);
     setSite(r.site);
     setMissed(r.missed);
+    setDocZone(r.zone);
     setMsg(r.rows.length ? '' : '필지 줄을 찾지 못했습니다. 엑셀에서 머리글부터 합계까지 표를 통째로 복사해 붙여넣어 주세요.');
   };
   const edit = (i, k, v) => setRows(rs => rs.map((r, j) => j === i ? { ...r, [k]: v, flags: { ...(r.flags || {}), [k]: 0 } } : r));
@@ -3248,17 +3258,27 @@ function LandSheet({ f, setF }) {
   const py = sumI / 3.3058;
   const cityVotes = {};
   rows.forEach(r => { const c = cityFromAddr(r.addr); if (c !== 'local') cityVotes[c] = (cityVotes[c] || 0) + 1; });
+  // 지금 입력된 대지면적이 읽은 합계와 같을 때만 '넣었어요'로 보여 준다
+  const applied = rows.length > 0 && py > 0 && Math.round(+f.sitePy || 0) === Math.round(py);
   const city = Object.keys(cityVotes).sort((a, b) => cityVotes[b] - cityVotes[a])[0] || '';
+  const lastRef = useRef(0);
   const apply = () => {
-    setApplied(true);
+    lastRef.current = Math.round(py);
     setF(o => ({
       ...o,
       sitePy: Math.round(py),
+      ...(docZone ? { zone: docZone } : {}),
       jigaEok: 0, // 다른 땅의 공시지가가 남지 않게 (2026-11-19)
       ...ljSum(rows, r => r.incl, r => isPublicOwner(r.owner)),
       ...(city ? { city, region: (CITIES.find(c => c.id === city) || {}).reg || o.region } : {})
     }));
   };
+  // 필지를 읽으면 대지면적이 비어 있을 때 바로 넣는다. 한 번 넣은 뒤 칸을 고치면 따라 바뀐다. 직접 넣은 면적은 덮지 않는다 (2026-12-30)
+  useEffect(() => {
+    if (busy || !rows.length || !(py > 0)) return;
+    const cur = Math.round(+f.sitePy || 0);
+    if (!applied && (!cur || cur === lastRef.current)) apply();
+  }, [rows, busy]);
   const copyAddr = () => {
     const t = rows.map(r => `${r.addr} ${r.jibun}`.trim()).join('\n');
     try { navigator.clipboard.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); } catch {}
@@ -3304,6 +3324,10 @@ function LandSheet({ f, setF }) {
     msg && React.createElement("p", { style: { fontSize: 12, color: '#FCA5A5' } }, msg),
     note && React.createElement("p", { style: { fontSize: 11, color: '#FCD34D' } }, note),
     rows.length > 0 && React.createElement(React.Fragment, null,
+      React.createElement("div", { ref: headRef, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, background: applied ? 'rgba(16,185,129,.14)' : 'rgba(245,158,11,.12)', border: '1px solid ' + (applied ? 'rgba(16,185,129,.5)' : 'rgba(245,158,11,.5)') } },
+        React.createElement("p", { style: { flex: 1, margin: 0, fontSize: 14, fontWeight: 800, color: applied ? '#6EE7B7' : '#FCD34D' } },
+          applied ? `✓ ${rows.length}필지 · 대지면적 ${Math.round(py).toLocaleString('ko-KR')}평${docZone && f.zone === docZone ? ' · ' + ((ZONES.find(z => z.id === docZone) || {}).n || '') : ''}을 넣었어요` : `${rows.length}필지 ${Math.round(py).toLocaleString('ko-KR')}평을 읽었어요. 지금 입력된 대지면적은 ${Math.round(+f.sitePy || 0).toLocaleString('ko-KR')}평이에요`),
+        !applied && React.createElement("button", { onClick: apply, style: { background: '#F59E0B', color: '#0E1116', border: 0, borderRadius: 8, padding: '8px 12px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' } }, "이 면적으로 바꾸기")),
       React.createElement("div", null,
         totG !== null && chip(totG, `공부면적 합계 ${totG ? '일치' : `불일치(표 ${fmt(totals.gongbu)} / 읽은 값 ${fmt(sumG)})`}`),
         totI !== null && chip(totI, `편입면적 합계 ${totI ? '일치' : `불일치(표 ${fmt(totals.incl)} / 읽은 값 ${fmt(sumI)}, 차이 ${fmt(Math.abs(totals.incl - sumI))}㎡)`}`),
@@ -4344,7 +4368,7 @@ function App() {
     const csv = '\ufeff' + t.split('\n').map(r => r.split('\t').map(c => /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\r\n');
     const name = `SuziQ_${(result && result.name || '사업수지').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)}.csv`;
     try {
-      if (sjApp()) return await sjApp().share({ title: '수지Q 사업수지', fileName: name, fileText: csv });
+      if (sjApp()) return await sjApp().share({ title: 'SuziQ 사업수지', fileName: name, fileText: csv });
       const file = new File([csv], name, { type: 'text/csv' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: 'SuziQ 사업수지', text: 'SuziQ 사업수지 (엑셀로 열기)' });
       if (navigator.share) return await navigator.share({ title: 'SuziQ 사업수지', text: t.replace(/\t+/g, ' · ') + '\n' + location.href.split('#')[0] });
@@ -5107,7 +5131,10 @@ function App() {
     size: 16
   }), autoOn ? '사업수지표 보기 ↓' : result ? dirty ? '바뀐 조건으로 다시 분석' : '다시 분석' : '사업수지 분석하기', !usage.owner && !BETA_OPEN && /*#__PURE__*/React.createElement("span", {
     className: "font-medium opacity-80"
-  }, "(1\uD68C \uCC28\uAC10)")))), R && R.empty ? React.createElement("p", { id: "result", style: { marginTop: 8, padding: 14, borderRadius: 12, border: '1px dashed #CBD5E1', fontSize: 13, fontWeight: 700, color: '#64748B', textAlign: 'center' } }, "대지면적(또는 연면적)을 넣으면 사업수지표가 나와요.") : R && /*#__PURE__*/React.createElement("div", {
+  }, "(1\uD68C \uCC28\uAC10)")))), R && R.empty ? React.createElement("div", { id: "result", style: { marginTop: 8, padding: 16, borderRadius: 12, border: '1px dashed #F59E0B', background: 'rgba(245,158,11,.10)', textAlign: 'center' } },
+    React.createElement("p", { style: { margin: 0, fontSize: 15, fontWeight: 800, color: '#FCD34D' } }, "대지면적이 비어 있어 수지표를 만들 수 없어요"),
+    React.createElement("p", { style: { margin: '4px 0 10px', fontSize: 12, color: '#B0B7C1' } }, "1.사업개요에서 대지면적을 넣거나, 필지목록 사진·PDF를 올리면 바로 나옵니다."),
+    React.createElement("button", { onClick: () => { setStp(1); go('cost'); }, style: { background: '#F59E0B', color: '#0E1116', border: 0, borderRadius: 10, padding: '12px 18px', fontSize: 14, fontWeight: 800 } }, "대지면적 넣으러 가기 →")) : R && /*#__PURE__*/React.createElement("div", {
     id: "result",
     className: `space-y-3 pt-2 transition ${dirty ? 'opacity-50' : ''}`
   }, dirty && /*#__PURE__*/React.createElement("p", {

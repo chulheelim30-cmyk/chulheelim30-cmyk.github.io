@@ -31,7 +31,7 @@ public class SujiNativePlugin extends Plugin {
     @PluginMethod
     public void print(final PluginCall call) {
         final String html = call.getString("html");
-        final String name = call.getString("name", "수지Q 보고서");
+        final String name = call.getString("name", "SuziQ 보고서");
         if (html == null || html.isEmpty()) { call.reject("html 필요", "ARGS"); return; }
         getActivity().runOnUiThread(() -> {
             try {

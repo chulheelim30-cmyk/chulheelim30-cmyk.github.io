@@ -12,5 +12,6 @@ window.SUJI_BIZ = {
   tel: "010-6290-3652",         // 고객 문의 전화
   email: "chulheelim30@gmail.com",       // 고객 문의·개인정보 문의 이메일
   privacyOfficer: "임철희 (대표)", // 개인정보 보호책임자 (보통 대표자 본인)
-  hosting: "GitHub Pages (GitHub, Inc.)"
+  // 새 주소는 Cloudflare Pages, 옛 주소(github.io)는 GitHub Pages가 화면을 내보냄
+  hosting: /pungnyeon\.kr$|pages\.dev$/.test(location.hostname) ? "Cloudflare Pages (Cloudflare, Inc.)" : "GitHub Pages (GitHub, Inc.)"
 };
