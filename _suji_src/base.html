@@ -1658,6 +1658,12 @@ function Num({
 }) {
   const [draft, setDraft] = useState(null);
   const clamp = n => Math.max(0, Math.min(max ?? Infinity, n));
+  // 치는 동안 위쪽 내용이 늘거나 줄어도 입력칸이 화면 같은 자리에 있게 한다(2026-12-30)
+  const keep = el => {
+    const y = el.getBoundingClientRect().top;
+    const fix = () => { if (document.activeElement !== el) return; const d = el.getBoundingClientRect().top - y; if (Math.abs(d) > 2) window.scrollBy({ top: d, behavior: 'instant' }); };
+    requestAnimationFrame(() => { fix(); requestAnimationFrame(fix); });
+  };
   return /*#__PURE__*/React.createElement("label", {
     className: "block"
   }, /*#__PURE__*/React.createElement("span", {
@@ -1670,15 +1676,21 @@ function Num({
     value: draft !== null ? draft : value,
     step: step,
     min: 0,
+    inputMode: 'decimal',
+    enterKeyHint: 'done',
+    placeholder: '0',
+    onFocus: () => { if (!Number(value)) setDraft(''); }, // 0이 남아 5000이 50000이 되던 문제
+    onKeyDown: e => { if (e.key === 'Enter') e.currentTarget.blur(); },
     onChange: e => {
       const t = e.target.value;
+      keep(e.target);
       setDraft(t);
       if (t === '' || t === '-') return;
       const n = Number(t);
       if (!isNaN(n)) onChange(clamp(n));
     },
     onBlur: () => {
-      if (draft === '') onChange(0);
+      if (draft === '' && Number(value)) onChange(0);
       setDraft(null);
     }
   }), /*#__PURE__*/React.createElement("span", {
@@ -1703,6 +1715,20 @@ function Group({
     className: "grid grid-cols-2 gap-2.5 px-3.5 pb-3.5"
   }, children));
 }
+// 폰에서 키보드가 떠 있는 동안 아래 '다음' 버튼과 메뉴를 숨긴다(입력칸을 가리고 잘못 눌림, 2026-12-30)
+(() => {
+  const vv = window.visualViewport; if (!vv || !window.matchMedia('(pointer: coarse)').matches) return;
+  let w = 0, full = 0;
+  const upd = () => {
+    if (w !== window.innerWidth) { w = window.innerWidth; full = 0; }
+    const h = vv.height * vv.scale; full = Math.max(full, h);
+    const a = document.activeElement, on = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && full - h > 120;
+    const was = document.documentElement.classList.contains('sj-kb');
+    document.documentElement.classList.toggle('sj-kb', on);
+    if (on && !was) setTimeout(() => { const r = a.getBoundingClientRect(); if (r.top < 70 || r.bottom > vv.height - 20) a.scrollIntoView({ block: 'center' }); }, 60);
+  };
+  vv.addEventListener('resize', upd); document.addEventListener('focusin', upd); document.addEventListener('focusout', () => setTimeout(upd, 50)); upd();
+})();
 // 설치된 앱(홈 화면)은 브라우저와 저장소가 따로라 비밀 링크가 안 통함 → 제목 'SuziQ'을 3초 안에 5번 누르면 키 입력
 let _sujiTaps = [];
 async function sujiOwnerTap() {
@@ -4010,6 +4036,8 @@ function App() {
     }), 50);
   };
 
+  // 직접 입력을 고르면 지금 쓰던 단가에서 시작
+  const pickManual = () => setF(p => p.costMode === 'manual' ? p : { ...p, costMode: 'manual', costManual: Math.round(live.unit) || p.costManual });
   // 1.사업개요(공사비)
   const tiers = TIERS.map((t, i) => {
     const u = unitOf(f, f.product, i);
@@ -4362,7 +4390,22 @@ function App() {
   }, t.n), /*#__PURE__*/React.createElement("span", {
     className: "block text-[10px] opacity-70 tabular-nums",
     style: { fontSize: 15, fontWeight: 700 }
-  }, fmt(t.unit), "\uB9CC")))), /*#__PURE__*/React.createElement("p", {
+  }, fmt(t.unit), "\uB9CC"))), React.createElement("button", {
+    onClick: pickManual,
+    "aria-pressed": f.costMode === 'manual',
+    className: `rounded-lg border px-1 py-2 ${f.costMode === 'manual' ? 'sel bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-700'}`,
+    style: { gridColumn: '1 / -1', minHeight: 48 }
+  }, React.createElement("span", { className: "text-sm font-extrabold" }, "✏️ 공사비 직접 입력"), f.costMode === 'manual' ? React.createElement("span", { style: { fontSize: 15, fontWeight: 700, marginLeft: 8 } }, fmt(f.costManual), "만") : null)), f.costMode === 'manual' && React.createElement("div", { style: { marginTop: 10 } }, React.createElement(Num, {
+    label: "평당 공사비 (연면적 기준, VAT 별도)",
+    unit: "만/평",
+    value: f.costManual,
+    step: 10,
+    onChange: set('costManual')
+  }), React.createElement("p", { style: { fontSize: 13, marginTop: 6, color: '#B0B7C1' } }, !(f.costManual > 0) ? '⚠ 0원으로 계산돼요. 평당 공사비를 넣어 주세요.' : live.sc.gfa > 0 ? `연면적 ${fmt(live.sc.gfa)}평 × ${fmt(f.costManual)}만 = ${eok(buildNow)}` : '대지면적을 넣으면 총공사비가 나와요.'), React.createElement("div", { className: "flex flex-wrap gap-1", style: { marginTop: 8 } }, REFS.map(r => React.createElement("button", {
+    key: r.n,
+    onClick: () => set('costManual')(r.v),
+    className: "text-[10.5px] px-2 py-1 rounded-full bg-white border border-slate-200 text-slate-600"
+  }, r.n, " ", r.v, "만")))), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-slate-500 mt-1.5",
     style: { fontSize: 12, lineHeight: 1.5 }
   }, f.costMode === 'db' ? React.createElement(React.Fragment, null, '실사업 수지표 기준', React.createElement(Tip, { t: '실제 시행 사업수지표의 도급 단가를 2026.9 건설공사비지수(한국건설기술연구원)로 환산한 기본값입니다.' })) : f.costMode === 'manual' ? '직접 입력한 평단가를 씁니다' : `${sel.n} · ${sel.rank} · ${sel.note}`)), /*#__PURE__*/React.createElement("div", {
@@ -4406,21 +4449,9 @@ function App() {
     className: "flex rounded-md border border-slate-300 overflow-hidden text-[11px] font-bold"
   }, [['db', '실사업 기준'], ['auto', '등급표'], ['manual', '직접']].map(([k, l]) => /*#__PURE__*/React.createElement("button", {
     key: k,
-    onClick: () => set('costMode')(k),
+    onClick: () => k === 'manual' ? pickManual() : set('costMode')(k),
     className: `px-2 py-1 ${f.costMode === k ? 'sel bg-slate-900 text-white' : 'bg-white text-slate-600'}`
-  }, l)))), f.costMode === 'manual' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Num, {
-    label: "\uD3C9\uB2E8\uAC00(\uC5F0\uBA74\uC801 \uAE30\uC900)",
-    unit: "\uB9CC/\uD3C9",
-    value: f.costManual,
-    step: 10,
-    onChange: set('costManual')
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-1"
-  }, REFS.map(r => /*#__PURE__*/React.createElement("button", {
-    key: r.n,
-    onClick: () => set('costManual')(r.v),
-    className: "text-[10.5px] px-2 py-1 rounded-full bg-white border border-slate-200 text-slate-600"
-  }, r.n, " ", r.v, "\uB9CC")))), /*#__PURE__*/React.createElement("p", {
+  }, l)))), /*#__PURE__*/React.createElement("p", {
     className: "flex justify-between"
   }, /*#__PURE__*/React.createElement("span", null, product.name, " \xB7 ", region.n, " \xB7 ", fmt(live.sc.gfa), "\uD3C9"), /*#__PURE__*/React.createElement("b", null, "\uD3C9\uB2F9 ", fmt(live.unit), "\uB9CC \u2192 ", eok(buildNow)))), pro ? /*#__PURE__*/React.createElement("div", {
     className: "rounded-lg border border-slate-200 p-3 text-xs space-y-1.5",
