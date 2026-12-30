@@ -2388,8 +2388,33 @@ function sjReportWin() {
     close
   };
 }
+// 구글 로그인 (2026-12-30): 구글 → suji.pungnyeon.kr 로 바로 돌아와 ID 토큰을 Supabase에 확인받는다(풍년 커뮤니티와 같은 방식).
+// Supabase 콜백 주소는 구글 클라이언트에서 뺐으므로(12/22) signInWithOAuth('google')을 쓰면 redirect_uri_mismatch가 난다
+const SJ_GOOGLE_ID = '1023223916572-992asva5hr168cjknpc3hiq7ojtugkgd.apps.googleusercontent.com';
+const SJ_HOME = 'https://suji.pungnyeon.kr/';
+const sjRand = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+async function sjGoogleGo() {
+  const nonce = sjRand(), state = sjRand();
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))), b => b.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('sj_g', JSON.stringify({ nonce, state, t: Date.now() }));
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: SJ_GOOGLE_ID, redirect_uri: SJ_HOME, response_type: 'id_token', scope: 'openid email', nonce: hash, state, prompt: 'select_account' });
+}
+// 구글에서 돌아온 주소를 읽고 바로 지운다(토큰이 주소창·방문 기록에 남지 않게)
+const sjGoogleBack = (() => {
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.get('state') || !(h.get('id_token') || h.get('error'))) return null;
+    const saved = JSON.parse(sessionStorage.getItem('sj_g') || 'null');
+    sessionStorage.removeItem('sj_g');
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (h.get('error')) return { error: h.get('error') === 'access_denied' ? '구글 로그인을 취소했어요.' : '구글 로그인을 마치지 못했어요. 다시 시도해 주세요.' };
+    if (!saved || saved.state !== h.get('state') || Date.now() - saved.t > 6e5) return { error: '로그인 시간이 지났어요. 다시 눌러 주세요.' };
+    return { token: h.get('id_token'), nonce: saved.nonce };
+  } catch { return null; }
+})();
 const SjAuth = ({ owner }) => {
-  const show = SJ_LOGIN_ON || owner || /[?&]login=1/.test(location.search) || /[?&#](code|access_token)=/.test(location.href);
+  const [had] = useState(() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch { return false; } }); // 이미 로그인한 사람
+  const show = SJ_LOGIN_ON || owner || had || !!sjGoogleBack || /[?&]login=1/.test(location.search) || /[?&#](code|access_token)=/.test(location.href);
   const [user, setUser] = useState(null);
   const [prof, setProf] = useState(null);
   const [open, setOpen] = useState(false);
@@ -2401,7 +2426,12 @@ const SjAuth = ({ owner }) => {
   useEffect(() => {
     if (!show) return;
     let sub;
-    sjSb().then(sb => {
+    sjSb().then(async sb => {
+      if (sjGoogleBack && !sjGoogleBack.used) {
+        sjGoogleBack.used = true;
+        const { error } = sjGoogleBack.token ? await sb.auth.signInWithIdToken({ provider: 'google', token: sjGoogleBack.token, nonce: sjGoogleBack.nonce }) : { error: { message: sjGoogleBack.error, ours: 1 } };
+        if (error) { setOpen(true); setMsg(error.ours ? error.message : '구글 로그인을 마치지 못했어요. 다시 시도해 주세요. (' + error.message + ')'); }
+      }
       const load = async u => {
         setUser(u || null); window.sjUser = u || null;
         if (!u) { setProf(null); return; }
@@ -2430,6 +2460,13 @@ const SjAuth = ({ owner }) => {
     return () => { h && h.remove && h.remove(); };
   }, [show]);
   const oauth = async provider => {
+    if (provider === 'google') {
+      if (cap) return setMsg('앱의 구글 로그인은 준비 중이에요. 로그인 없이도 모두 쓸 수 있어요.');
+      // 옛 주소(github.io)에서는 구글이 받아 주지 않아 새 주소에서 로그인한다
+      if (location.origin + '/' !== SJ_HOME) { location.href = SJ_HOME + '?login=1'; return; }
+      setMsg(''); setBusy(true);
+      try { return await sjGoogleGo(); } catch (e) { setBusy(false); return setMsg('구글 로그인을 시작하지 못했어요. 브라우저의 쿠키·저장소 차단을 확인해 주세요.'); }
+    }
     setMsg(''); setBusy(true);
     try {
       const sb = await sjSb();
@@ -2481,7 +2518,7 @@ const SjAuth = ({ owner }) => {
     } catch (e) { setMsg(String(e.message || e)); }
     setBusy(false);
   };
-  useEffect(() => { if (show && /[?&]delete=1/.test(location.search)) setOpen(true); }, [show]);
+  useEffect(() => { if (show && /[?&](delete|login)=1/.test(location.search)) setOpen(true); }, [show]);
   if (!show) return null; // 훅은 모두 위에서 호출(React 규칙)
   const daysLeft = prof ? Math.ceil((new Date(prof.trial_until) - Date.now()) / 864e5) : null;
   const isPro = prof && prof.plan === 'pro' && (!prof.pro_until || new Date(prof.pro_until) > new Date());
