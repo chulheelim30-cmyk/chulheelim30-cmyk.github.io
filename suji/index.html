@@ -2068,12 +2068,29 @@ function geomArea(g) {
   return a;
 }
 let vwStep = () => {};
+// 도형 안쪽의 점: 주소 좌표가 필지 밖(도로·옆 땅)에 찍히는 경우가 있어 용도지역은 이 점으로 묻는다 (2026-12-30)
+function vwInside(geom, x0, y0) {
+  const polys = geom.type === 'MultiPolygon' ? geom.coordinates : [geom.coordinates];
+  const ring = polys.map(p => p[0]).sort((a, b) => b.length - a.length)[0];
+  const hit = (x, y) => polys.some(p => p.reduce((c, r) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }, false));
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]), ax = Math.min(...xs), bx = Math.max(...xs), ay = Math.min(...ys), by = Math.max(...ys);
+  let best = null, far = -1;
+  for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) {
+    const x = ax + (bx - ax) * i / 16, y = ay + (by - ay) * j / 16;
+    if (!hit(x, y)) continue;
+    const d = Math.min(...ring.map(p => (p[0] - x) ** 2 + (p[1] - y) ** 2));
+    if (d > far) { far = d; best = [x, y]; }
+  }
+  return best || [x0, y0];
+}
+// 브이월드가 가끔 응답을 안 줄 때 한 번 더 묻는다
+const vwTry = async (u, q) => { try { return await vwJsonp(u, q); } catch (e) { await new Promise(r => setTimeout(r, 600)); return vwJsonp(u, q); } };
 async function vwLookup(addr) {
   vwStep('① 주소 → 좌표 찾는 중');
-  let pt = null,
+  let pt = null, pnu = '',
     refined = addr;
   for (const type of ['parcel', 'road']) {
-    const r = await vwJsonp('https://api.vworld.kr/req/address', {
+    const r = await vwTry('https://api.vworld.kr/req/address', {
       service: 'address',
       request: 'getcoord',
       version: '2.0',
@@ -2087,26 +2104,25 @@ async function vwLookup(addr) {
     if (st === 'OK') {
       pt = r.response.result.point;
       refined = r.response.refined && r.response.refined.text || addr;
+      const lc = r.response.refined && r.response.refined.structure && r.response.refined.structure.level4LC || '';
+      if (/^\d{19}$/.test(lc)) pnu = lc;
       break;
     }
     if (st === 'ERROR') throw new Error('브이월드 오류: ' + (r.response.error && r.response.error.text || '인증키·도메인 확인'));
   }
   if (!pt) throw new Error('주소를 찾지 못했습니다');
-  const P = `POINT(${pt.x} ${pt.y})`;
+  let P = `POINT(${pt.x} ${pt.y})`;
   vwStep('② 필지 도형·공시지가 찾는 중');
-  const lp = await vwJsonp('https://api.vworld.kr/req/data', {
-    service: 'data',
-    request: 'GetFeature',
-    data: 'LP_PA_CBND_BUBUN',
-    geomFilter: P,
-    crs: 'EPSG:4326',
-    geometry: 'true',
-    attribute: 'true',
-    size: '1'
-  });
+  // 필지 고유번호(PNU)로 먼저 찾고, 없으면 좌표로 찾는다. 좌표만 쓰면 점이 필지 밖에 찍힌 땅을 놓친다 (2026-12-30)
+  const lpBy = q => vwTry('https://api.vworld.kr/req/data', { service: 'data', request: 'GetFeature', data: 'LP_PA_CBND_BUBUN', ...q, crs: 'EPSG:4326', geometry: 'true', attribute: 'true', size: '1' });
+  const has = d => d && d.response && d.response.result && d.response.result.featureCollection && (d.response.result.featureCollection.features || []).length;
+  let lp = pnu ? await lpBy({ attrFilter: 'pnu:=:' + pnu }) : null;
+  if (!has(lp)) lp = await lpBy({ geomFilter: P });
   const ft = lp && lp.response && lp.response.result && lp.response.result.featureCollection && lp.response.result.featureCollection.features && lp.response.result.featureCollection.features[0];
   if (!ft) throw new Error('필지(연속지적도)를 찾지 못했습니다');
   const pr = ft.properties || {};
+  const inn = vwInside(ft.geometry, pt.x, pt.y);
+  P = `POINT(${inn[0]} ${inn[1]})`;
   // 최신 연도 공시지가 (2026-11-19). 개별공시지가는 매년 5월 31일까지 공시(부동산공시법 시행령 제21조) → 6월부터 올해 값
   let jiga = Number(pr.jiga) || 0, jigaYear = String(pr.gosi_year || ''), jigaChk = '';
   const nowD = new Date(), latestY = nowD.getMonth() >= 5 ? nowD.getFullYear() : nowD.getFullYear() - 1;
@@ -2125,7 +2141,7 @@ async function vwLookup(addr) {
   let zoneName = '';
   vwStep('③ 용도지역 찾는 중');
   for (const layer of ['LT_C_UQ111', 'LT_C_UQ112', 'LT_C_UQ113']) {
-    const z = await vwJsonp('https://api.vworld.kr/req/data', {
+    const z = await vwTry('https://api.vworld.kr/req/data', {
       service: 'data',
       request: 'GetFeature',
       data: layer,
@@ -3304,12 +3320,16 @@ function LandSheet({ f, setF }) {
     React.createElement("label", {
       className: "w-full py-3 rounded-md text-sm font-bold",
       style: { display: 'block', textAlign: 'center', background: '#10B981', color: '#0E1116', cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.6 : 1 }
-    }, busy || '📷 토지조서·필지목록 사진·PDF 올리기 (여러 장 가능)', React.createElement("input", {
+    }, busy || '📷 토지조서·필지목록 사진·PDF 올리기', React.createElement("input", {
       type: "file", accept: "image/*,.pdf,application/pdf", multiple: true, disabled: !!busy, style: { display: 'none' },
       onChange: e => { const fs = [...(e.target.files || [])]; e.target.value = ''; fromPhotos(fs); }
     })),
+    !busy && /Android|iPhone|iPad/i.test(navigator.userAgent) && React.createElement("label", {
+      className: "w-full py-3 rounded-md text-sm font-bold", style: { display: 'block', textAlign: 'center', background: '#1D232C', color: '#E8EAED', border: '1px solid #2E3541', cursor: 'pointer' }
+    }, "종이 표 카메라로 찍기", React.createElement("input", { type: "file", accept: "image/*", capture: "environment", style: { display: 'none' },
+      onChange: e => { const fs = [...(e.target.files || [])]; e.target.value = ''; fromPhotos(fs); } })),
     !busy && React.createElement("p", { style: { fontSize: 11, color: '#9AA3AF', textAlign: 'center' } },
-      "핸드폰: 버튼 → 사진 보관함·촬영 · PC: 캡처 후 Ctrl+V, 또는 이미지·PDF를 이 칸에 끌어놓기"),
+      "여러 장 가능 · PC: 캡처 후 Ctrl+V, 또는 이미지·PDF를 이 칸에 끌어놓기"),
     sampler ? React.createElement("p", { style: { fontSize: 11, color: '#9AA3AF', textAlign: 'center' } }, "인식: Claude (claude.ai 요금제 안에서 무료)") :
       React.createElement("p", { style: { fontSize: 10, color: '#7C8592', textAlign: 'center' } },
         LS_GEMINI_ON ? "인식: 정밀 인식(구글 Gemini로 사진을 보내 읽음, 1인 하루 30장) → 안 되면 기기 안 무료 OCR로 자동 전환. 결과는 주황·빨간 칸을 원본과 맞춰 보세요." : "인식: 기기 안 무료 OCR — 사진·PDF가 밖으로 나가지 않습니다. 결과는 주황·빨간 칸을 원본과 맞춰 보세요."),

@@ -6,7 +6,7 @@
 - target/compile SDK 36 (2026-08-31부터 신규 앱 필수), min SDK 24
 - 인터넷 없을 때: `www/index.html` 안내 화면
 - 로그인 복귀 주소: `kr.pungnyeon.sujiq://login-callback` (카카오·구글 로그인은 시스템 브라우저로 열고 이 주소로 돌아옴 — 구글은 앱 내부 화면 로그인을 막음)
-- 보상형 광고: `@capacitor-community/admob`. 앱 ID는 `AndroidManifest.xml`의 `com.google.android.gms.ads.APPLICATION_ID`(실제 앱 ID, 2026-12-10), 광고 단위 ID는 웹 쪽 `_suji_src/base.html`의 `SJ_ADMOB`. 앱 ID를 바꾸면 .aab를 다시 빌드해야 함(광고 단위 ID는 웹만 고치면 됨)
+- 광고: 1.0에는 없음(2026-12-30 애드몹 플러그인·AD_ID 권한 제거). 다시 넣을 때 `@capacitor-community/admob` 설치, 매니페스트에 앱 ID(ca-app-pub-6292017808830647~4116361360)와 AD_ID 권한, 콘솔 광고·데이터 보안 답안, 처리방침 개정안 시행이 함께 필요
 - 앱 전용 기능: `SujiNativePlugin.java` — 보고서 PDF 저장(인쇄 창), 엑셀 파일 공유. 웹 쪽은 `sjApp()`로 부름
 - 아이콘·스플래시: `android/app/src/main/res/` (에메랄드, `suji/icon-*.png`에서 생성)
 
