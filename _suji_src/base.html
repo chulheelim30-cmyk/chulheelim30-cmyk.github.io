@@ -4408,7 +4408,10 @@ function App() {
   }, r.n, " ", r.v, "만")))), /*#__PURE__*/React.createElement("p", {
     className: "text-[11px] text-slate-500 mt-1.5",
     style: { fontSize: 12, lineHeight: 1.5 }
-  }, f.costMode === 'db' ? React.createElement(React.Fragment, null, '실사업 수지표 기준', React.createElement(Tip, { t: '실제 시행 사업수지표의 도급 단가를 2026.9 건설공사비지수(한국건설기술연구원)로 환산한 기본값입니다.' })) : f.costMode === 'manual' ? '직접 입력한 평단가를 씁니다' : `${sel.n} · ${sel.rank} · ${sel.note}`)), /*#__PURE__*/React.createElement("div", {
+  }, f.costMode === 'db' ? React.createElement(React.Fragment, null, '실사업 수지표 기준', React.createElement(Tip, { t: '실제 시행 사업수지표의 도급 단가를 2026.9 건설공사비지수(한국건설기술연구원)로 환산한 기본값입니다.' })) : f.costMode === 'manual' ? '직접 입력한 평단가를 씁니다' : `${sel.n} · ${sel.rank} · ${sel.note}`), (() => { // 최저 단가가 적용되면 알려 준다(2026-12-30)
+    const pick = Math.round(f.costMode === 'db' ? dbUnit : sel.unit), used = Math.round(live.unit);
+    return f.costMode !== 'manual' && used > pick && React.createElement("p", { role: 'status', style: { fontSize: 13, lineHeight: 1.5, marginTop: 6, color: '#FCD34D', fontWeight: 700 } }, `${f.costMode === 'db' ? '실사업' : sel.n} ${fmt(pick)}만 대신 최저 단가 ${fmt(used)}만으로 계산했어요. 다른 금액을 쓰려면 직접 입력하세요.`);
+  })()), /*#__PURE__*/React.createElement("div", {
     style: { display: dist ? 'block' : 'none' }
   }, dist && /*#__PURE__*/React.createElement("div", {
     className: "rounded-lg border border-slate-200 px-3 py-3",
