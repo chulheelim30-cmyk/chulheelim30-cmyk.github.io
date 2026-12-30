@@ -461,7 +461,7 @@ const OWNER_HASH = 'dc0b0baecea6568fe65c73c6fbafec5059279aa50241a8b53ea584c6a67c
 const PLAN_NOTICE = '2026-11-21', PAID_START = '2027-01-11';
 const PLANS = [
   { n: '무료', p: '0원', u: '', d: '사업수지 계산 무제한 · 보고서: 처음 14일 3건(광고 없음), 이후 광고 1번 보고 하루 1건 · 보고서에 "SuziQ 무료판" 표시 · 사업지 저장 3건' },
-  { n: '프로 월간', p: '4,900원', u: '/월', d: '광고 없음 · 보고서 무제한(무료판 표시 대신 회사명·담당자) · 엑셀 내려받기 · 수지표 항목 직접 수정 · 사업지 저장 무제한' },
+  { n: '프로 월간', p: '4,900원', u: '/월', d: '광고 없음 · 보고서 무제한(무료판 표시 대신 회사명·담당자) · 수지표 항목 직접 수정 · 사업지 저장 무제한' },
   { n: '프로 연간', p: '49,000원', u: '/년', d: '프로 월간과 같은 기능 · 1년 단위', note: '월 약 4,083원(2개월분 할인)', best: true }
 ];
 const LS_KEY = 'pf_calc_uses_v1';
@@ -1871,7 +1871,7 @@ const SHEETS = [{
 }];
 const ACC = '실사업 수지표 51건 반영(2016~2026)';
 const TIER_COLORS = ['#0f172a', '#1e40af', '#2563eb', '#60a5fa', '#bfdbfe'];
-const FAQ = [["상품은 어떤 기준으로 나눴나요?", "건축법 시행령 별표1과 주택법 정의를 따랐습니다. \"추정\" 표시 상품은 실사업 수지표가 없어 요율을 추정한 것이니 공사비·요율을 직접 넣어 쓰세요."], ["이 결과를 투자·대출 근거로 써도 되나요?", "아니요. 참고용 개략 추정치입니다. 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인이 필요합니다."], ["예전 수지표 자료가 지금 시세와 맞나요?", "수지표는 2016~2026년 자료입니다. 공사비는 건설공사비지수로 2026년 기준으로 환산했고, PF 금리는 2026년 기준금리에 실무 가산폭을 더해 씁니다."], ["어떤 데이터를 쓰나요?", "모든 기본값에 등급을 표시합니다.\n[공공] 국가통계·법령·공공기관 공표값: 건설공사비지수, 한국은행 기준금리, 청약홈 분양가, 국토부 실거래가·브이월드, HUG 분양가, 조례 용적률, 각종 부담금 법령\n[실사업] 실제 시행 사업수지표 51건(2016~2026)의 단가·요율\n[추정] 공공 통계나 사례가 부족해 실무 관행으로 둔 값 — 직접 확인 권장\n[입력] 직접 넣은 값"], ["용적률이 실제와 다릅니다.", "서울·부산·대전·세종·인천·용인은 조례 원문 값을, 그 밖은 법정 상한을 써서 실제보다 클 수 있습니다. 지구단위계획구역이면 결정도의 용적률을 넣어 주세요. 근거 조문은 조례 탭에 있습니다."], ["분양가에 부가세가 들어가나요?", "아니요. 분양가·매출·공사비는 모두 부가세 별도입니다. 토지와 전용 85㎡ 이하 주택은 면세, 오피스텔·상가·지식산업센터·85㎡ 초과 주택의 건물분은 과세입니다. 세무 판단은 세무사 확인이 필요합니다."], ["분양가가 시세라는 뜻인가요?", "아닙니다. \"이 땅값과 원가로 목표 이익률을 내려면 얼마에 팔아야 하는가\"입니다. 지역 실제 분양가보다 크게 높으면 분양성을 따로 검토하세요."], ["PF는 왜 총사업비의 80%인가요?", "실무 관행을 기본값으로 썼습니다(참고 수지표 평균 75%). PF 자기자본비율 규제가 2027년부터 단계적으로 강화되니, 자기자본을 더 넣는 구조면 PF 비율을 낮춰 보세요. LH 매입약정은 60%입니다."], ["금융 구조(PF형·분양불·차입형 신탁)는 무엇이 다른가요?", "· PF형: 토지비·공사비 대부분을 본PF로 조달(80%)\n· 분양불: PF는 토지비 위주(50%), 공사비는 분양대금으로 지급\n· 차입형 토지신탁: 신탁사가 사업비를 대고 매출의 약 3.3%를 보수로 받음\n2.사업수지 입력에서 고를 수 있고, 실제 구조대로 고르면 더 정확해집니다."], ["지역주택조합 결과는 어떻게 읽나요?", "조합은 이익 구조가 아니라서, 총사업비에서 일반분양 수입을 뺀 금액을 조합원이 나눠 내는 평당 분담금을 보여 줍니다."], ["오피스·호텔·물류센터·다가구는 왜 연면적 평당가인가요?", "준공 후 건물 전체를 통매각하는 경우가 많아서입니다. 구분분양할 계획이면 오피스텔·근린생활시설처럼 계약면적 기준 상품을 고르세요."], ["민간임대·LH 매입약정은 무엇을 계산하나요?", "민간임대는 의무기간 뒤 매각할 때 필요한 평당 가치를, LH 매입약정은 받아야 할 최소 평당 매입가를 역산합니다. 임대 기간 수입·운영비는 반영하지 않은 개략값입니다."], ["요금은 어떻게 되나요?", "사업수지 계산은 계속 무료입니다. 2027년 1월 11일부터(그 전은 베타로 모두 무료):\n· 무료: 보고서 처음 14일 3건, 이후 광고 1번에 하루 1건(\"무료판\" 표시), 사업지 저장 3건\n· 프로 월 4,900원 / 연 49,000원(부가세 포함): 광고 없음, 보고서 무제한, 엑셀 내려받기, 저장 무제한\n결제는 웹(카드)과 안드로이드 앱(구글 플레이)에서 받고, 해지·환불은 결제한 곳에서 합니다. 기준은 이용약관 제4조의2를 보세요."], ["입력값은 저장되나요?", "입력값과 계산 결과는 서버에 저장하지 않습니다. 익명 이용 통계만 기록합니다(개인정보처리방침 1번). 결과를 남기려면 \"수지표 복사(엑셀)\"를 쓰세요."], ["반영하지 않은 것은?", "월별 현금흐름, 법인세, 후순위·메자닌 구조, 기부채납 시설 공사비, 미분양 할인분양은 반영하지 않았습니다."]];
+const FAQ = [["상품은 어떤 기준으로 나눴나요?", "건축법 시행령 별표1과 주택법 정의를 따랐습니다. \"추정\" 표시 상품은 실사업 수지표가 없어 요율을 추정한 것이니 공사비·요율을 직접 넣어 쓰세요."], ["이 결과를 투자·대출 근거로 써도 되나요?", "아니요. 참고용 개략 추정치입니다. 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인이 필요합니다."], ["예전 수지표 자료가 지금 시세와 맞나요?", "수지표는 2016~2026년 자료입니다. 공사비는 건설공사비지수로 2026년 기준으로 환산했고, PF 금리는 2026년 기준금리에 실무 가산폭을 더해 씁니다."], ["어떤 데이터를 쓰나요?", "모든 기본값에 등급을 표시합니다.\n[공공] 국가통계·법령·공공기관 공표값: 건설공사비지수, 한국은행 기준금리, 청약홈 분양가, 국토부 실거래가·브이월드, HUG 분양가, 조례 용적률, 각종 부담금 법령\n[실사업] 실제 시행 사업수지표 51건(2016~2026)의 단가·요율\n[추정] 공공 통계나 사례가 부족해 실무 관행으로 둔 값 — 직접 확인 권장\n[입력] 직접 넣은 값"], ["용적률이 실제와 다릅니다.", "서울·부산·대전·세종·인천·용인은 조례 원문 값을, 그 밖은 법정 상한을 써서 실제보다 클 수 있습니다. 지구단위계획구역이면 결정도의 용적률을 넣어 주세요. 근거 조문은 조례 탭에 있습니다."], ["분양가에 부가세가 들어가나요?", "아니요. 분양가·매출·공사비는 모두 부가세 별도입니다. 토지와 전용 85㎡ 이하 주택은 면세, 오피스텔·상가·지식산업센터·85㎡ 초과 주택의 건물분은 과세입니다. 세무 판단은 세무사 확인이 필요합니다."], ["분양가가 시세라는 뜻인가요?", "아닙니다. \"이 땅값과 원가로 목표 이익률을 내려면 얼마에 팔아야 하는가\"입니다. 지역 실제 분양가보다 크게 높으면 분양성을 따로 검토하세요."], ["PF는 왜 총사업비의 80%인가요?", "실무 관행을 기본값으로 썼습니다(참고 수지표 평균 75%). PF 자기자본비율 규제가 2027년부터 단계적으로 강화되니, 자기자본을 더 넣는 구조면 PF 비율을 낮춰 보세요. LH 매입약정은 60%입니다."], ["금융 구조(PF형·분양불·차입형 신탁)는 무엇이 다른가요?", "· PF형: 토지비·공사비 대부분을 본PF로 조달(80%)\n· 분양불: PF는 토지비 위주(50%), 공사비는 분양대금으로 지급\n· 차입형 토지신탁: 신탁사가 사업비를 대고 매출의 약 3.3%를 보수로 받음\n2.사업수지 입력에서 고를 수 있고, 실제 구조대로 고르면 더 정확해집니다."], ["지역주택조합 결과는 어떻게 읽나요?", "조합은 이익 구조가 아니라서, 총사업비에서 일반분양 수입을 뺀 금액을 조합원이 나눠 내는 평당 분담금을 보여 줍니다."], ["오피스·호텔·물류센터·다가구는 왜 연면적 평당가인가요?", "준공 후 건물 전체를 통매각하는 경우가 많아서입니다. 구분분양할 계획이면 오피스텔·근린생활시설처럼 계약면적 기준 상품을 고르세요."], ["민간임대·LH 매입약정은 무엇을 계산하나요?", "민간임대는 의무기간 뒤 매각할 때 필요한 평당 가치를, LH 매입약정은 받아야 할 최소 평당 매입가를 역산합니다. 임대 기간 수입·운영비는 반영하지 않은 개략값입니다."], ["요금은 어떻게 되나요?", "사업수지 계산은 계속 무료입니다. 2027년 1월 11일부터(그 전은 베타로 모두 무료):\n· 무료: 보고서 처음 14일 3건, 이후 광고 1번에 하루 1건(\"무료판\" 표시), 사업지 저장 3건\n· 프로 월 4,900원 / 연 49,000원(부가세 포함): 광고 없음, 보고서 무제한, 저장 무제한\n결제는 웹(카드)과 안드로이드 앱(구글 플레이)에서 받고, 해지·환불은 결제한 곳에서 합니다. 기준은 이용약관 제4조의2를 보세요."], ["입력값은 저장되나요?", "입력값과 계산 결과는 서버에 저장하지 않습니다. 익명 이용 통계만 기록합니다(개인정보처리방침 1번). 결과를 남기려면 \"이 사업지 저장\"이나 보고서 PDF를 쓰세요."], ["반영하지 않은 것은?", "월별 현금흐름, 법인세, 후순위·메자닌 구조, 기부채납 시설 공사비, 미분양 할인분양은 반영하지 않았습니다."]];
 const DISCLAIMER = ["이 서비스는 입력값과 통계·과거 사례로 계산한 개략 추정치(세전)를 보여 주는 참고용 도구이며, 실제 사업수지·분양·대출·인허가를 보장하지 않습니다.", "결과의 분양가·매입가·매각가는 원가에서 역산한 \"필요 가격\"으로, 시세나 「감정평가 및 감정평가사에 관한 법률」에 따른 감정평가가 아닙니다.", "투자자문·법률·세무 자문이 아니며, 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인을 받으세요.", "운영자는 고의 또는 중대한 과실이 없는 한 계산 결과를 활용한 결정으로 생긴 간접·특별손해에 책임지지 않으며, 그 밖의 책임은 이용약관 제7조를 따릅니다."];
 const KIND_NOTE = {
   coop: '지역주택조합(주택법 제11조·제11조의3·제21조·제22조): 조합원 모집신고는 대지 50% 이상 사용권원, 설립인가는 80% 이상 사용권원 + 15% 이상 소유권, 사업계획승인은 원칙적으로 소유권(매도청구 시 95%)이 필요합니다. 2027.3.9부터 모집신고 80% 권원, 설립인가 권원은 소유권 또는 계약금 10% 이상 지급한 신고 매매계약으로 한정, 공동사업 조합의 승인 요건 80% 소유권으로 바뀝니다. 결과는 조합원이 내야 할 평당 분양가(분담금)입니다.',
@@ -2310,7 +2310,7 @@ function sjTasteOffer() {
     if (o.until && o.until <= Date.now()) window.alert('이번 달 프로 맛보기가 끝났어요. 계속 쓰려면 프로(월 4,900원)를 이용해 주세요. 다음 달 1일에 맛보기가 다시 생겨요.');
     return false;
   }
-  if (!window.confirm(`프로 기능이에요. 이번 달 무료 맛보기를 쓸까요?\n\n지금부터 ${SJ_TASTE_HOURS}시간 동안 엑셀 내려받기·항목별 수지표·요율 수정·단가표를 모두 쓸 수 있어요. (매달 1번)`)) return false;
+  if (!window.confirm(`프로 기능이에요. 이번 달 무료 맛보기를 쓸까요?\n\n지금부터 ${SJ_TASTE_HOURS}시간 동안 항목별 수지표·요율 수정·단가표를 모두 쓸 수 있어요. (매달 1번)`)) return false;
   const until = Date.now() + SJ_TASTE_HOURS * 36e5;
   try { localStorage.setItem('sj_taste', JSON.stringify({ m: sjMonth(), until })); } catch {}
   window.peTrack && window.peTrack('taste_on');
@@ -2413,44 +2413,139 @@ async function sjCopy(text, html) {
   a.remove(); return ok;
 }
 const sjCanShare = () => typeof navigator !== 'undefined' && !!navigator.share || !!sjApp();
-// 보고서 창: 웹은 새 창, 앱(웹뷰)은 새 창이 안 열리므로 화면 위에 덮어 보여 준다
-function sjReportWin() {
-  if (!sjNative()) {
-    const w = window.open('', '_blank');
-    return w ? { write: h => { w.document.open(); w.document.write(h); w.document.close(); }, close: () => w.close() } : null;
-  }
+// 카톡·네이버 등 앱 안 화면: 파일 저장·보내기·인쇄가 막혀 있어 폰 브라우저로 이어서 연다 (2026-12-30)
+const sjInApp = () => { const u = navigator.userAgent; return sjNative() ? '' : /KAKAOTALK/i.test(u) ? 'kakao' : /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(u) ? 'etc' : ''; };
+function sjOpenOut(url) {
+  if (sjInApp() === 'kakao') { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); return; }
+  if (/Android/i.test(navigator.userAgent)) { location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end'; return; }
+  window.alert('이 화면에서는 파일을 보낼 수 없어요. 사파리나 크롬으로 suji.pungnyeon.kr 을 열어 주세요.');
+}
+// 입력값을 주소 뒤(# 뒤는 서버로 가지 않음)에 담아 다른 브라우저로 넘긴다. 기본값과 다른 것만
+function sjPack(f) {
+  const d = {};
+  Object.keys(f).forEach(k => { if (JSON.stringify(f[k]) !== JSON.stringify(DEFAULT[k])) d[k] = f[k]; });
+  const b = new TextEncoder().encode(JSON.stringify(d));
+  let t = ''; b.forEach(x => { t += String.fromCharCode(x); });
+  return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// 주소로 들어온 값은 믿지 않고 걸러 쓴다: 숫자·참거짓·짧은 글자만, 꺾쇠·따옴표 제거
+function sjUnpack(t) {
+  const clean = (v, d) => typeof v === 'number' ? (isFinite(v) ? v : 0) : typeof v === 'boolean' || v === null ? v : typeof v === 'string' ? v.replace(/[<>"'`&\\]/g, '').slice(0, 120) : d > 3 || typeof v !== 'object' ? undefined : Array.isArray(v) ? v.slice(0, 60).map(x => clean(x, d + 1)) : Object.fromEntries(Object.entries(v).slice(0, 80).filter(([k]) => /^[\w가-힣?|:-]{1,40}$/.test(k) && k !== '__proto__').map(([k, x]) => [k, clean(x, d + 1)]));
+  const o = clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), 0);
+  Object.keys(o).forEach(k => { if (k in DEFAULT && DEFAULT[k] !== null && typeof o[k] !== typeof DEFAULT[k]) delete o[k]; });
+  const f = { ...DEFAULT, ...o, bases: { ...DEFAULT.bases, ...(o.bases || {}) } };
+  return PRODUCTS.some(p => p.id === f.product) && ZONES.some(z => z.id === f.zone) && CITIES.some(c => c.id === f.city) ? f : null;
+}
+const sjHand = { f: null, go: 0 };
+(() => {
+  const m = location.hash.replace(/^%23/, '').match(/^#?s=([\w-]{2,12000})(&go=report)?$/);
+  if (!m) return;
+  try { history.replaceState(history.state, '', location.pathname + location.search); sjHand.f = sjUnpack(m[1]); sjHand.go = sjHand.f && m[2] ? 1 : 0; } catch {}
+})();
+// 보고서 HTML → PDF 파일(기기 안에서, 외부 프로그램 없이): 쪽마다 그림으로 그려 A4 한 장에 맞춘다
+async function sjReportPdf(html) {
+  const W = 760, K = 2, fr = document.createElement('iframe');
+  fr.style.cssText = `position:fixed;left:-9999px;top:0;width:${W}px;height:1100px;border:0;visibility:hidden`;
+  document.body.appendChild(fr);
+  try {
+    const d = fr.contentDocument;
+    d.open(); d.write(html.replace('</head>', '<style>.bar{display:none!important}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{background:#fff!important}.pg{margin:0!important;width:760px!important;max-width:none!important}</style></head>')); d.close();
+    await new Promise(r => setTimeout(r, 60));
+    const css = [...d.querySelectorAll('style')].map(x => x.textContent).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const pages = [];
+    for (const pg of d.querySelectorAll('.pg')) {
+      const h = Math.ceil(pg.getBoundingClientRect().height);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * K}" height="${h * K}" viewBox="0 0 ${W} ${h}"><foreignObject width="${W}" height="${h}"><body xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${new XMLSerializer().serializeToString(pg)}</body></foreignObject></svg>`;
+      const im = new Image();
+      await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('그림 변환 실패')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const c = document.createElement('canvas'); c.width = W * K; c.height = h * K;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      const b = atob(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+      pages.push({ w: c.width, h: c.height, b: Uint8Array.from(b, x => x.charCodeAt(0)) });
+      c.width = c.height = 0;
+    }
+    if (!pages.length) throw new Error('쪽 없음');
+    const out = [], off = []; let len = 0;
+    const put = x => { const u = typeof x === 'string' ? Uint8Array.from(x, q => q.charCodeAt(0)) : x; out.push(u); len += u.length; };
+    const obj = (n, body, bin) => { off[n] = len; put(`${n} 0 obj\n${body}`); if (bin) { put('\nstream\n'); put(bin); put('\nendstream'); } put('\nendobj\n'); };
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const PW = 595.28, PH = 841.89, N = pages.length;
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Count ${N} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+    pages.forEach((p, i) => {
+      const n = 3 + i * 3, k = Math.min(PW / p.w, PH / p.h), w = p.w * k, h = p.h * k;
+      obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /I ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+      obj(n + 1, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.b.length} >>`, p.b);
+      const cs = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${((PW - w) / 2).toFixed(2)} ${(PH - h).toFixed(2)} cm /I Do Q`;
+      obj(n + 2, `<< /Length ${cs.length} >>`, cs);
+    });
+    const x = len, T = 3 + N * 3;
+    put(`xref\n0 ${T}\n0000000000 65535 f \n` + Array.from({ length: T - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${T} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+    return new Blob(out, { type: 'application/pdf' });
+  } finally { fr.remove(); }
+}
+// 보고서 화면: 웹·앱 모두 화면 위에 덮어 보여 준다. 위쪽에 '카톡으로 PDF 보내기' (2026-12-30: 새 창은 카톡 안 화면에서 저장·보내기가 안 됨)
+function sjReportWin(f) {
+  const name = 'SuziQ_보고서_' + (String(f && f.name || '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30) || sjDay()), fileName = name + '.pdf';
   const box = document.createElement('div');
+  box.id = 'sj-report';
   box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column';
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;justify-content:flex-end;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#09130F';
-  const x = document.createElement('button');
-  x.textContent = '닫기'; x.style.cssText = 'font:700 15px sans-serif;color:#fff;background:#10B981;border:0;border-radius:10px;padding:8px 16px';
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#09130F';
+  const mk = (t, bg, fg, grow) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `font:700 15px sans-serif;color:${fg};background:${bg};border:0;border-radius:10px;min-height:44px;padding:8px 14px;white-space:nowrap${grow ? ';flex:1' : ''}`; return b; };
+  const snd = mk('카톡으로 PDF 보내기', '#FEE500', '#191919', 1), pdf = mk('PDF 저장', '#10B981', '#0E1116'), x = mk('닫기', '#1B2A24', '#fff');
+  const tip = document.createElement('p');
+  tip.style.cssText = 'display:none;margin:0;padding:0 12px 10px;background:#09130F;color:#B8C9C1;font:13px/1.5 sans-serif';
   const fr = document.createElement('iframe');
-  fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff';
-  let html = '';
-  const close = () => { box.remove(); window.sjRepClose = null; };
+  fr.title = '사업성 검토 보고서'; fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff';
+  const app = sjApp(), inapp = sjInApp();
+  let html = '', done = false, file = null, live = true;
+  const close = () => { live = false; box.remove(); window.sjRepClose = null; };
   window.sjRepClose = close; // 폰 뒤로가기를 누르면 보고서만 닫힘(아래 '뒤로가기' 스크립트가 부름)
-  const app = sjApp(), pdf = document.createElement('button');
-  pdf.textContent = sjAppHas('sharePdf') ? 'PDF 저장' : 'PDF로 저장·인쇄'; pdf.style.cssText = 'display:none;font:700 15px sans-serif;color:#0E1116;background:#10B981;border:0;border-radius:10px;padding:8px 16px;margin-right:8px';
-  pdf.onclick = () => app.print({ html, name: 'SuziQ_보고서_' + sjDay() }).catch(() => window.alert('인쇄 창을 열지 못했어요. 잠시 후 다시 눌러 주세요.'));
-  const snd = document.createElement('button');
-  snd.textContent = '카톡·메일로 보내기'; snd.style.cssText = 'display:none;font:700 15px sans-serif;color:#191919;background:#FEE500;border:0;border-radius:10px;padding:8px 14px;margin-right:8px';
+  const say = t => { tip.textContent = t; tip.style.display = t ? 'block' : 'none'; };
+  const canFile = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch { return false; } };
+  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  const out = () => sjOpenOut(SJ_HOME + '#s=' + sjPack(f) + '&go=report');
   snd.onclick = async () => {
-    if (snd.disabled) return; snd.disabled = true; snd.textContent = 'PDF 만드는 중…';
-    try { await app.sharePdf({ html, name: 'SuziQ_보고서_' + sjDay() }); }
-    catch { window.alert("보고서 파일을 보내지 못했어요. 'PDF 저장'으로 저장한 뒤 카톡에서 파일로 보내 주세요."); }
-    snd.disabled = false; snd.textContent = '카톡·메일로 보내기';
+    if (snd.disabled) return;
+    window.peTrack && window.peTrack('share');
+    if (inapp) return out();
+    if (app && sjAppHas('sharePdf')) {
+      snd.disabled = true; snd.textContent = 'PDF 만드는 중…';
+      try { await app.sharePdf({ html, name }); } catch { window.alert("보고서 파일을 보내지 못했어요. 'PDF 저장'으로 저장한 뒤 카톡에서 파일로 보내 주세요."); }
+      snd.disabled = false; snd.textContent = '카톡으로 PDF 보내기'; return;
+    }
+    if (!file) return;
+    if (canFile()) { try { await navigator.share({ files: [new File([file], fileName, { type: 'application/pdf' })], title: 'SuziQ 사업성 검토 보고서' }); } catch (e) { if (!e || e.name !== 'AbortError') { save(); say('보내기 창을 열지 못해 PDF를 저장했어요. 카톡 대화방에서 + → 파일로 보내 주세요.'); } } return; }
+    save(); say('PDF를 저장했어요. 카톡 대화창에 파일을 끌어 놓거나 + → 파일로 보내 주세요.');
+  };
+  pdf.onclick = () => {
+    if (inapp) return out();
+    if (app) return app.print({ html, name }).catch(() => window.alert('인쇄 창을 열지 못했어요. 잠시 후 다시 눌러 주세요.'));
+    if (file) { save(); say('PDF를 저장했어요. 폰은 내 파일 → 다운로드에 있어요.'); } else if (done) fr.contentWindow.print();
   };
   x.onclick = () => close();
-  bar.appendChild(snd); bar.appendChild(pdf); bar.appendChild(x); box.appendChild(bar); box.appendChild(fr); document.body.appendChild(box);
+  bar.append(snd, pdf, x); box.append(bar, tip, fr); document.body.appendChild(box);
+  snd.style.display = pdf.style.display = 'none';
   return {
     write: h => {
-      // 화면 안 인쇄 버튼은 웹뷰에서 안 되므로 숨기고 위쪽 버튼으로 대신한다
-      const done = /class="bar"/.test(h);
-      html = h; pdf.style.display = done && app ? '' : 'none'; snd.style.display = done && sjAppHas('sharePdf') ? '' : 'none';
-      // srcdoc은 방문 기록이 쌓여 뒤로가기가 꼬이므로 직접 쓴다
+      if (!live) return;
+      done = /class="bar"/.test(h);
+      html = h;
+      const show = done;
+      snd.style.display = show && !(app && !sjAppHas('sharePdf')) ? '' : 'none'; pdf.style.display = show ? '' : 'none';
+      // srcdoc은 방문 기록이 쌓여 뒤로가기가 꼬이므로 직접 쓴다. 화면 안 인쇄 버튼은 위쪽 버튼으로 대신한다
       const d = fr.contentDocument;
       d.open(); d.write(done ? h.replace('</head>', '<style>.bar{display:none}</style></head>') : h); d.close();
+      if (!done) return;
+      if (inapp) return say('이 화면에서는 파일을 보낼 수 없어, 버튼을 누르면 크롬으로 이어서 엽니다. 입력값은 그대로 넘어가요.');
+      if (app) return;
+      // 보내기 창은 누른 즉시 열어야 해서 파일을 미리 만들어 둔다
+      snd.disabled = true; snd.textContent = 'PDF 준비 중…'; snd.style.opacity = .6;
+      sjReportPdf(h).then(b => { file = b; }, () => { file = null; }).then(() => {
+        snd.disabled = false; snd.style.opacity = 1; snd.textContent = '카톡으로 PDF 보내기';
+        if (!file) { snd.style.display = 'none'; pdf.textContent = 'PDF로 저장·인쇄'; }
+      });
     },
     close
   };
@@ -4032,7 +4127,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 4px
 <div class="bar"><button onclick="print()">PDF로 저장 · 인쇄</button></div>
 <section class="pg"><div class="hd"><b>SuziQ 사업성 검토 보고서 <span class="fv">SuziQ 무료판</span></b><span>${today} · 1/4</span></div>
 <div class="sub">대상</div><h1>${esc(f.name || '이름 없는 사업')}</h1>
-<div class="sub">${esc(R.p.name)} · ${esc(zoneOf(f).n)} · 대지 ${fmt(f.sitePy)}평 · ${farTxt(f, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)}${mixOf(f) ? ` (${mixTxt(f, R.units)})` : ''}</div>
+<div class="sub">${esc(R.p.name)} · ${esc(zoneOf(f).n)} · 대지 ${fmt(f.sitePy)}평 · ${farTxt(f, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${fmt(R.units)}${R.p.res ? '세대' : '호'}${mixOf(f) ? ` (${mixTxt(f, R.units)})` : ''}</div>
 <div class="vd"><span class="dot" style="background:${v[1]}"></span><div><div class="sub">핵심 결과</div><div style="font-size:20px;font-weight:800">${v[0]}</div><div style="font-size:12.5px">${v[2]}</div></div></div>${estBanner}
 <h2><span>01</span>핵심 숫자</h2><div class="kp">
 <div class="k h"><div class="l">필요 분양가 (이익률 ${tm}%)</div><div class="v">평당 ${fmt(R.t10)}만</div><div class="s">${esc(pu)} 기준</div></div>
@@ -4296,6 +4391,14 @@ function SizeInput({ f, set, live }) {
 // 입력 자동 저장(2026-11-19): 이 브라우저에만 저장, 서버로 보내지 않음. 버전이 바뀌면 무시
 const FORM_KEY = 'suji_form_v1';
 function loadForm() {
+  // 다른 브라우저(카톡 안 화면)에서 넘어온 입력값. 여기 있던 값은 사업지 목록에 남겨 둔다
+  if (sjHand.f) {
+    try {
+      const old = JSON.parse(localStorage.getItem(FORM_KEY) || 'null');
+      if (old && old.sitePy > 0 && JSON.stringify({ ...DEFAULT, ...old }) !== JSON.stringify(sjHand.f)) sjSites.write([{ id: 'prev', name: (old.name || '이름 없는 사업') + ' (이전 입력)', at: new Date().toLocaleDateString('ko-KR'), t: Date.now(), m: null, f: old }, ...sjSites.read().filter(x => x.id !== 'prev')]);
+    } catch {}
+    return sjHand.f;
+  }
   try {
     const s = JSON.parse(localStorage.getItem(FORM_KEY) || 'null');
     if (s && typeof s === 'object' && PRODUCTS.some(p => p.id === s.product) && ZONES.some(z => z.id === s.zone)) return { ...DEFAULT, ...s, bases: { ...DEFAULT.bases, ...(s.bases || {}) } };
@@ -4507,7 +4610,7 @@ function App() {
   const text = () => {
     if (!R) return '';
     const rows = pro || sjTasteUntil() ? R.lines.map(l => `${l.g}\t${l.n}\t${eok1(l.v)}\t${(l.v / R.S * 100).toFixed(1)}%\t${l.basis}`) : Object.keys(R.groups).map(g => `${g}\t\t${eok1(R.groups[g])}\t${(R.groups[g] / R.S * 100).toFixed(1)}%\t`);
-    return [`[사업수지 검토]  ${result.name}`, `${R.p.name} · 토지비 ${fmt(result.landEok)}억 · 대지 ${fmt(result.sitePy)}평 · ${zoneOf(result).n} ${farTxt(result, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${R.p.res ? '세대' : '호'} ${fmt(R.units)} · 공사비 평당 ${fmt(R.unit)}만 · 사업기간 ${R.totalMonths}개월(인허가 ${R.permitM} + 공사 ${R.months} + 정산 3)`, `손익분기 분양가 ${fmt(R.be)}만/평 · 이익률 ${result.targetMargin}% 분양가 ${fmt(R.t10)}만 · ${result.targetMargin + 5}% 분양가 ${fmt(R.t15)}만 (${R.p.priceUnit} 기준, 분양률 ${result.saleRate}%)`, `분양가 범위(이익률 ${result.targetMargin}~${result.targetMargin + 5}%): 평당 ${fmt(R.t10)}~${fmt(R.t15)}만${!R.sc.whole ? ` (전용률 ${Math.round(R.sc.eff * 100)}% · 전용 평당 ${fmt(R.t10 / R.sc.eff)}~${fmt(R.t15 / R.sc.eff)}만)` : ''} · ${R.p.res ? '세대' : '호'}당 ${(R.sc.unitPy * R.t10 / 1e4).toFixed(2)}~${(R.sc.unitPy * R.t15 / 1e4).toFixed(2)}억 · 총 외형 ${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t10 / 1e4)}~${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t15 / 1e4)}억`, R.priced ? `분양가 ${fmt(R.price)}만 기준: 매출 ${eok1(R.S)} / 총사업비 ${eok1(R.cost)} / 사업수지 ${sEok1(R.profit)} (${R.margin.toFixed(1)}%) / 손익분기 분양률 ${R.beRate.toFixed(1)}%` : `분양가 미입력 → 이익률 ${result.targetMargin}% 분양가로 수지표 작성`, '', '구분\t항목\t금액\t매출대비\t산출근거', ...rows, '', `* 참고용 개략 추정치(세전)로 시세·감정평가·투자자문이 아니며 실제 결과를 보장하지 않습니다. ${ACC}. 용적률 근거: ${farInfo(result).src}.`].join('\n');
+    return [`[사업수지 검토]  ${result.name}`, `${R.p.name} · 토지비 ${fmt(result.landEok)}억 · 대지 ${fmt(result.sitePy)}평 · ${zoneOf(result).n} ${farTxt(result, R.sc)} · 연면적 ${fmt(R.sc.gfa)}평 · ${fmt(R.units)}${R.p.res ? '세대' : '호'} · 공사비 평당 ${fmt(R.unit)}만 · 사업기간 ${R.totalMonths}개월(인허가 ${R.permitM} + 공사 ${R.months} + 정산 3)`, `손익분기 분양가 ${fmt(R.be)}만/평 · 이익률 ${result.targetMargin}% 분양가 ${fmt(R.t10)}만 · ${result.targetMargin + 5}% 분양가 ${fmt(R.t15)}만 (${R.p.priceUnit} 기준, 분양률 ${result.saleRate}%)`, `분양가 범위(이익률 ${result.targetMargin}~${result.targetMargin + 5}%): 평당 ${fmt(R.t10)}~${fmt(R.t15)}만${!R.sc.whole ? ` (전용률 ${Math.round(R.sc.eff * 100)}% · 전용 평당 ${fmt(R.t10 / R.sc.eff)}~${fmt(R.t15 / R.sc.eff)}만)` : ''} · ${R.p.res ? '세대' : '호'}당 ${(R.sc.unitPy * R.t10 / 1e4).toFixed(2)}~${(R.sc.unitPy * R.t15 / 1e4).toFixed(2)}억 · 총 외형 ${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t10 / 1e4)}~${fmt((R.mainPy + R.retailPy * R.p.retailMult) * R.t15 / 1e4)}억`, R.priced ? `분양가 ${fmt(R.price)}만 기준: 매출 ${eok1(R.S)} / 총사업비 ${eok1(R.cost)} / 사업수지 ${sEok1(R.profit)} (${R.margin.toFixed(1)}%) / 손익분기 분양률 ${R.beRate.toFixed(1)}%` : `분양가 미입력 → 이익률 ${result.targetMargin}% 분양가로 수지표 작성`, '', '구분\t항목\t금액\t매출대비\t산출근거', ...rows, '', `* 참고용 개략 추정치(세전)로 시세·감정평가·투자자문이 아니며 실제 결과를 보장하지 않습니다. ${ACC}. 용적률 근거: ${farInfo(result).src}.`].join('\n');
   };
   // 엑셀용 표: 금액(억원)·비율(%)은 숫자 칸
   const table = () => {
@@ -4536,8 +4639,7 @@ function App() {
       return setPay(true);
     }
     if (q.mode === 'ad' && !window.confirm('광고 1번(약 15~30초)을 끝까지 보면 오늘 보고서 1건을 만들 수 있어요. 광고를 볼까요?')) return;
-    const w = sjReportWin();
-    if (!w) return window.alert('팝업이 막혀 있습니다. 팝업을 허용해 주세요');
+    const w = sjReportWin(result);
     if (q.mode === 'ad') {
       w.write('<p style="font-family:sans-serif;padding:24px">광고를 다 보면 보고서가 열립니다…</p>');
       const r = await sjShowReward();
@@ -4572,6 +4674,7 @@ function App() {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     copy();
   };
+  useEffect(() => { if (sjHand.go && R && !R.empty) { sjHand.go = 0; go('pf'); setTimeout(report, 200); } }, [R]);
   const NeedRun = () => /*#__PURE__*/React.createElement("div", {
     className: "bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center"
   }, /*#__PURE__*/React.createElement("p", {
@@ -5535,23 +5638,7 @@ function App() {
     onClick: report,
     className: "col-span-2 rounded-xl",
     style: { background: '#C5F04A', color: '#0E1116', padding: '14px 12px', gap: 2, border: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }
-  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 16, fontWeight: 800, letterSpacing: '-0.01em' } }, "사업성 검토 보고서 만들기", !pro && !BETA_OPEN ? " 🔒" : ""), /*#__PURE__*/React.createElement("span", { style: { fontSize: 11, fontWeight: 600, opacity: 0.7 } }, "PDF · 4쪽 · 판정·종합의견·민감도 포함")), /*#__PURE__*/React.createElement("button", {
-    onClick: sjCanShare() ? share : copy,
-    className: "rounded-xl inline-flex items-center justify-center",
-    style: { background: '#161B22', color: '#E8EAED', border: '1px solid #2E3541', padding: '12px 8px', gap: 6, fontSize: 13, fontWeight: 700 }
-  }, /*#__PURE__*/React.createElement("span", { style: { width: 18, height: 18, borderRadius: 6, background: '#FEE500', color: '#191919', fontSize: 10, fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } }, "톡"), sjCanShare() ? "카톡·문자 보내기" : "공유용 복사"), /*#__PURE__*/React.createElement("button", {
-    onClick: copy,
-    className: "rounded-xl inline-flex items-center justify-center",
-    style: { background: '#161B22', color: '#E8EAED', border: '1px solid #2E3541', padding: '12px 8px', gap: 6, fontSize: 13, fontWeight: 700 }
-  }, copied === 'ok' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Check, {
-    size: 15,
-    style: { color: '#C5F04A' }
-  }), "\uBCF5\uC0AC \uC644\uB8CC") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Copy, {
-    size: 15
-  }), "엑셀로 복사")), /*#__PURE__*/React.createElement("p", {
-    className: "col-span-2",
-    style: { margin: 0, fontSize: 11, color: '#7C8592', textAlign: 'center' }
-  }, (sjAppHas('sharePdf') ? "보내기는 엑셀 파일(.xlsx)로 가요" : "보내기는 요약 글로 가요") + " · 복사는 엑셀에 붙여 넣으면 칸이 나뉩니다"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 16, fontWeight: 800, letterSpacing: '-0.01em' } }, "사업성 검토 보고서 만들기", !pro && !BETA_OPEN ? " 🔒" : ""), /*#__PURE__*/React.createElement("span", { style: { fontSize: 11, fontWeight: 600, opacity: 0.7 } }, "PDF 4쪽 · 수지표·종합의견·민감도 포함 · 카톡으로 보내기")), /*#__PURE__*/React.createElement("button", {
     onClick: () => go('sens'),
     className: "col-span-2 rounded-xl",
     style: { background: 'transparent', color: '#C5F04A', border: 0, padding: '6px 0', fontSize: 13, fontWeight: 700 }
