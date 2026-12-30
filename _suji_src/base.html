@@ -1850,8 +1850,10 @@ function UpdateNote({ go }) {
 }
 // ── 브이월드(국토교통부 공간정보 오픈플랫폼) 주소 → 필지·용도지역·공시지가 ──
 // 브라우저 JSONP 호출(공식 지원: callback + domain). 인증키는 서비스 URL에 묶인 공개용 키.
-const VW_KEY = 'E979BB52-FB12-4789-AAF7-B151FD5E003A'; // 개발키, 만료 2027-05-17(연장 신청 가능)
-const VW_DOMAIN = 'https://chulheelim30-cmyk.github.io';
+const VW_OLD = /github\.io$/.test(location.hostname); // 키는 등록한 주소에서만 됨
+const VW_KEY = VW_OLD ? 'E979BB52-FB12-4789-AAF7-B151FD5E003A' // 옛 주소, 개발키 만료 2027-05-17
+  : '878E2A30-925D-48CC-86EB-974FDFEB794F'; // suji.pungnyeon.kr·앱, 개발키 만료 2027-06-30
+const VW_DOMAIN = VW_OLD ? 'https://chulheelim30-cmyk.github.io' : 'https://suji.pungnyeon.kr';
 const vwOn = () => {
   try {
     return !!VW_KEY && !VW_KEY.startsWith('__') && /(^|\.)github\.io$|^suji\.pungnyeon\.kr$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
