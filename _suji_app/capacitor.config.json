@@ -3,10 +3,29 @@
   "appName": "SuziQ",
   "webDir": "www",
   "server": {
-    "url": "https://suji.pungnyeon.kr/",
-    "allowNavigation": ["suji.pungnyeon.kr", "chulheelim30-cmyk.github.io", "*.supabase.co", "apis.vworld.kr", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"],
-    "errorPath": "index.html"
+    "url": "http://10.0.2.2:8000/suji/",
+    "allowNavigation": [
+      "suji.pungnyeon.kr",
+      "chulheelim30-cmyk.github.io",
+      "*.supabase.co",
+      "apis.vworld.kr",
+      "cdn.jsdelivr.net",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
+      "10.0.2.2"
+    ],
+    "errorPath": "index.html",
+    "cleartext": true
   },
-  "android": { "backgroundColor": "#09130F", "allowMixedContent": false },
-  "plugins": { "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#09130F", "showSpinner": false } }
+  "android": {
+    "backgroundColor": "#09130F",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#09130F",
+      "showSpinner": false
+    }
+  }
 }

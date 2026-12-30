@@ -1,0 +1,2 @@
+apply plugin: 'com.android.application'
+android { namespace 'kr.test.recv'; compileSdk 36; defaultConfig { applicationId 'kr.test.recv'; minSdkVersion 24; targetSdkVersion 34; versionCode 1; versionName '1' } }
