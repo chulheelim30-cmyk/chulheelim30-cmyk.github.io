@@ -1,0 +1,46 @@
+15 Performing Streamed Install
+Success
+ Performing Streamed Install
+Success
+
+페이지 http://10.0.2.2:8000/suji/
+기능 [true,true,true,true]
+키보드 뜸 [818,818,"",null,-300,true]
+5000 입력 [818,818,"",null,-300,true]
+키보드 닫음 [818,818,"",null,-300,true] ['topResumedActivity=ActivityRecord{4129295 u0 kr.pungnyeon.sujiq/.MainActivity t8}']
+지움 [866,866,"",null,-300,true]
+공사비 ✏️ 공사비 직접 입력600만
+필지 ✓ 4필지 · 대지면적 152평을 넣었어요 / 4필지 · 편입면적 501㎡ = 152평 (공부면적 501㎡) / ✓ 대지면적 152평 반영됨
+지번 복사 ✓ 복사됨
+클립보드 경기도 가나시 다라읍 마바리 266-11
+경기도 가나시 다라읍 마바리 266-16
+경기도 가나시 다라읍 마바리 266-3
+경기도 가나시 다라읍 마바리 266-4
+엑셀 복사 버튼 복사 완료
+클립보드 줄 22 html 행 22 ['구분\t항목\t금액(억원)\t매출대비(%)\t산출근거', '토지비\t토지매입비\t30\t19.3\t입력값', '토지비\t취득세·채권·법무·중개\t1.6\t1\t토지비 × 5.4% (그중 토지 취득세 4.6% [공공] 지방세법 — 취득세 4%·농특세 0.2%·지방교육세 0.4%)']
+share_xlsx 공유 창 ['topResumedActivity=ActivityRecord{be3cedb u0 com.android.intentresolver/.ChooserActivityLauncher t8}']
+share_xlsx 받은 앱 mime=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet text=null file=SuziQ_사업수지.xlsx size=10741 provType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+share_xlsx 돌아옴 ['topResumedActivity=ActivityRecord{4129295 u0 kr.pungnyeon.sujiq/.MainActivity t8}']
+PDF 걸린 시간 3.9
+share_pdf 공유 창 ['topResumedActivity=ActivityRecord{b675745 u0 com.android.intentresolver/.ChooserActivityLauncher t8}']
+share_pdf 받은 앱 mime=application/pdf text=null file=SuziQ_보고서_2026-12-30.pdf size=405915 provType=application/pdf
+share_pdf 돌아옴 ['topResumedActivity=ActivityRecord{4129295 u0 kr.pungnyeon.sujiq/.MainActivity t8}']
+보고서 버튼 카톡·메일로 보내기
+인쇄 창 ['topResumedActivity=ActivityRecord{9db0d1b u0 com.android.printspooler/.ui.PrintActivity t8}']
+뒤로→보고서 닫힘 0 ['topResumedActivity=ActivityRecord{4129295 u0 kr.pungnyeon.sujiq/.MainActivity t8}']
+민감도 [false,0]
+물가변동 [false,0]
+조례 [false,0]
+FAQ [false,0]
+뒤로 사업개요 ['topResumedActivity=ActivityRecord{4129295 u0 kr.pungnyeon.sujiq/.MainActivity t8}']
+페이지 http://10.0.2.2:8000/suji/
+껐다 켠 뒤 [152,600,"검토한 사업지 불러오기 (1)"]
+약관 ['topResumedActivity=ActivityRecord{a2b561e u0 kr.pungnyeon.sujiq/.MainActivity t13}']
+페이지 http://10.0.2.2:8000/suji/
+약관 뒤로 http://10.0.2.2:8000/suji/ ['topResumedActivity=ActivityRecord{a2b561e u0 kr.pungnyeon.sujiq/.MainActivity t13}']
+처리방침 ['topResumedActivity=ActivityRecord{a2b561e u0 kr.pungnyeon.sujiq/.MainActivity t13}']
+페이지 http://10.0.2.2:8000/suji/
+처리방침 뒤로 http://10.0.2.2:8000/suji/ ['topResumedActivity=ActivityRecord{a2b561e u0 kr.pungnyeon.sujiq/.MainActivity t13}']
+바깥 링크 ['topResumedActivity=ActivityRecord{1889d14 u0 org.chromium.webview_shell/.WebViewBrowserActivity t13}']
+페이지 http://10.0.2.2:8000/suji/
+카메라 ['topResumedActivity=ActivityRecord{e5aa8af u0 com.android.camera2/com.android.camera.CaptureActivity t13}']
