@@ -17,7 +17,7 @@ var off=false;try{if(/[?&]me=1/.test(location.search))localStorage.setItem("pe_m
 if(!/(\.github\.io|^suji\.pungnyeon\.kr)$/.test(location.hostname))off=true;
 var vid;try{vid=localStorage.getItem("pe_vid");if(!vid){vid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("pe_vid",vid);}}catch(e){vid=null}
 var ua=navigator.userAgent||"",src=/KAKAOTALK/i.test(ua)?"kakao":/NAVER/.test(ua)?"naver":/Instagram/.test(ua)?"instagram":(document.referrer?(function(){try{return new URL(document.referrer).hostname}catch(e){return "ref"}})():"direct");
-window.peTrack=function(ev,meta){if(off)return;try{fetch(U,{method:"POST",keepalive:true,headers:{"apikey":K,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({site:S,event:ev,vid:vid,src:src,mobile:/Mobi|Android|iPhone/.test(ua),meta:meta||null})}).catch(function(){});}catch(e){}};
+window.peTrack=function(ev,meta){if(off)return;if(["visit","diagnose","analyze","copy","start","end","ad","click"].indexOf(ev)<0){if(Date.now()<Date.parse("2027-01-07T00:00:00+09:00"))return;meta=Object.assign({k:ev,app:window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?1:0},meta||{});ev="click";}try{fetch(U,{method:"POST",keepalive:true,headers:{"apikey":K,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({site:S,event:ev,vid:vid,src:src,mobile:/Mobi|Android|iPhone/.test(ua),meta:meta||null})}).catch(function(){});}catch(e){}};
 peTrack("visit");})();
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -576,13 +576,14 @@ const BETA_OPEN = true;
 // 항목별 수지표·산출근거·요율 수정·단가표·엑셀은 유료(체험·건별 보고서·오픈 회원)만. 소유자는 관리자 모드로 열고 닫음
 // 소유자 확인: 비밀 링크 ?admin=키 (이 기기에 기억, ?admin=off 로 해제). 코드에는 키의 SHA-256만 둔다
 const OWNER_HASH = 'dc0b0baecea6568fe65c73c6fbafec5059279aa50241a8b53ea584c6a67c22b1';
-// 요금(2026-11-21 개편, VAT 포함). 공지 2026-11-21 → 새 요금 적용·결제 시작 2026-12-21(공지 +30일, 약관 제4조). 라이트·건별 보고서·초과 요금은 폐지
-// ※ 무료 한도(광고·하루 1건·저장 3건)와 프로 기능 잠금은 로그인·웹 결제가 열린 뒤에 적용. 그 전까지는 BETA_OPEN으로 모두 무료
-const PLAN_NOTICE = '2026-11-21', PAID_START = '2027-01-11';
+// 요금(2026-12-31 대표 결정, VAT 포함): 구글 로그인 후 3일 무료 → 구독. 광고·법인 요금 없음. 공지 2026-12-31 → 적용 2027-01-30(공지 +30일, 약관 제4조)
+// 그 전까지는 BETA_OPEN으로 모두 무료. 필요 분양가 계산은 1/30 뒤에도 무료
+const PLAN_NOTICE = '2026-12-31', PAID_START = '2027-01-30';
 const PLANS = [
-  { n: '무료', p: '0원', u: '', d: '사업수지 계산 무제한 · 보고서: 처음 14일 3건(광고 없음), 이후 광고 1번 보고 하루 1건 · 보고서에 "SuziQ 무료판" 표시 · 사업지 저장 3건' },
-  { n: '프로 월간', p: '4,900원', u: '/월', d: '광고 없음 · 보고서 무제한(무료판 표시 대신 회사명·담당자) · 수지표 항목 직접 수정 · 사업지 저장 무제한' },
-  { n: '프로 연간', p: '49,000원', u: '/년', d: '프로 월간과 같은 기능 · 1년 단위', note: '월 약 4,083원(2개월분 할인)', best: true }
+  { n: '무료', p: '0원', u: '', d: '토지·상품을 넣고 필요 분양가·손익분기 분양가 확인' },
+  { n: '3일 무료 체험', p: '0원', u: '', d: '구글로 로그인한 때부터 3일 동안 모든 기능 · 카드 등록 없음 · 자동 결제 없음' },
+  { n: '구독 월간', p: '4,900원', u: '/월', d: '보고서 PDF·카톡 보내기 · 항목별 사업수지표·민감도 · 수지표 항목 직접 수정 · 사업지 저장' },
+  { n: '구독 연간', p: '49,000원', u: '/년', d: '월간과 같은 기능 · 1년 단위(자동 갱신 없음)', note: '월 약 4,083원(2개월분 할인)', best: true }
 ];
 const LS_KEY = 'pf_calc_uses_v1';
 
@@ -1991,7 +1992,7 @@ const SHEETS = [{
 }];
 const ACC = '실사업 수지표 51건 반영(2016~2026)';
 const TIER_COLORS = ['#0f172a', '#1e40af', '#2563eb', '#60a5fa', '#bfdbfe'];
-const FAQ = [["상품은 어떤 기준으로 나눴나요?", "건축법 시행령 별표1과 주택법 정의를 따랐습니다. \"추정\" 표시 상품은 실사업 수지표가 없어 요율을 추정한 것이니 공사비·요율을 직접 넣어 쓰세요."], ["이 결과를 투자·대출 근거로 써도 되나요?", "아니요. 참고용 개략 추정치입니다. 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인이 필요합니다."], ["예전 수지표 자료가 지금 시세와 맞나요?", "수지표는 2016~2026년 자료입니다. 공사비는 건설공사비지수로 2026년 기준으로 환산했고, PF 금리는 2026년 기준금리에 실무 가산폭을 더해 씁니다."], ["어떤 데이터를 쓰나요?", "모든 기본값에 등급을 표시합니다.\n[공공] 국가통계·법령·공공기관 공표값: 건설공사비지수, 한국은행 기준금리, 청약홈 분양가, 국토부 실거래가·브이월드, HUG 분양가, 조례 용적률, 각종 부담금 법령\n[실사업] 실제 시행 사업수지표 51건(2016~2026)의 단가·요율\n[추정] 공공 통계나 사례가 부족해 실무 관행으로 둔 값 — 직접 확인 권장\n[입력] 직접 넣은 값"], ["용적률이 실제와 다릅니다.", "서울·부산·대전·세종·인천·용인은 조례 원문 값을, 그 밖은 법정 상한을 써서 실제보다 클 수 있습니다. 지구단위계획구역이면 결정도의 용적률을 넣어 주세요. 근거 조문은 조례 탭에 있습니다."], ["분양가에 부가세가 들어가나요?", "아니요. 분양가·매출·공사비는 모두 부가세 별도입니다. 토지와 전용 85㎡ 이하 주택은 면세, 오피스텔·상가·지식산업센터·85㎡ 초과 주택의 건물분은 과세입니다. 세무 판단은 세무사 확인이 필요합니다."], ["분양가가 시세라는 뜻인가요?", "아닙니다. \"이 땅값과 원가로 목표 이익률을 내려면 얼마에 팔아야 하는가\"입니다. 지역 실제 분양가보다 크게 높으면 분양성을 따로 검토하세요."], ["PF는 왜 총사업비의 80%인가요?", "실무 관행을 기본값으로 썼습니다(참고 수지표 평균 75%). PF 자기자본비율 규제가 2027년부터 단계적으로 강화되니, 자기자본을 더 넣는 구조면 PF 비율을 낮춰 보세요. LH 매입약정은 60%입니다."], ["금융 구조(PF형·분양불·차입형 신탁)는 무엇이 다른가요?", "· PF형: 토지비·공사비 대부분을 본PF로 조달(80%)\n· 분양불: PF는 토지비 위주(50%), 공사비는 분양대금으로 지급\n· 차입형 토지신탁: 신탁사가 사업비를 대고 매출의 약 3.3%를 보수로 받음\n2.사업수지 입력에서 고를 수 있고, 실제 구조대로 고르면 더 정확해집니다."], ["지역주택조합 결과는 어떻게 읽나요?", "조합은 이익 구조가 아니라서, 총사업비에서 일반분양 수입을 뺀 금액을 조합원이 나눠 내는 평당 분담금을 보여 줍니다."], ["오피스·호텔·물류센터·다가구는 왜 연면적 평당가인가요?", "준공 후 건물 전체를 통매각하는 경우가 많아서입니다. 구분분양할 계획이면 오피스텔·근린생활시설처럼 계약면적 기준 상품을 고르세요."], ["민간임대·LH 매입약정은 무엇을 계산하나요?", "민간임대는 의무기간 뒤 매각할 때 필요한 평당 가치를, LH 매입약정은 받아야 할 최소 평당 매입가를 역산합니다. 임대 기간 수입·운영비는 반영하지 않은 개략값입니다."], ["요금은 어떻게 되나요?", "사업수지 계산은 계속 무료입니다. 2027년 1월 11일부터(그 전은 베타로 모두 무료):\n· 무료: 보고서 처음 14일 3건, 이후 광고 1번에 하루 1건(\"무료판\" 표시), 사업지 저장 3건\n· 프로 월 4,900원 / 연 49,000원(부가세 포함): 광고 없음, 보고서 무제한, 저장 무제한\n결제는 웹(카드)과 안드로이드 앱(구글 플레이)에서 받고, 해지·환불은 결제한 곳에서 합니다. 기준은 이용약관 제4조의2를 보세요."], ["입력값은 저장되나요?", "입력값과 계산 결과는 서버에 저장하지 않습니다. 익명 이용 통계만 기록합니다(개인정보처리방침 1번). 결과를 남기려면 \"이 사업지 저장\"이나 보고서 PDF를 쓰세요."], ["반영하지 않은 것은?", "월별 현금흐름, 법인세, 후순위·메자닌 구조, 기부채납 시설 공사비, 미분양 할인분양은 반영하지 않았습니다."]];
+const FAQ = [["상품은 어떤 기준으로 나눴나요?", "건축법 시행령 별표1과 주택법 정의를 따랐습니다. \"추정\" 표시 상품은 실사업 수지표가 없어 요율을 추정한 것이니 공사비·요율을 직접 넣어 쓰세요."], ["이 결과를 투자·대출 근거로 써도 되나요?", "아니요. 참고용 개략 추정치입니다. 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인이 필요합니다."], ["예전 수지표 자료가 지금 시세와 맞나요?", "수지표는 2016~2026년 자료입니다. 공사비는 건설공사비지수로 2026년 기준으로 환산했고, PF 금리는 2026년 기준금리에 실무 가산폭을 더해 씁니다."], ["어떤 데이터를 쓰나요?", "모든 기본값에 등급을 표시합니다.\n[공공] 국가통계·법령·공공기관 공표값: 건설공사비지수, 한국은행 기준금리, 청약홈 분양가, 국토부 실거래가·브이월드, HUG 분양가, 조례 용적률, 각종 부담금 법령\n[실사업] 실제 시행 사업수지표 51건(2016~2026)의 단가·요율\n[추정] 공공 통계나 사례가 부족해 실무 관행으로 둔 값 — 직접 확인 권장\n[입력] 직접 넣은 값"], ["용적률이 실제와 다릅니다.", "서울·부산·대전·세종·인천·용인은 조례 원문 값을, 그 밖은 법정 상한을 써서 실제보다 클 수 있습니다. 지구단위계획구역이면 결정도의 용적률을 넣어 주세요. 근거 조문은 조례 탭에 있습니다."], ["분양가에 부가세가 들어가나요?", "아니요. 분양가·매출·공사비는 모두 부가세 별도입니다. 토지와 전용 85㎡ 이하 주택은 면세, 오피스텔·상가·지식산업센터·85㎡ 초과 주택의 건물분은 과세입니다. 세무 판단은 세무사 확인이 필요합니다."], ["분양가가 시세라는 뜻인가요?", "아닙니다. \"이 땅값과 원가로 목표 이익률을 내려면 얼마에 팔아야 하는가\"입니다. 지역 실제 분양가보다 크게 높으면 분양성을 따로 검토하세요."], ["PF는 왜 총사업비의 80%인가요?", "실무 관행을 기본값으로 썼습니다(참고 수지표 평균 75%). PF 자기자본비율 규제가 2027년부터 단계적으로 강화되니, 자기자본을 더 넣는 구조면 PF 비율을 낮춰 보세요. LH 매입약정은 60%입니다."], ["금융 구조(PF형·분양불·차입형 신탁)는 무엇이 다른가요?", "· PF형: 토지비·공사비 대부분을 본PF로 조달(80%)\n· 분양불: PF는 토지비 위주(50%), 공사비는 분양대금으로 지급\n· 차입형 토지신탁: 신탁사가 사업비를 대고 매출의 약 3.3%를 보수로 받음\n2.사업수지 입력에서 고를 수 있고, 실제 구조대로 고르면 더 정확해집니다."], ["지역주택조합 결과는 어떻게 읽나요?", "조합은 이익 구조가 아니라서, 총사업비에서 일반분양 수입을 뺀 금액을 조합원이 나눠 내는 평당 분담금을 보여 줍니다."], ["오피스·호텔·물류센터·다가구는 왜 연면적 평당가인가요?", "준공 후 건물 전체를 통매각하는 경우가 많아서입니다. 구분분양할 계획이면 오피스텔·근린생활시설처럼 계약면적 기준 상품을 고르세요."], ["민간임대·LH 매입약정은 무엇을 계산하나요?", "민간임대는 의무기간 뒤 매각할 때 필요한 평당 가치를, LH 매입약정은 받아야 할 최소 평당 매입가를 역산합니다. 임대 기간 수입·운영비는 반영하지 않은 개략값입니다."], ["요금은 어떻게 되나요?", "2027년 1월 29일까지는 모두 무료입니다. 1월 30일부터는 이렇게 바뀝니다.\n· 필요 분양가 계산: 계속 무료, 로그인 없이\n· 구글 로그인 후 3일: 모든 기능 무료. 카드 등록이 없고 자동으로 결제되지 않습니다\n· 그 뒤 구독 월 4,900원 / 연 49,000원(부가세 포함): 보고서 PDF·카톡 보내기, 항목별 수지표, 항목 직접 수정, 사업지 저장\n결제는 안드로이드 앱(구글 플레이)에서 시작합니다. 기준은 이용약관 제4조의2를 보세요."], ["입력값은 저장되나요?", "입력값과 계산 결과는 서버에 저장하지 않습니다. 익명 이용 통계만 기록합니다(개인정보처리방침 1번). 결과를 남기려면 \"이 사업지 저장\"이나 보고서 PDF를 쓰세요."], ["반영하지 않은 것은?", "월별 현금흐름, 법인세, 후순위·메자닌 구조, 기부채납 시설 공사비, 미분양 할인분양은 반영하지 않았습니다."]];
 const DISCLAIMER = ["이 서비스는 입력값과 통계·과거 사례로 계산한 개략 추정치(세전)를 보여 주는 참고용 도구이며, 실제 사업수지·분양·대출·인허가를 보장하지 않습니다.", "결과의 분양가·매입가·매각가는 원가에서 역산한 \"필요 가격\"으로, 시세나 「감정평가 및 감정평가사에 관한 법률」에 따른 감정평가가 아닙니다.", "투자자문·법률·세무 자문이 아니며, 실제 결정 전에는 견적·감정평가·금융기관 심사·전문가 확인을 받으세요.", "운영자는 고의 또는 중대한 과실이 없는 한 계산 결과를 활용한 결정으로 생긴 간접·특별손해에 책임지지 않으며, 그 밖의 책임은 이용약관 제7조를 따릅니다."];
 const KIND_NOTE = {
   coop: '지역주택조합(주택법 제11조·제11조의3·제21조·제22조): 조합원 모집신고는 대지 50% 이상 사용권원, 설립인가는 80% 이상 사용권원 + 15% 이상 소유권, 사업계획승인은 원칙적으로 소유권(매도청구 시 95%)이 필요합니다. 2027.3.9부터 모집신고 80% 권원, 설립인가 권원은 소유권 또는 계약금 10% 이상 지급한 신고 매매계약으로 한정, 공동사업 조합의 승인 요건 80% 소유권으로 바뀝니다. 결과는 조합원이 내야 할 평당 분양가(분담금)입니다.',
@@ -2391,7 +2392,7 @@ function archTable(s, o, res) {
   const pk = [...s.matchAll(/(\d[\d,]*)\s*대\s*\(\s*설치/g)];
   if (pk.length) o.archParking = Math.max(...pk.map(m => parseFloat(m[1].replace(/,/g, ''))));
 }
-// ── 로그인 (2026-11-23 준비, 미공개): 카카오·구글·이메일 인증번호. 가입일 기준 14일 무료(suji_profiles.trial_until)
+// ── 로그인 (2026-11-23 준비, 미공개): 카카오·구글·이메일 인증번호. 로그인 후 3일 무료(suji_profiles.trial_until, 1/30 시행 때 맞춤)
 // 개인정보처리방침 개정(회원 정보 항목 추가) 시행 전까지는 SJ_LOGIN_ON=false → 관리자 또는 주소에 ?login=1 일 때만 보임
 const SJ_LOGIN_ON = false;
 const SJ_MORE_LOGIN = false; // 카카오·이메일 로그인: 실제 로그인 확인 뒤 연다. 지금은 구글만
@@ -2952,11 +2953,11 @@ const SjAuth = ({ owner }) => {
           React.createElement("button", { type: "button", "aria-label": "닫기", onClick: () => setOpen(false), style: { width: 40, height: 40, border: 0, background: 'transparent', color: '#98B0A7', fontSize: 22, cursor: 'pointer' } }, '×')),
         user ? React.createElement(React.Fragment, null,
           React.createElement("p", { style: { fontSize: 14, color: '#98B0A7', margin: 0 } }, user.email || '소셜 로그인'),
-          React.createElement("p", { style: { fontSize: 15, margin: '4px 0 8px' } }, isPro ? '프로 이용 중' : BETA_OPEN ? '저장한 사업지는 다른 기기에서도 볼 수 있어요.' : daysLeft > 0 ? `가입일부터 14일 무료 체험 · ${daysLeft}일 남음` : '무료 체험이 끝났어요'),
+          React.createElement("p", { style: { fontSize: 15, margin: '4px 0 8px' } }, isPro ? '구독 이용 중' : BETA_OPEN ? '저장한 사업지는 다른 기기에서도 볼 수 있어요.' : daysLeft > 0 ? `3일 무료 체험 · ${daysLeft}일 남음` : '무료 체험이 끝났어요'),
           btn('transparent', '#EEF5F2', '로그아웃', logout, { border: '1px solid rgba(150,210,185,.22)' }),
           React.createElement("button", { type: "button", onClick: withdraw, disabled: busy, style: { marginTop: 4, minHeight: 44, border: 0, background: 'transparent', color: '#98B0A7', fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' } }, '회원 탈퇴'))
         : React.createElement(React.Fragment, null,
-          React.createElement("p", { style: { fontSize: 13, color: '#98B0A7', margin: '0 0 6px' } }, BETA_OPEN ? '로그인하면 저장한 사업지가 계정에 보관돼 폰과 PC에서 함께 볼 수 있어요. 로그인하지 않아도 계산은 모두 쓸 수 있어요.' : '가입하면 14일 동안 모든 기능을 무료로 써요.'),
+          React.createElement("p", { style: { fontSize: 13, color: '#98B0A7', margin: '0 0 6px' } }, BETA_OPEN ? '로그인하면 저장한 사업지가 계정에 보관돼 폰과 PC에서 함께 볼 수 있어요. 로그인하지 않아도 계산은 모두 쓸 수 있어요.' : '로그인하면 3일 동안 모든 기능을 무료로 써요. 카드 등록도 자동 결제도 없어요.'),
           SJ_MORE_LOGIN && btn('#FEE500', '#191600', '카카오로 시작하기', () => oauth('kakao')),
           btn('#FFFFFF', '#1F1F1F', '구글로 시작하기', () => oauth('google')),
           SJ_MORE_LOGIN && React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0', color: '#98B0A7', fontSize: 12 } }, React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } }), '또는 이메일', React.createElement("span", { style: { flex: 1, height: 1, background: 'rgba(150,210,185,.18)' } })),
@@ -4723,12 +4724,12 @@ function ProSteps({ stp, setStp, go, top }) {
 }
 // 내 사업지 저장·불러오기 (2026-11-19): 이 브라우저에만 저장(서버로 보내지 않음), 최대 50개
 // 처리방침 변경 예고(시행 7일 전부터 시행일까지, 닫으면 다시 안 뜸)
-const SJ_NOTE = { id: 'pv20270107', until: '2027-01-08T00:00:00+09:00' };
+const SJ_NOTE = { id: 'fee20270130', until: '2027-01-31T00:00:00+09:00' };
 function PrivacyNote() {
   const [hide, setHide] = useState(() => { try { return localStorage.getItem('sj_note') === SJ_NOTE.id; } catch { return false; } });
   if (hide || Date.now() > Date.parse(SJ_NOTE.until)) return null;
   return React.createElement("div", { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, padding: '8px 10px', borderRadius: 10, background: '#13171D', border: '1px solid #2E3541' } },
-    React.createElement("span", { style: { flex: 1, fontSize: 12, color: '#C9CED6', lineHeight: 1.5 } }, "1월 7일부터 구글 로그인과 사업지 계정 저장이 생기고 개인정보처리방침이 바뀌어요. ", React.createElement("a", { href: "privacy-20270107.html", target: "_blank", rel: "noreferrer", style: { color: '#6EE7B7', textDecoration: 'underline' } }, "바뀌는 내용 보기")),
+    React.createElement("span", { style: { flex: 1, fontSize: 12, color: '#C9CED6', lineHeight: 1.5 } }, "1월 30일부터 요금이 시작돼요(구글 로그인 후 3일 무료, 이후 구독). 1월 7일에는 구글 로그인이 열리고 개인정보처리방침이 바뀌어요. ", React.createElement("a", { href: "privacy-20270107.html", target: "_blank", rel: "noreferrer", style: { color: '#6EE7B7', textDecoration: 'underline' } }, "처리방침"), " · ", React.createElement("a", { href: "terms.html#fee", target: "_blank", rel: "noreferrer", style: { color: '#6EE7B7', textDecoration: 'underline' } }, "요금 안내")),
     React.createElement("button", { type: "button", "aria-label": "공지 닫기", onClick: () => { try { localStorage.setItem('sj_note', SJ_NOTE.id); } catch {} setHide(true); }, style: { width: 32, height: 32, border: 0, background: 'transparent', color: '#9AA3AF', fontSize: 18 } }, "×"));
 }
 function SavedSites({ f, setF, live }) {
@@ -4786,7 +4787,7 @@ function App() {
   const [admin, setAdmin0] = useState(() => { try { return localStorage.getItem('suji_admin') !== '0'; } catch { return true; } });
   const setAdmin = v => { setAdmin0(v); try { localStorage.setItem('suji_admin', v ? '1' : '0'); } catch {} }; // 소유자도 기본은 고객 화면. 관리자 모드를 켤 때만 전체 보기
   const owner = usage.owner && admin;
-  const pro = owner || BETA_OPEN || tasteUntil > Date.now(); // 베타(1/10까지 모두 무료 고지) 또는 프로 맛보기 중이면 프로 화면
+  const pro = owner || BETA_OPEN || tasteUntil > Date.now(); // 베타(1/29까지 모두 무료 고지) 또는 프로 맛보기 중이면 프로 화면
   useEffect(() => {
     if (owner || BETA_OPEN || !tasteUntil) { sjTastePill(0); return; }
     sjTastePill(tasteUntil);
@@ -6178,8 +6179,8 @@ function App() {
   }))), /*#__PURE__*/React.createElement("div", {
     className: "p-5 space-y-3 text-sm"
   }, React.createElement("div", { className: "rounded-xl p-3 text-[12px]", style: { background: 'rgba(245,159,0,.12)', border: '1px solid #F59F00', color: '#FDE68A', lineHeight: 1.6 } },
-    React.createElement("b", null, "요금제 변경 공지 (2026.11.21, 12.10 시작일 변경)"), React.createElement("br"),
-    "결제·로그인 안정화를 위해 시작일을 2027년 1월 11일(월)로 미뤘습니다. 그때부터 아래 요금이 적용되고 결제를 시작하며, 그 전까지는 지금처럼 모든 기능이 무료입니다. 요금과 내용은 바뀌지 않습니다. 이전에 안내한 라이트·건별 보고서·초과 요금은 시행하지 않습니다."),
+    React.createElement("b", null, "요금제 변경 공지 (2026.12.31)"), React.createElement("br"),
+    "2027년 1월 30일(토)부터 아래 요금을 적용하고, 그 전까지는 지금처럼 모든 기능이 무료입니다. 구글 로그인 후 3일 동안 무료로 써 보고, 계속 쓰려면 구독하는 방식입니다. 필요 분양가 계산은 그 뒤에도 무료입니다. 이전에 안내한 '1월 11일 시작', '처음 14일 보고서 3건', '광고 보고 하루 1건'은 시행하지 않습니다."),
   PLANS.map(pl => React.createElement("div", {
     key: pl.n,
     className: "rounded-xl p-3 flex justify-between items-center",
@@ -6193,10 +6194,10 @@ function App() {
   React.createElement("button", {
     disabled: true,
     className: "w-full py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm"
-  }, BETA_OPEN ? "1월 10일까지 모두 무료 · 결제는 1월 11일부터" : "웹 결제 준비 중"),
+  }, BETA_OPEN ? "1월 29일까지 모두 무료 · 결제는 1월 30일부터" : "웹 결제 준비 중"),
   React.createElement("ul", { className: "text-[11px] text-slate-500", style: { lineHeight: 1.6, paddingLeft: 14, listStyle: 'disc' } },
     React.createElement("li", null, "표시 가격은 부가세 포함 총금액입니다."),
-    React.createElement("li", null, "2026년 11월 21일 공지, 2027년 1월 11일부터 적용합니다(12월 10일 시작일 변경). 무료 이용이 자동으로 유료로 바뀌지 않습니다. 결제는 웹(카드)과 안드로이드 앱(구글 플레이)에서 받습니다."),
+    React.createElement("li", null, "2026년 12월 31일 공지, 2027년 1월 30일부터 적용합니다. 3일 무료 체험은 이미 가입한 분도 1월 30일 이후 처음 로그인한 때부터 시작합니다. 체험이 끝나도 자동으로 결제되지 않습니다. 결제는 안드로이드 앱(구글 플레이)에서 시작합니다."),
     React.createElement("li", null, "구독 해지는 가입과 같은 화면에서 언제든 할 수 있습니다. 결제·해지·환불 기준은 ", React.createElement("a", { href: "terms.html", style: { color: '#059669', fontWeight: 700 } }, "이용약관 제4조의2"), "를 확인하세요."))))));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App, {
