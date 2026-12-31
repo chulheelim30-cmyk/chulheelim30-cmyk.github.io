@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head><!--PV--><meta http-equiv="Cache-Control" content="no-cache"><script>(function(){var V=175;if(!/github\.io$/.test(location.hostname))return;fetch('/play/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.v>V){var u=new URL(location.href);if(u.searchParams.get('v')!==String(j.v)){u.searchParams.set('v',j.v);location.replace(u.toString())}}}).catch(function(){})})()</script><!--/PV--><script>/*WEBGATE v2 (12-02 대표: 출시하면 웹은 막고 앱으로 연결). /play/gate.json 의 on 이 true 면 웹 게임 대신 '앱에서 플레이' 화면.
-  앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)·?web=1 은 그대로. 출시 전 게임은 '곧 출시' + 나온 게임 안내.
+  앱 안(Capacitor)·대표 기기(?me=1 로 한 번 연 기기)만 그대로(2027-01-01 등급 받기 전이라 ?web=1 닫음). 출시 전 게임은 '곧 출시' + 나온 게임 안내.
   v2(12-23): 구글 플레이(live)·원스토어(one) 중 나온 곳만 버튼으로 표시. */
 (function () {
   try {
     if (window.Capacitor || !/\.github\.io$/.test(location.hostname)) return;
-    var q = location.search; if (/[?&](web|me)=1/.test(q)) return;
+    var q = location.search; if (/[?&]me=1/.test(q)) return;
     try { if (localStorage.getItem('pe_me') === '1') return; } catch (e) {}
     var m = location.pathname.match(/\/play\/([a-z]+)\//), id = m ? m[1] : 'hub';
     var hide = document.createElement('style'); hide.id = 'wg-hide'; hide.textContent = 'html{visibility:hidden}'; document.documentElement.appendChild(hide);
